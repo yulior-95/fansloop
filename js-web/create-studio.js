@@ -267,13 +267,30 @@
 
         var CAT = window.FL_CreateCategory;
 
-        if (!CAT || CAT.validate(type)) return true;
+        if (!CAT) {
+            showToast('分类组件未加载，请刷新页面后再发布');
+            return false;
+        }
 
-        showToast('请先选择内容类别（需精确到三级）');
+        if (!CAT.get(type)) {
+            showToast('请先选择内容分类（一级 + 二级）');
+            CAT.open(type);
+            return false;
+        }
 
-        CAT.open(type);
+        if (!CAT.getAiLabel(type)) {
+            showToast('请选择 AI 标记后再发布');
+            var field = document.querySelector('[data-cat-extra="' + type + '"] [data-field="ai"]');
+            if (field) {
+                field.classList.add('is-invalid');
+                field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return false;
+        }
 
-        return false;
+        if (CAT.commitTags && !CAT.commitTags(type)) return false;
+
+        return true;
 
     }
 
@@ -506,6 +523,11 @@
             text: panel.querySelector('.editor-text')?.value || '',
 
             categoryId: window.FL_CreateCategory ? window.FL_CreateCategory.get(type) : null,
+            primaryCategory: window.FL_CreateCategory ? window.FL_CreateCategory.getRoot(type) : null,
+            rating: window.FL_CreateCategory ? window.FL_CreateCategory.getRating(type) : null,
+            aiLabel: window.FL_CreateCategory ? window.FL_CreateCategory.getAiLabel(type) : null,
+            tags: window.FL_CreateCategory ? window.FL_CreateCategory.getTags(type) : [],
+            hashtags: window.FL_CreateCategory && window.FL_CreateCategory.getHashtags ? window.FL_CreateCategory.getHashtags(type) : [],
 
             savedAt: Date.now()
 

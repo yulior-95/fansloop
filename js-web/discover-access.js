@@ -68,17 +68,82 @@
         });
     }
 
-    function filterFeedForDiscover(categoryId) {
+    function num(v) {
+        if (typeof v === 'number') return v;
+        var s = String(v || '0');
+        var n = parseFloat(s.replace(/[^\d.]/g, '')) || 0;
+        if (/k/i.test(s)) n *= 1000;
+        return n;
+    }
+
+    function engagedScore(p) {
+        return num(p.likes) + (typeof p.comments === 'number' ? p.comments : 0) * 2;
+    }
+
+    function matchChannel(id, p) {
+        var policy = global.FL_CONTENT_POLICY && global.FL_CONTENT_POLICY.get ? global.FL_CONTENT_POLICY.get() : { newCreatorDays: 30 };
+        if (id === 'new') {
+            var days = policy.newCreatorDays || 30;
+            return (p.creatorJoinedDays != null && p.creatorJoinedDays <= days) || (p.firstPostAgeDays != null && p.firstPostAgeDays <= 14);
+        }
+        if (id === 'live') return p.type === 'live' && p.live === true;
+        return true;
+    }
+
+    function sortFeed(list, channelId, sortKey) {
+        var arr = list.slice();
+        if (channelId === 'live') {
+            return arr.sort(function (a, b) { return (b.viewerCount || 0) - (a.viewerCount || 0); });
+        }
+        if (channelId === 'new' || sortKey === 'new') {
+            return arr.sort(function (a, b) {
+                return Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0);
+            });
+        }
+        if (sortKey === 'engaged') {
+            return arr.sort(function (a, b) { return engagedScore(b) - engagedScore(a); });
+        }
+        if (channelId === 'rec') {
+            var subs = getSubscribedCreators();
+            return arr.sort(function (a, b) {
+                var sa = hotScore(a) * (a.creatorId && subs.indexOf(a.creatorId) >= 0 ? 1.4 : 1);
+                var sb = hotScore(b) * (b.creatorId && subs.indexOf(b.creatorId) >= 0 ? 1.4 : 1);
+                if (needsTeaser(a)) sa *= 0.55;
+                if (needsTeaser(b)) sb *= 0.55;
+                return sb - sa;
+            });
+        }
+        return rankPosts(arr);
+    }
+
+    function filterFeedForDiscover(categoryId, opts) {
         var T = global.FL_DISCOVER_TAXONOMY;
+        var P = global.FL_CONTENT_PREFS;
         if (!T) return [];
-        var list = T.filterPosts(categoryId || 'all');
+        opts = opts || {};
+        var tx = global.FL_CONTENT_TAXONOMY;
+        var node = tx && tx.getNode(categoryId);
+        var kind = node && node.kind;
+        var channelId = kind === 'channel' ? categoryId : null;
+        var list = T.filterPosts(channelId ? null : categoryId, opts);
+        if (channelId) list = list.filter(function (p) { return matchChannel(channelId, p); });
+        list = list.filter(function (p) {
+            var C = global.FL_CREATOR_TAXONOMY;
+            if (C && C.isDiscoverable && !C.isDiscoverable(p.handle)) return false;
+            if (p.creatorDiscoverable === false) return false;
+            if (P && P.hiddenByRating && P.hiddenByRating(p)) return false;
+            return true;
+        });
         if (global.FL_ContentReport && global.FL_ContentReport.filterReported) {
             list = global.FL_ContentReport.filterReported(list, 'id');
         }
         if (isGuest()) {
-            return rankPosts(list.filter(isFreePost)).slice(0, 5);
+            list = list.filter(function (p) {
+                return (p.rating || 'all') === 'all' && T.payOf(p) === 'free';
+            });
+            return sortFeed(list, channelId, opts.sort).slice(0, 5);
         }
-        return rankPosts(list);
+        return sortFeed(list, channelId, opts.sort);
     }
 
     function payLabel(p) {
@@ -107,6 +172,8 @@
         paidPostCount: paidPostCount,
         hotScore: hotScore,
         rankPosts: rankPosts,
+        sortFeed: sortFeed,
+        matchChannel: matchChannel,
         getSubscribedCreators: getSubscribedCreators
     };
 })(window);

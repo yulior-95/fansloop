@@ -315,5 +315,31 @@
     runSearch(input ? input.value : '');
 })();
 </script>
+<script src="../js-web/content-prefs-store.js"></script>
+<script src="../js-web/content-taxonomy-store.js?v=2"></script>
+<script src="../js-web/creator-taxonomy-store.js"></script>
+<script src="../js-web/discover-taxonomy.js?v=12"></script>
+<script src="../js-web/search-results-core.js"></script>
+<script>
+(function () {
+    var q = new URLSearchParams(location.search).get('q') || '';
+    if (!q || !window.FL_SEARCH_RESULTS) return;
+    var host = document.querySelector('.app-content');
+    if (!host) return;
+    var data = window.FL_SEARCH_RESULTS.search(q, {});
+    var box = document.createElement('div');
+    box.style.marginBottom = '12px';
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+    box.innerHTML = '<div style="font-weight:700;margin-bottom:8px">“' + esc(q) + '” 的结果</div>' +
+        (data.posts.length ? data.posts.slice(0, 6).map(function (p) {
+            return '<div style="padding:8px 0;border-bottom:1px solid var(--border-color)">' + esc(p.title) + '</div>';
+        }).join('') : '<div>该类型暂无结果</div>');
+    host.insertBefore(box, host.firstChild);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="../js/force-http-preview.js"></script>
+<meta charset="UTF-8">
+<title>标签字典 · GOODFANS 运营后台</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@4.24.15/dist/antd.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="css/admin-shell.css">
+</head>
+<body data-admin-page="content-tags">
+<div class="admin-app">
+  <aside class="admin-sider" id="adminSider"></aside>
+  <div class="admin-main">
+    <header class="admin-header"><div class="admin-header-left"><span>/ 内容与运营 / 标签字典</span></div></header>
+    <main class="admin-content">
+      <h1 class="admin-page-title">标签字典</h1>
+      <div id="tagTabs" style="display:flex;gap:8px;margin-bottom:12px"></div>
+      <div style="margin-bottom:12px">每帖标签上限 <input id="tagMax" type="number" min="1" max="30" style="width:80px"> <button type="button" class="ant-btn" id="saveMax">保存</button></div>
+      <div id="tagTable"></div>
+      <p><a href="risk-sensitive-words.html">敏感词管理</a>（聊天词库，不自动并入禁用词）</p>
+    </main>
+  </div>
+</div>
+<script src="../js-web/content-policy-store.js"></script>
+<script src="../js-web/content-tag-store.js"></script>
+<script src="../js-web/discover-taxonomy.js"></script>
+<script src="js/admin-nav.js"></script>
+<script>
+(function () {
+  var Tags = window.FL_CONTENT_TAGS;
+  var Policy = window.FL_CONTENT_POLICY;
+  var tab = 'style';
+  document.getElementById('tagMax').value = Policy.get().tagMax;
+  document.getElementById('saveMax').onclick = function () {
+    Policy.set({ tagMax: parseInt(document.getElementById('tagMax').value, 10) || 10 });
+  };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function render() {
+    document.getElementById('tagTabs').innerHTML = [
+      ['style', '风格与人设'],
+      ['audience18', '18+ 人群'],
+      ['banned', '禁用词']
+    ].map(function (pair) {
+      return '<button type="button" class="ant-btn' + (tab === pair[0] ? ' ant-btn-primary' : '') + '" data-tab="' + pair[0] + '">' + pair[1] + '</button>';
+    }).join('');
+    var data = Tags.read();
+    var html = '';
+    if (tab === 'banned') {
+      html = '<ul>' + (data.banned || []).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
+    } else {
+      var rows = (data.tags || []).filter(function (t) { return t.family === tab; });
+      html = '<table class="ant-table" style="width:100%"><tbody>' + rows.map(function (t) {
+        return '<tr><td>' + esc(t.name) + '</td><td>' + (t.enabled === false ? '停用' : '启用') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+      if (!rows.length) html = '<p>暂无标签</p>';
+    }
+    document.getElementById('tagTable').innerHTML = html;
+  }
+  document.getElementById('tagTabs').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    tab = btn.getAttribute('data-tab');
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -36,6 +36,7 @@ window.DEMO_PAGE_GROUPS = [
         ["home-ab-feed.html", "首页 A/B · 方案 B（沉浸 Feed）"],
         ["subscriptions.html", "订阅"],
         ["discover.html", "发现"],
+        ["search.html", "搜索结果"],
         ["create.html", "创建内容"],
         ["create-live-host.html", "主播直播中"],
         ["messages.html", "消息 · IM（可交互）"],

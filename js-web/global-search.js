@@ -85,6 +85,23 @@
             }
             html += '</div>';
 
+            var TX = window.FL_CONTENT_TAXONOMY;
+            if (q && TX && TX.searchNodes) {
+                var cats = TX.searchNodes(q).slice(0, 4);
+                if (cats.length) {
+                    html += '<div class="gs-drop-sec"><div class="gs-sec-hd"><span>分类</span></div>';
+                    cats.forEach(function (item) {
+                        var parent = item.path[0] ? item.path[0].id : item.node.id;
+                        var href = item.node.level > 1
+                            ? 'discover.html?category=' + encodeURIComponent(parent) + '&sub=' + encodeURIComponent(item.node.id)
+                            : 'discover.html?category=' + encodeURIComponent(item.node.id);
+                        var label = item.path.map(function (n) { return TX.nodeName(n); }).join(' / ');
+                        html += '<button type="button" class="gs-drop-row" data-href="' + href + '"><i class="fa-solid fa-folder"></i><span class="info"><span class="n">' + label + '</span></span></button>';
+                    });
+                    html += '</div>';
+                }
+            }
+
             html += '<div class="gs-drop-sec"><div class="gs-sec-hd"><span>热门话题</span><a href="topics.html" class="gs-sec-more">更多</a></div>';
             hotTopicsForDrop().forEach(function (x) {
                 html += '<button type="button" class="gs-drop-row" data-href="' + x.href + '"><i class="fa-solid fa-fire" style="color:#F472B6"></i><span class="info"><span class="n">' + x.t + '</span><span class="h">' + x.sub + '</span></span></button>';
@@ -140,9 +157,10 @@
         }
 
         function submitSearch() {
-            pushHistory(gInp.value);
-            toast('已搜索：' + (gInp.value || '热门推荐'));
+            var q = (gInp.value || '').trim();
+            pushHistory(q);
             gDrop.classList.remove('show');
+            location.href = 'search.html?q=' + encodeURIComponent(q);
         }
 
         gInp.addEventListener('focus', renderSearchDrop);

@@ -294,7 +294,23 @@
         today: L('今天', '今天', 'Today', 'Heute'),
         yesterday: L('昨天', '昨天', 'Yesterday', 'Gestern'),
         this_week: L('本周', '本週', 'This week', 'Diese Woche'),
-        this_month: L('本月', '本月', 'This month', 'Dieser Monat')
+        this_month: L('本月', '本月', 'This month', 'Dieser Monat'),
+        disc_sub_all: L('全部', '全部', 'All', 'Alle'),
+        disc_sort_hot: L('热门', '熱門', 'Trending', 'Trends'),
+        disc_sort_new: L('最新', '最新', 'Latest', 'Neueste'),
+        disc_sort_engaged: L('互动最多', '互動最多', 'Most engaged', 'Meiste Interaktion'),
+        disc_empty_cat: L('该分类暂无内容 · 去看看热门', '該分類暫無內容 · 去看看熱門', 'Nothing in this category yet', 'Noch nichts in dieser Kategorie'),
+        disc_empty_live: L('暂时没有人在直播 · 看看热门内容', '暫時沒有人在直播 · 看看熱門內容', 'Nobody is live right now', 'Gerade ist niemand live'),
+        disc_empty_adult: L('部分内容因 18+ 设置被隐藏', '部分內容因 18+ 設定被隱藏', 'Some posts are hidden by your 18+ setting', 'Einige Beiträge sind durch die 18+-Einstellung ausgeblendet'),
+        disc_empty_sensitive: L('部分内容因敏感内容过滤被隐藏', '部分內容因敏感內容過濾被隱藏', 'Some posts are hidden by the sensitive filter', 'Einige Beiträge sind durch den Filter ausgeblendet'),
+        ag_title: L('年龄确认', '年齡確認', 'Age confirmation', 'Altersbestätigung'),
+        ag_desc: L('18+ 内容仅限已满 18 周岁的用户查看。这是原型里的自我声明，不是证件校验。', '18+ 內容僅限已滿 18 周歲的用戶查看。這是原型裡的自我聲明，不是證件校驗。', '18+ posts are for adults. This prototype only asks you to confirm.', '18+-Inhalte sind für Erwachsene. Dieser Prototyp bestätigt das nur selbst.'),
+        ag_birth_year: L('出生年份', '出生年份', 'Birth year', 'Geburtsjahr'),
+        ag_agree: L('我确认已年满 18 周岁，并同意《内容政策》', '我確認已年滿 18 周歲，並同意《內容政策》', 'I confirm I am 18 or older and agree to the content policy', 'Ich bestätige, dass ich mindestens 18 bin'),
+        ag_underage: L('未满 18 周岁，无法开启', '未滿 18 周歲，無法開啟', 'You must be 18 or older', 'Du musst mindestens 18 sein'),
+        ag_need_agree: L('请勾选确认', '請勾選確認', 'Please confirm', 'Bitte bestätigen'),
+        ag_confirm: L('确认', '確認', 'Confirm', 'Bestätigen'),
+        ag_cancel: L('取消', '取消', 'Cancel', 'Abbrechen')
     };
 
     var ZH_TO_KEY = {};

@@ -149,6 +149,17 @@
     function buildTagsHtml(p) {
         var html = '';
         if (p.live) html += '<span class="tg live">● LIVE</span>';
+        if (window.FL_CONTENT_TAXONOMY && p.categoryId) {
+            var label = window.FL_CONTENT_TAXONOMY.getPathLabel(p.categoryId);
+            if (label) {
+                var root = window.FL_CONTENT_TAXONOMY.rootIdOf(p.categoryId);
+                html += '<a class="tg" href="discover.html?category=' + encodeURIComponent(root || '') +
+                    '&sub=' + encodeURIComponent(p.categoryId) + '">' + esc(label) + '</a>';
+            }
+        }
+        (p.tags || []).forEach(function (tag) {
+            html += '<span class="tg">' + esc(tag) + '</span>';
+        });
         (p.hashtags || []).forEach(function (h) {
             html += '<span class="tg">#' + esc(h) + '</span>';
         });

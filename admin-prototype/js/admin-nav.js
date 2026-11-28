@@ -174,6 +174,7 @@
       items: [
         { key: "fan-club-config", href: "fan-club-config.html", icon: "fa-fan", label: "粉丝团配置" },
         { key: "content-categories", href: "content-categories.html", icon: "fa-sitemap", label: "平台内容类别管理" },
+        { key: "content-tags", href: "content-tags.html", icon: "fa-tags", label: "标签字典" },
         { key: "content-review", href: "content-review.html", icon: "fa-eye", label: "内容审核" },
         { key: "content-reports", href: "content-reports.html", icon: "fa-flag", label: "举报记录" },
         { key: "system-announcements", href: "system-announcements.html", icon: "fa-bullhorn", label: "系统公告" },

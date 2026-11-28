@@ -20,6 +20,21 @@
     render();
   }
 
+  function removeFromTree(id) {
+    function walk(nodes) {
+      if (!nodes) return false;
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === id) {
+          nodes.splice(i, 1);
+          return true;
+        }
+        if (walk(nodes[i].children)) return true;
+      }
+      return false;
+    }
+    return walk(tree);
+  }
+
   function findIndex(list, id) {
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) return i;
@@ -27,16 +42,20 @@
     return -1;
   }
 
+  function channels() {
+    return tree.filter(function (n) { return n.kind === 'channel'; });
+  }
+
+  function contentRoots() {
+    return tree.filter(function (n) { return n.kind === 'content' || n.kind === 'holding'; });
+  }
+
   function listAt(level) {
-    if (level === 1) return tree;
-    if (level === 2) {
-      var l1 = selected.l1 && tree[findIndex(tree, selected.l1)];
-      return l1 ? l1.children : null;
-    }
-    var parent1 = selected.l1 && tree[findIndex(tree, selected.l1)];
-    if (!parent1) return null;
-    var i2 = findIndex(parent1.children || [], selected.l2);
-    return i2 < 0 ? null : parent1.children[i2].children;
+    if (level === 1) return channels();
+    if (level === 2) return contentRoots();
+    var parent = contentRoots().filter(function (n) { return n.id === selected.l1; })[0];
+    if (!parent || parent.kind !== 'content') return null;
+    return parent.children || [];
   }
 
   function slugify(name, level) {
@@ -96,7 +115,7 @@
   }
 
   function itemHtml(node, level, index, total) {
-    var activeId = level === 1 ? selected.l1 : level === 2 ? selected.l2 : selected.l3;
+    var activeId = level === 1 ? selected.channel : level === 2 ? selected.l1 : selected.l2;
     var cls = 'cc-item' + (node.id === activeId ? ' is-active' : '') + (node.enabled === false ? ' is-off' : '');
     var html = '<div class="' + cls + '" data-cc-item="' + esc(node.id) + '" data-level="' + level + '">';
     if (level === 1) html += '<span class="cc-item-icon">' + esc(node.icon || '📁') + '</span>';
@@ -125,7 +144,7 @@
     if (!el) return;
     var list = listAt(level);
     if (!list) {
-      el.innerHTML = emptyHtml('fa-regular fa-hand-point-left', level === 2 ? '请先在左侧选择一级类目' : '请先选择二级类目');
+      el.innerHTML = emptyHtml('fa-regular fa-hand-point-left', level === 3 ? '请先选择内容一级' : '请先选择左侧');
       return;
     }
     var visible = list.filter(level === 3 ? matches : branchMatches);
@@ -192,21 +211,33 @@
 
   function openEditor(level, node) {
     var isNew = !node;
+    var role = (node && node.kind === 'channel') ? 'channel'
+      : ((node && node.level === 1) || (!node && level === 1)) ? 'l1' : 'l2';
     var current = node || { name: '', id: '', icon: ICON_CHOICES[1], enabled: true };
-    var levelName = level === 1 ? '一级' : level === 2 ? '二级' : '三级';
+    var levelName = role === 'channel' ? '频道' : role === 'l1' ? '一级' : '二级';
     var body =
       '<div class="cc-form-row"><label>类目名称 <span style="color:#ff4d4f">*</span></label>' +
-      '<input class="ant-input" id="ccFormName" maxlength="12" placeholder="如：视觉美学" value="' + esc(current.name) + '"></div>' +
+      '<input class="ant-input" id="ccFormName" maxlength="12" placeholder="如：舞蹈" value="' + esc(current.name) + '"></div>' +
+      '<div class="cc-form-row"><label>英文名</label>' +
+      '<input class="ant-input" id="ccFormEn" maxlength="40" value="' + esc((current.name_i18n && current.name_i18n.en) || '') + '"></div>' +
       '<div class="cc-form-row"><label>类目标识（英文 id）</label>' +
       '<input class="ant-input" id="ccFormId" placeholder="留空则按名称自动生成" value="' + esc(current.id) + '"' + (isNew ? '' : ' disabled') + '>' +
       '<p class="cc-form-tip">' + (isNew ? '创建后不可修改，内容归类以此为准。' : '已被内容引用，创建后不可修改。') + '</p></div>';
-    if (level === 1) {
+    if (role === 'l1' || role === 'channel') {
       body +=
         '<div class="cc-form-row"><label>展示图标（用户端 Tab）</label><div class="cc-icon-grid" id="ccFormIcons">' +
         ICON_CHOICES.map(function (ic) {
           return '<button type="button" data-icon="' + ic + '"' + (ic === current.icon ? ' class="is-active"' : '') + '>' + ic + '</button>';
         }).join('') +
         '</div></div>';
+    }
+    if (role === 'l1') {
+      body +=
+        '<div class="cc-form-row"><label>默认分级</label><select class="ant-input" id="ccFormRating">' +
+        ['all', 'sensitive', 'adult'].map(function (v) {
+          var label = v === 'all' ? '全年龄' : v === 'sensitive' ? '敏感' : '18+';
+          return '<option value="' + v + '"' + ((current.default_rating || 'all') === v ? ' selected' : '') + '>' + label + '</option>';
+        }).join('') + '</select></div>';
     }
     body +=
       '<div class="cc-form-row"><label>状态</label>' +
@@ -249,27 +280,33 @@
             if (isNew) {
               var rawId = String(document.getElementById('ccFormId').value || '').trim();
               var id = uniqueId(rawId ? slugify(rawId, level) : slugify(name, level));
-              var created = { id: id, name: name, enabled: enabled };
-              if (level === 1) {
+              var created = { id: id, name: name, enabled: enabled, name_i18n: { en: (document.getElementById('ccFormEn') || {}).value || '' } };
+              if (role === 'l1') {
                 created.icon = pickedIcon;
+                created.kind = 'content';
                 created.children = [];
+                created.default_rating = (document.getElementById('ccFormRating') || {}).value || 'all';
                 tree.push(created);
                 selected.l1 = id;
                 selected.l2 = null;
-                selected.l3 = null;
-              } else if (level === 2) {
-                created.children = [];
-                listAt(2).push(created);
+              } else if (role === 'l2') {
+                var bucket = listAt(3);
+                if (!bucket) {
+                  M.toast('请先选择内容一级', 'warning');
+                  return;
+                }
+                bucket.push(created);
                 selected.l2 = id;
-                selected.l3 = null;
-              } else {
-                listAt(3).push(created);
-                selected.l3 = id;
               }
             } else {
-              node.name = name;
-              node.enabled = enabled;
-              if (level === 1) node.icon = pickedIcon;
+            node.name = name;
+            node.enabled = enabled;
+            node.name_i18n = node.name_i18n || {};
+            node.name_i18n.en = (document.getElementById('ccFormEn') || {}).value || '';
+            if (role === 'l1' || role === 'channel') node.icon = pickedIcon;
+            if (role === 'l1' && document.getElementById('ccFormRating')) {
+              node.default_rating = document.getElementById('ccFormRating').value;
+            }
             }
             M.close();
             persist((isNew ? '已新增' : '已保存') + levelName + '类目「' + name + '」');
@@ -280,26 +317,51 @@
   }
 
   function confirmDelete(level, node, list) {
-    var hasChildren = (node.children || []).length > 0;
+    var posts = (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.posts) || [];
+    var used = posts.filter(function (p) {
+      return p.categoryId === node.id || p.primaryCategory === node.id;
+    });
+    var rootId = (node.kind === 'content' && node.level === 1) ? node.id : (TX.rootIdOf(node.id) || node.id);
+    var targets = (TX.getLeaves ? TX.getLeaves({ includeDisabled: true }) : []).filter(function (item) {
+      var root = item.path && item.path[0];
+      return root && root.id !== rootId && item.node.id !== node.id;
+    });
+    var targetHtml = used.length
+      ? '<div class="cc-form-row"><label>迁移到</label><select class="ant-input" id="ccMoveTarget">' +
+        targets.map(function (item) {
+          return '<option value="' + esc(item.node.id) + '">' + esc(item.path.map(function (n) { return n.name; }).join(' / ')) + '</option>';
+        }).join('') +
+        '<option value="uncategorized">未归类</option></select></div>'
+      : '';
     M.open({
       title: '删除类目',
       width: 440,
       body:
         '<p style="margin:0 0 8px;font-size:14px">确认删除「<b>' + esc(node.name) + '</b>」？</p>' +
-        (hasChildren
-          ? '<p style="margin:0 0 8px;color:#ff4d4f;font-size:13px">该类目下仍有子级类目，删除后子级一并移除。</p>'
-          : '') +
-        '<p style="margin:0;color:rgba(0,0,0,.45);font-size:12px">已发布内容不会被删除，其归类将标记为待运营重新指定。</p>',
+        (used.length
+          ? '<p style="margin:0 0 8px;font-size:13px">有 ' + used.length + ' 条演示内容正在使用该类目，请先选择迁移目标。</p>' + targetHtml
+          : '<p style="margin:0;color:rgba(0,0,0,.45);font-size:12px">当前没有演示内容挂在这个类目上。</p>'),
       footer: [
         { text: '取消', onClick: M.close },
         {
           text: '确认删除',
           danger: true,
           onClick: function () {
-            list.splice(findIndex(list, node.id), 1);
-            if (level === 1) selected.l1 = null;
-            if (level === 2) selected.l2 = null;
-            if (level === 3) selected.l3 = null;
+            if (used.length && window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.reassignCategory) {
+              var target = document.getElementById('ccMoveTarget');
+              if (!target || !target.value) {
+                M.toast('请选择迁移目标', 'warning');
+                return;
+              }
+              window.FL_DISCOVER_TAXONOMY.reassignCategory(node.id, target.value);
+            }
+            if (!removeFromTree(node.id)) {
+              M.toast('删除失败', 'warning');
+              return;
+            }
+            if (level === 1) selected.channel = null;
+            if (level === 2) selected.l1 = null;
+            if (level === 3) selected.l2 = null;
             M.close();
             persist('已删除类目「' + node.name + '」');
           }
@@ -319,7 +381,7 @@
 
     var toggle = e.target.closest('[data-cc-toggle]');
     if (toggle) {
-      if (node.system && node.enabled !== false) {
+    if (node.id === TX.HOT_ID || node.locked) {
         M.toast('热门为系统频道，不可停用', 'warning');
         return;
       }
@@ -355,14 +417,12 @@
     }
 
     if (level === 1) {
+      selected.channel = node.id;
+    } else if (level === 2) {
       selected.l1 = node.id;
       selected.l2 = null;
-      selected.l3 = null;
-    } else if (level === 2) {
-      selected.l2 = node.id;
-      selected.l3 = null;
     } else {
-      selected.l3 = node.id;
+      selected.l2 = node.id;
     }
     render();
   }
@@ -376,11 +436,11 @@
     btn.addEventListener('click', function () {
       var level = parseInt(btn.getAttribute('data-cc-add'), 10);
       if (level === 2 && !selected.l1) {
-        M.toast('请先选择一级类目', 'warning');
+        M.toast('请先选择内容一级', 'warning');
         return;
       }
-      if (level === 3 && !selected.l2) {
-        M.toast('请先选择二级类目', 'warning');
+      if (level === 1 && tree.filter(function (n) { return n.kind === 'content'; }).length >= (TX.MAX_CONTENT_L1 || 12)) {
+        M.toast('一级分类最多 12 个', 'warning');
         return;
       }
       openEditor(level, null);
@@ -388,6 +448,10 @@
   });
 
   document.getElementById('btnCcAddL1')?.addEventListener('click', function () {
+    if (tree.filter(function (n) { return n.kind === 'content'; }).length >= (TX.MAX_CONTENT_L1 || 12)) {
+      M.toast('一级分类最多 12 个', 'warning');
+      return;
+    }
     openEditor(1, null);
   });
 
@@ -421,6 +485,16 @@
     });
   }
 
-  selected.l1 = tree.length > 1 ? tree[1].id : tree[0] && tree[0].id;
+  var roots = contentRoots().filter(function (n) { return n.kind === 'content'; });
+  selected.l1 = roots[0] && roots[0].id;
+  selected.channel = null;
+  var legacyBody = document.getElementById('ccLegacyBody');
+  if (legacyBody && TX.listLegacy) {
+    legacyBody.innerHTML = '<table class="ant-table" style="width:100%;font-size:12px"><tbody>' +
+      TX.listLegacy().map(function (row) {
+        return '<tr><td>' + esc(row.id) + '</td><td>' + esc(row.l1) + (row.l2 ? ' / ' + esc(row.l2) : '') + '</td><td>' +
+          (row.needsReview ? '待复核' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
   render();
 })();

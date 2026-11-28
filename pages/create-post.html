@@ -10,7 +10,7 @@
 <script src="../js/h5-theme-boot.js"></script>
 <style>
 .nav-bar{background:var(--bg-primary)}
-.app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height)) 16px 100px}
+body.page-no-tab-bar .app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height)) 16px 150px !important}
 .upload{border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--bg-card);padding:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
 .upload .l{display:flex;align-items:center;gap:10px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -53,8 +53,9 @@ textarea{min-height:100px;resize:vertical}
 .money-row label{font-size:12px;color:var(--text-secondary);min-width:88px}.money-row input{flex:1}
 .cat-ovl{position:absolute;inset:0;background:rgba(0,0,0,.64);display:none;align-items:flex-end;z-index:95}.cat-ovl.open{display:flex}
 .cat-sheet{width:100%;background:var(--bg-sheet);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--border-color);padding:12px}
-.cat-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.cat-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cat-col{background:var(--bg-inset);border:1px solid var(--border-color);border-radius:10px;max-height:220px;overflow:auto}
+#catCol3{display:none}
 .cat-opt{padding:8px 10px;font-size:12px;color:var(--text-secondary);cursor:pointer}
 .cat-opt.on{background:rgba(168,85,247,.18);color:var(--text-primary)}
 .nav-preview-btn{border:0;background:transparent;padding:8px 4px;font-size:13px;font-weight:600;color:var(--brand-purple);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -98,6 +99,11 @@ body.post-preview-open{overflow:hidden}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/h5-audience-perm.css">
+<style>
+.submit-bar{z-index:120}
+.cat-ovl,.perm-ovl,.ovl{bottom:96px}
+.cat-sheet,.perm-sheet{max-height:100%;overflow:auto}
+</style>
 </head>
 <body>
 <input id="fileInput" type="file" accept="image/*" multiple hidden>
@@ -128,7 +134,26 @@ body.post-preview-open{overflow:hidden}
         </div>
   <div class="price">
     <div class="lb" style="margin:0 0 8px"><span><i class="fa-solid fa-sitemap" style="color:#93c5fd"></i> 内容类别</span><span id="catHint">未选择</span></div>
-    <div class="cat-row" id="catRow"><span id="catValue" class="v">选择内容类别（需精确到三级）</span><i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-tertiary)"></i></div>
+    <div class="cat-row" id="catRow"><span id="catValue" class="v">选择内容分类（一级 + 二级）</span><i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-tertiary)"></i></div>
+    <div class="lb" style="margin:12px 0 8px"><span>内容分级</span></div>
+    <select id="h5Rating" aria-label="内容分级" style="width:100%;padding:8px;border-radius:8px" onchange="document.getElementById('h5AdultTip').hidden=this.value!=='adult'">
+      <option value="all">全年龄</option>
+      <option value="sensitive">敏感</option>
+      <option value="adult">18+</option>
+    </select>
+    <div id="h5AdultTip" hidden style="font-size:12px;color:var(--text-tertiary);margin-top:6px">18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</div>
+    <div class="lb" style="margin:12px 0 8px"><span>AI 标记</span></div>
+    <select id="h5Ai" aria-label="AI 标记" style="width:100%;padding:8px;border-radius:8px">
+      <option value="">请选择</option>
+      <option value="none">非 AI</option>
+      <option value="assisted">AI 辅助</option>
+      <option value="generated">AI 生成</option>
+    </select>
+    <div style="font-size:12px;color:#fca5a5;margin-top:6px">未选择 AI 标记时不能发布</div>
+    <div class="lb" style="margin:12px 0 8px"><span>标签与话题</span><span id="h5TagCount">0 / 10</span></div>
+    <div id="h5Suggest" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    <div id="h5Chosen" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+    <input id="h5TagInput" placeholder="输入标签，或 #话题 后回车" style="width:100%;margin-top:6px">
         </div>
   <div class="price">
     <div class="lb" style="margin:0 0 8px"><span><i class="fa-solid fa-coins" style="color:#f59e0b"></i> 变现设置</span></div>
@@ -150,7 +175,7 @@ body.post-preview-open{overflow:hidden}
             </div>
 <div class="submit-bar"><button class="btn btn-ghost draft" id="saveDraftBtn">草稿</button><button class="btn btn-primary" id="publishBtn"><i class="fa-solid fa-paper-plane"></i> 提交审核并发布</button></div>
 
-<div class="cat-ovl" id="catOvl"><div class="cat-sheet"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>选择内容类别</strong><button class="btn btn-secondary btn-sm" id="catCloseBtn">关闭</button></div><div class="cat-cols"><div class="cat-col" id="catCol1"></div><div class="cat-col" id="catCol2"></div><div class="cat-col" id="catCol3"></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-secondary" id="catClearBtn">清空</button><button class="btn btn-primary" id="catConfirmBtn">确认选择</button></div></div></div>
+<div class="cat-ovl" id="catOvl"><div class="cat-sheet"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>选择内容分类（一级 + 二级）</strong><button class="btn btn-secondary btn-sm" id="catCloseBtn">关闭</button></div><div class="cat-cols"><div class="cat-col" id="catCol1"></div><div class="cat-col" id="catCol2"></div><div class="cat-col" id="catCol3"></div></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-secondary" id="catClearBtn">清空</button><button class="btn btn-primary" id="catConfirmBtn">确认选择</button></div></div></div>
 
 <div class="post-preview-ovl" id="postPreviewOvl" role="dialog" aria-modal="true" aria-labelledby="ppTitle" aria-hidden="true">
   <div class="pp-top">
@@ -186,6 +211,10 @@ body.post-preview-open{overflow:hidden}
 </div>
 
 <div class="home-indicator"></div>
+<script src="../js-web/content-policy-store.js?v=1"></script>
+<script src="../js-web/content-tag-store.js?v=1"></script>
+<script src="../js-web/content-taxonomy-store.js?v=2"></script>
+<script src="../js/h5-create-tags.js?v=2"></script>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js/h5-audience-perm-picker.js"></script>
 <script src="../js/creator-subscription-store.js"></script>
@@ -199,11 +228,19 @@ body.post-preview-open{overflow:hidden}
   var moneyGrid=document.getElementById('moneyGrid'), rowPpv=document.getElementById('rowPpv');
   var catOvl=document.getElementById('catOvl'), catRow=document.getElementById('catRow'), catValue=document.getElementById('catValue'), catHint=document.getElementById('catHint');
   var allowComment=true, allowShare=true;
-  var catData={
-    '视觉美学': {'写真摄影':['人像写真','胶片私房','日常街拍'],'影像叙事':['剧情短片','Vlog日记','幕后花絮']},
-    '创作者生活': {'日常分享':['学习记录','工作日常','旅行生活'],'互动内容':['粉丝问答','主题征集','抽奖活动']},
-    '知识技能': {'教程课程':['拍摄教程','剪辑教程','运营教程'],'行业洞察':['平台观察','变现方法','案例拆解']}
-  };
+  var catData=(function(){
+    var TX=window.FL_CONTENT_TAXONOMY, data={};
+    if(!TX) return data;
+    TX.getContentL1().forEach(function(l1){
+      data[l1.name]={};
+      (TX.getChildren(l1.id)||[]).forEach(function(l2){
+        if(l2.enabled===false) return;
+        data[l1.name][l2.name]=l2.id;
+      });
+    });
+    return data;
+  })();
+  var catLeafId='';
   var catPath=['','',''],catDraft=['','',''];
   function counters(){ tc.textContent=(title.value||'').length+' / 20'; dc.textContent=(desc.value||'').length+' / 3000'; }
   function renderCatCols(){
@@ -212,8 +249,8 @@ body.post-preview-open{overflow:hidden}
     c1.innerHTML=l1.map(function(n){return '<div class="cat-opt'+(catDraft[0]===n?' on':'')+'">'+n+'</div>'}).join('');
     var l2=catDraft[0]?Object.keys(catData[catDraft[0]]):[];
     c2.innerHTML=l2.map(function(n){return '<div class="cat-opt'+(catDraft[1]===n?' on':'')+'">'+n+'</div>'}).join('');
-    var l3=(catDraft[0]&&catDraft[1])?catData[catDraft[0]][catDraft[1]]:[];
-    c3.innerHTML=l3.map(function(n){return '<div class="cat-opt'+(catDraft[2]===n?' on':'')+'">'+n+'</div>'}).join('');
+    var l3=[];
+    if(c3) c3.innerHTML='<div class="cat-opt" style="opacity:.55">选到二级即可</div>';
     c1.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[0]=el.textContent; catDraft[1]=''; catDraft[2]=''; renderCatCols(); }; });
     c2.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[1]=el.textContent; catDraft[2]=''; renderCatCols(); }; });
     c3.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[2]=el.textContent; renderCatCols(); }; });
@@ -260,11 +297,11 @@ body.post-preview-open{overflow:hidden}
   syncMonetize();
   catRow.onclick=function(){ catDraft=[catPath[0],catPath[1],catPath[2]]; renderCatCols(); catOvl.classList.add('open'); };
   document.getElementById('catCloseBtn').onclick=function(){ catOvl.classList.remove('open'); };
-  document.getElementById('catClearBtn').onclick=function(){ catPath=['','','']; catValue.textContent='选择内容类别（需精确到三级）'; catHint.textContent='未选择'; catOvl.classList.remove('open'); };
-  document.getElementById('catConfirmBtn').onclick=function(){ if(!catDraft[0]||!catDraft[1]||!catDraft[2]) return toast('请精确选择到三级类目'); catPath=[catDraft[0],catDraft[1],catDraft[2]]; catValue.textContent=catPath.join(' / '); catHint.textContent='已选择'; catOvl.classList.remove('open'); };
+  document.getElementById('catClearBtn').onclick=function(){ catPath=['','','']; catLeafId=''; catValue.textContent='选择内容分类（一级 + 二级）'; catHint.textContent='未选择'; catOvl.classList.remove('open'); };
+  document.getElementById('catConfirmBtn').onclick=function(){ if(!catDraft[0]||!catDraft[1]) return toast('选到二级分类即可发布'); catLeafId=catData[catDraft[0]][catDraft[1]]; catPath=[catDraft[0],catDraft[1],catLeafId]; catValue.textContent=catDraft[0]+' / '+catDraft[1]; catHint.textContent='已选择'; catOvl.classList.remove('open'); if(window.FL_H5_CREATE_TAGS) FL_H5_CREATE_TAGS.refreshSuggest(catLeafId); };
   catOvl.onclick=function(e){ if(e.target===catOvl) catOvl.classList.remove('open'); };
   document.getElementById('saveDraftBtn').onclick=function(){ toast('已存草稿'); };
-  document.getElementById('publishBtn').onclick=function(){ if(!images.length) return toast('请先上传至少1张图片'); if(!catPath[2]) return toast('请先选择内容类别'); toast('图文已提交审核并发布（原型）'); };
+  document.getElementById('publishBtn').onclick=function(){ if(!images.length) return toast('请先上传至少1张图片'); if(!catLeafId) return toast('请先选择内容分类'); var ai=document.getElementById('h5Ai'); if(ai && !ai.value) return toast('请选择 AI 标记'); if(window.FL_H5_CREATE_TAGS && FL_H5_CREATE_TAGS.commitInput && !FL_H5_CREATE_TAGS.commitInput()) return; toast('图文已提交审核并发布（原型）'); };
 
   var postPreviewOvl=document.getElementById('postPreviewOvl');
   var ppCarousel=document.getElementById('ppCarousel');

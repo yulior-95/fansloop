@@ -20,6 +20,7 @@ header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
 .badge-c { margin-left: 8px; background: rgba(236,72,153,0.12); border-color: rgba(236,72,153,0.35); color: #f9a8d4; }
 .badge-h5 { margin-left: 8px; background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
 .badge-web { margin-left: 8px; background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { margin-left: 8px; background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #fde68a; }
 article h2 { font-size: 19px; font-weight: 700; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 article h3 { font-size: 15px; font-weight: 700; margin: 20px 0 10px; color: #e9d5ff; }
 article ul, article ol { margin: 10px 0 10px 22px; }
@@ -37,7 +38,9 @@ article a { color: #93c5fd; }
 .toc li { margin: 4px 0; }
 .toc a { color: var(--text); text-decoration: none; }
 .toc a:hover { color: #c4b5fd; }
-.tag-new { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; margin-left: 6px; vertical-align: middle; }
+.tag-new, .tag-mod { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+.tag-new { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+.tag-mod { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; }
 footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 </style>
 </head>
@@ -45,29 +48,34 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
 <div class="wrap">
 <header>
     <h1>需求说明 · 2026-11-28</h1>
-    <p>对比基准：上次提交 <strong style="color:#fff">2026-11-28</strong>（<code>c8a39b3</code>）· 上一份正式记录 <a href="prototype-changelog-2026-09-12.html">2026-09-12</a></p>
-    <p>范围：给研发账号 <code>test01@qq.com</code> 补 master 上已有业务的样例。广告与 KYC 种子保持 <code>c8a39b3</code> 原样。类目仍用 master 上的三级叶子 id，不使用分类 v2 id。</p>
-    <span class="badge">相对 c8a39b3 增量</span>
-    <span class="badge badge-web">Web 账号样例</span>
-    <span class="badge badge-h5">H5 共用 store</span>
-    <span class="badge badge-c">后台用户 / 审核 / 商城对照</span>
+    <p>对比基准：master <strong style="color:#fff">2026-11-28</strong>（<code>67eafb9</code>，含 test01 联调样例）· 分类规格 <code>35abf1c</code> · 上一份记录 <a href="prototype-changelog-2026-09-12.html">2026-09-12</a></p>
+    <p>同一天两块：test01 账号样例，以及内容分类 v2。规格见 <a href="discover-taxonomy-spec.md">docs/discover-taxonomy-spec.md</a>。test01 的 4 条发现帖标题不变，类目改挂到 v2 二级。</p>
+    <span class="badge">test01 联调样例</span>
+    <span class="badge badge-web">Web</span>
+    <span class="badge badge-h5">H5</span>
+    <span class="badge badge-c">后台</span>
+    <span class="badge badge-admin">内容分类 v2</span>
 </header>
-
 <nav class="toc">
     <h2>目录</h2>
     <ol>
-        <li><a href="#overview">本次主题</a></li>
+        <li><a href="#overview">test01 联调样例</a></li>
         <li><a href="#account">账号与资产</a></li>
         <li><a href="#commerce">橱窗、订单、优惠码</a></li>
         <li><a href="#creator">收入、等级、会员、订阅</a></li>
         <li><a href="#content">发现页内容</a></li>
         <li><a href="#admin">运营后台</a></li>
+        <li><a href="#tax">内容分类 v2</a></li>
+        <li><a href="#tree">类目树改为频道 + 二级</a></li>
+        <li><a href="#discover">发现页筛选与分级</a></li>
+        <li><a href="#publish">发布选到二级</a></li>
+        <li><a href="#adult">敏感过滤与 18+</a></li>
+        <li><a href="#tax-admin">后台三栏</a></li>
         <li><a href="#compare">与上次对比一览</a></li>
         <li><a href="#verify">验收路径</a></li>
         <li><a href="#files">主要文件</a></li>
     </ol>
 </nav>
-
 <article>
 <h2 id="overview">1. 本次主题</h2>
 <p>相对 <code>c8a39b3</code>，测试账号除了已有的广告样例和 KYC 通过态，登录后还能看到自己的数字商品、买卖订单、实体橱窗佣金、优惠码、本月收入、创作者等级、积分商城权益、Creator Pro，以及发现页上挂在现有类目下的 4 条内容。后台用户列表、内容审核和商城高保真对照页能按 UID <code>960671</code> / 邮箱搜到同一人。</p>
@@ -99,7 +107,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
 
 <h2 id="content">5. 发现页内容 <span class="tag-new">新</span></h2>
 <p><strong>需求：</strong>发现页能筛到该账号的图文、视频和直播，类目与 master 现有三级树一致。</p>
-<p><strong>相对上次：</strong>发现流没有 Test01。本次 4 条：<code>travel-log</code> 订阅图文、<code>daily-share</code> 免费图文、<code>food-share</code> 视频、<code>live-real</code> 直播。作者 <code>@test01</code>，<code>creatorId</code> 为 <code>uid_edcd63ff</code>。</p>
+<p><strong>相对上次：</strong>发现流没有 Test01。本次 4 条标题不变：外滩夜色机位（<code>ls-travel</code>，订阅图文）、苏州河骑行日记（<code>ls-vlog</code>）、弄堂早餐（<code>ls-food</code>）、Test01 夜聊（<code>chat-casual</code>，直播）。作者 <code>@test01</code>，<code>creatorId</code> 为 <code>uid_edcd63ff</code>。分类 v2 落地后不再使用旧的三级 id。</p>
 
 <h2 id="admin">6. 运营后台 <span class="tag-new">新</span></h2>
 <p><strong>需求：</strong>后台能按对外 UID 找到这个测试号，并看到待审内容和商城对照数据。</p>
@@ -113,7 +121,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
         <tr><td>我的橱窗</td><td>管理态也固定 Luna</td><td>管理态跟随当前登录用户；test01 有 6 个商品</td></tr>
         <tr><td>数字订单</td><td>只有 Luna 相关单</td><td>test01 有卖出、买入、可退、已退款</td></tr>
         <tr><td>本月收入</td><td>非 Luna 为 0</td><td>test01 为 186.40 USDT</td></tr>
-        <tr><td>发现页作者</td><td>无 Test01</td><td>4 条，类目 id 为 travel-log / daily-share / food-share / live-real</td></tr>
+        <tr><td>发现页作者</td><td>无 Test01</td><td>4 条，类目为 ls-travel / ls-vlog / ls-food / chat-casual</td></tr>
         <tr><td>后台用户</td><td>无 960671</td><td>用户列表、内容审核、商城对照可检索</td></tr>
     </tbody>
 </table>
@@ -155,8 +163,60 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
 </ul>
 </article>
 
+<article>
+<h2 id="tax">内容分类 v2</h2>
+<p>相对规格提交 <code>35abf1c</code>，把发现页分类从「三级必选、用户只看一级」改成可操作的 v2：四个系统频道、十二个内容一级、发布必选二级，并接上敏感过滤和 18+ 年龄确认。搜索结果页、H5 发现页、创作者分类留在 P1。</p>
+
+<h2 id="tree">类目树改为频道 + 二级 <span class="tag-mod">改</span></h2>
+<p>需求：类目只有一份数据，前后台共用。相对上次，存储键改为 <code>fl_content_taxonomy_v2</code>，旧键只读并用于迁移。热门仍不能删、不能停。发布落点从三级改为二级。</p>
+
+<h2 id="discover">发现页筛选与分级 <span class="tag-mod">改</span></h2>
+<p>需求：频道栏先排推荐、热门、新人、直播中，再排内容一级。选中内容一级后出现二级。可按形式、付费、排序过滤。默认看不到 18+，敏感内容按严格 / 标准 / 关闭三档处理。空分类不再写「全部」。</p>
+
+<h2 id="publish">发布选到二级 <span class="tag-mod">改</span></h2>
+<p>需求：Web 图文和视频、H5 图文和视频都从同一棵树选到二级，并填写分级和 AI 标记。H5 不再使用内联的另一套类目。</p>
+
+<h2 id="adult">敏感过滤与 18+ <span class="tag-new">新</span></h2>
+<p>需求：Web 与 H5 设置页共用 <code>fl_content_prefs_v1</code>。打开 18+ 时用出生年做自我声明，未满 18 岁不能通过。关掉开关后再打开，不再重复确认。</p>
+
+<h2 id="tax-admin">后台三栏 <span class="tag-mod">改</span></h2>
+<p>需求：三栏改为系统频道、内容一级、内容二级。内容一级含停用最多 12 个。编辑可改英文名和默认分级。</p>
+
+<h2 id="tax-compare">分类与上次对比一览</h2>
+<table>
+<tr><th>项</th><th>上次（规格 35abf1c 之前的页面）</th><th>本次</th></tr>
+<tr><td>发布落点</td><td>必须选到三级</td><td>必须选到二级，并选分级和 AI 标记</td></tr>
+<tr><td>发现页频道</td><td>9 个抽象一级，含热门</td><td>4 个频道 + 12 个具体一级</td></tr>
+<tr><td>18+</td><td>没有评级字段</td><td>默认隐藏，设置里确认年龄后可见</td></tr>
+<tr><td>H5 发布类目</td><td>页面内写死另一套中文树</td><td>读取同一份类目树</td></tr>
+</table>
+
+<h2 id="tax-verify">分类验收路径</h2>
+<ol>
+<li>Web：打开 <code>pages-web/discover.html</code>。频道栏第一项是推荐，默认停在热门。点「舞蹈」，出现二级 chips。点「直播中」，列表只剩正在直播的帖。</li>
+<li>Web：打开 <code>pages-web/discover.html?category=visual</code>，地址会变成 <code>category=style</code>。</li>
+<li>Web：<code>pages-web/create.html</code> 选图文，类别抽屉只有两列，不选二级不能确认。不选 AI 标记不能发布。</li>
+<li>H5：<code>pages/create-post.html</code> 打开类别，列表与后台一级名称一致，确认时只要求二级。</li>
+<li>Web 与 H5 的 <code>settings-privacy.html</code>：敏感三档切换后刷新仍在。打开 18+，出生年未满 18 岁会被拒绝。</li>
+<li>后台：<code>admin-prototype/content-categories.html</code> 三栏为频道 / 一级 / 二级。热门的停用开关无效。已有 12 个一级时不能再新增。</li>
+</ol>
+
+<h2 id="tax-files">分类主要文件</h2>
+<ul>
+<li><code>js-web/content-taxonomy-store.js</code>、<code>content-tag-store.js</code>、<code>content-prefs-store.js</code>、<code>content-policy-store.js</code></li>
+<li><code>js-web/discover-taxonomy.js</code>、<code>discover-access.js</code>、<code>discover-page.js</code>、<code>discover-detail.js</code></li>
+<li><code>pages-web/discover.html</code>、<code>css-web/discover-v2.css</code></li>
+<li><code>js-web/create-category-select.js</code>、<code>create-studio.js</code>、<code>pages-web/create.html</code></li>
+<li><code>pages/create-post.html</code>、<code>pages/create-video.html</code></li>
+<li><code>pages-web/settings-privacy.html</code>、<code>pages/settings-privacy.html</code>、<code>js-web/age-gate-modal.js</code>、<code>js-web/settings-content-prefs.js</code></li>
+<li><code>admin-prototype/content-categories.html</code>、<code>admin-prototype/js/content-categories-page.js</code></li>
+<li><code>js-web/ui-i18n.js</code></li>
+</ul>
+</article>
+<h2 id="p1">P1 搜索与 H5 发现</h2>
+<p>搜索回车进入搜索结果页。发现页筛选条增加 18+ 开关。H5 首页增加「分类」。资料页可以关闭「在发现页和搜索中展示我」。</p>
 <footer>
-    GOODFANS 静态原型 · 需求说明 2026-11-28 · 对比上次提交 2026-11-28 <code>c8a39b3</code> · 上期正式记录：<a href="prototype-changelog-2026-09-12.html">2026-09-12</a> · 下一份：<a href="prototype-fan-club-2026-12-03.html">2026-12-03 粉丝团</a>
+    GOODFANS 静态原型 · 需求说明 2026-11-28 · 对比 master <code>67eafb9</code> 与规格 <code>35abf1c</code> · 上一份：<a href="prototype-changelog-2026-09-12.html">2026-09-12</a> · 下一份：<a href="prototype-fan-club-2026-12-03.html">2026-12-03 粉丝团</a>
 </footer>
 </div>
 </body>

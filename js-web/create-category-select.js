@@ -10,6 +10,10 @@
 
     var LS_PREFIX = 'fl_cr_category_';
     var picked = { image: null, video: null };
+    var extra = {
+        image: { rating: 'all', aiLabel: '', tags: [], hashtags: [] },
+        video: { rating: 'all', aiLabel: '', tags: [], hashtags: [] }
+    };
     var activeType = null;
     var draft = { l1: null, l2: null, l3: null };
     var keyword = '';
@@ -25,7 +29,12 @@
     function read(type) {
         try {
             var id = localStorage.getItem(LS_PREFIX + type);
-            return id && TX.isLeaf(id) ? id : null;
+            if (id && TX.isAssignable(id)) return id;
+            if (id && TX.mapLegacyId) {
+                var mapped = TX.mapLegacyId(id);
+                return mapped.l2 && TX.isAssignable(mapped.l2) ? mapped.l2 : null;
+            }
+            return null;
         } catch (e) {
             return null;
         }
@@ -51,13 +60,13 @@
         var pathEl = btn.querySelector('.cat-trigger-path');
         if (!path) {
             btn.classList.add('is-empty');
-            valEl.textContent = '选择内容类别（需精确到三级）';
+            valEl.textContent = '选择内容分类（一级 + 二级）';
             pathEl.textContent = '决定内容出现在发现页哪个频道';
             return;
         }
         btn.classList.remove('is-empty', 'is-invalid');
-        valEl.textContent = path[2].name;
-        pathEl.textContent = path[0].icon + ' ' + path.map(function (n) { return n.name; }).join(' / ');
+        valEl.textContent = path[path.length - 1].name;
+        pathEl.textContent = (path[0].icon || '') + ' ' + path.map(function (n) { return TX.nodeName(n); }).join(' / ');
     }
 
     function renderAllTriggers() {
@@ -82,42 +91,37 @@
     }
 
     function renderColumns() {
-        var l1List = TX.getLevel1().filter(function (n) { return !n.system; });
+        var l1List = TX.getContentL1().filter(function (n) { return n.enabled !== false; });
         colL1.innerHTML =
-            '<div class="cd-col-title">一级类目</div>' +
+            '<div class="cd-col-title">一级分类</div>' +
             (l1List.length
                 ? l1List.map(function (n) { return optHtml(n, 1, draft.l1, false); }).join('')
                 : emptyHtml('运营尚未配置类目'));
 
         var l2List = draft.l1 ? enabledChildren(draft.l1) : [];
         colL2.innerHTML =
-            '<div class="cd-col-title">二级类目</div>' +
+            '<div class="cd-col-title">二级分类 · 单选</div>' +
             (draft.l1
                 ? (l2List.length
-                    ? l2List.map(function (n) { return optHtml(n, 2, draft.l2, false); }).join('')
-                    : emptyHtml('该类目下暂无二级类目'))
-                : emptyHtml('请先选择左侧一级类目'));
-
-        var l3List = draft.l2 ? enabledChildren(draft.l2) : [];
-        colL3.innerHTML =
-            '<div class="cd-col-title">三级类目 · 单选</div>' +
-            (draft.l2
-                ? (l3List.length
-                    ? l3List.map(function (n) { return optHtml(n, 3, draft.l3, true); }).join('')
-                    : emptyHtml('该类目下暂无三级类目'))
-                : emptyHtml('请先选择二级类目'));
+                    ? l2List.map(function (n) { return optHtml(n, 2, draft.l2, true); }).join('')
+                    : emptyHtml('该分类暂无可选子类，请选择其他分类'))
+                : emptyHtml('请先选择左侧一级分类'));
+        if (colL3) {
+            colL3.hidden = true;
+            colL3.innerHTML = '';
+        }
     }
 
     function renderResults() {
         var hits = TX.searchLeaves(keyword);
         if (!hits.length) {
-            resultsEl.innerHTML = emptyHtml('没有匹配「' + esc(keyword) + '」的三级类目<br>试试更短的关键词');
+            resultsEl.innerHTML = emptyHtml('没有匹配「' + esc(keyword) + '」的分类');
             return;
         }
         resultsEl.innerHTML = hits
             .slice(0, 60)
             .map(function (item) {
-                var cls = 'cd-result' + (item.node.id === draft.l3 ? ' is-active' : '');
+                var cls = 'cd-result' + (item.node.id === draft.l2 ? ' is-active' : '');
                 return (
                     '<button type="button" class="' + cls + '" data-cd-leaf="' + esc(item.node.id) + '">' +
                     esc(item.node.name) +
@@ -129,10 +133,10 @@
     }
 
     function renderPreview() {
-        var ready = !!draft.l3;
+        var ready = !!(draft.l2 && TX.isAssignable(draft.l2));
         previewEl.innerHTML = ready
-            ? '已选择：<b>' + esc(TX.getPathLabel(draft.l3)) + '</b>'
-            : '尚未选择 · 需选到<b>三级类目</b>才能发布';
+            ? '已选择：<b>' + esc(TX.getPathLabel(draft.l2)) + '</b>'
+            : '尚未选择 · 选到<b>二级分类</b>即可发布';
         confirmBtn.disabled = !ready;
         confirmBtn.style.opacity = ready ? '' : '0.5';
     }
@@ -141,7 +145,7 @@
         var searching = !!keyword;
         colL1.hidden = searching;
         colL2.hidden = searching;
-        colL3.hidden = searching;
+        if (colL3) colL3.hidden = true;
         resultsEl.hidden = !searching;
         if (searching) renderResults();
         else renderColumns();
@@ -150,8 +154,8 @@
 
     function setDraftFromLeaf(leafId) {
         var path = leafId && TX.getPath(leafId);
-        if (path && path.length === 3) {
-            draft = { l1: path[0].id, l2: path[1].id, l3: path[2].id };
+        if (path && path.length >= 2 && TX.isAssignable(leafId)) {
+            draft = { l1: path[0].id, l2: path[path.length - 1].id, l3: null };
         } else {
             draft = { l1: null, l2: null, l3: null };
         }
@@ -196,9 +200,114 @@
             draft.l2 = id;
             draft.l3 = null;
         } else {
-            draft.l3 = id;
+            draft.l2 = id;
         }
         render();
+    }
+
+    function mountExtra(type) {
+        var trigger = document.querySelector('.cat-trigger[data-cat-type="' + type + '"]');
+        if (!trigger || !trigger.parentNode || document.querySelector('[data-cat-extra="' + type + '"]')) return;
+        var box = document.createElement('div');
+        box.setAttribute('data-cat-extra', type);
+        box.style.margin = '8px 0 0';
+        box.innerHTML =
+            '<div data-field="rating" style="margin-bottom:8px">分级 ' +
+            '<select data-rating><option value="all">全年龄</option><option value="sensitive">敏感</option><option value="adult">18+</option></select></div>' +
+            '<div data-field="ai">AI 标记 ' +
+            '<select data-ai><option value="">请选择</option><option value="none">非 AI</option><option value="assisted">AI辅助</option><option value="generated">AI生成</option></select>' +
+            '<div data-ai-miss style="margin-top:4px;font-size:12px;color:#fca5a5">未选择时不能发布</div></div>' +
+            '<p data-adult-tip hidden style="font-size:12px;color:var(--t-secondary)">18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</p>' +
+            '<div data-field="tags" style="margin-top:8px">标签与话题 <span data-tag-count></span>' +
+            '<div data-suggest style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>' +
+            '<div data-chosen style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>' +
+            '<input data-tag-input placeholder="输入标签，或 #话题 后回车" style="width:100%">' +
+            '</div>';
+        trigger.parentNode.insertBefore(box, trigger.nextSibling);
+        box.querySelector('[data-rating]').addEventListener('change', function (e) {
+            extra[type].rating = e.target.value;
+            box.querySelector('[data-adult-tip]').hidden = e.target.value !== 'adult';
+        });
+        box.querySelector('[data-ai]').addEventListener('change', function (e) {
+            extra[type].aiLabel = e.target.value;
+            e.target.classList.remove('is-invalid');
+        });
+        var input = box.querySelector('[data-tag-input]');
+        input.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            addLabel(type, input.value);
+            input.value = '';
+        });
+        box.addEventListener('click', function (e) {
+            var sug = e.target.closest('[data-add-suggest]');
+            if (sug) addLabel(type, sug.getAttribute('data-add-suggest'));
+            var rm = e.target.closest('[data-remove-label]');
+            if (rm) removeLabel(type, rm.getAttribute('data-remove-label'));
+        });
+        renderTagBox(type);
+    }
+
+    function tagLimit() {
+        var policy = global.FL_CONTENT_POLICY;
+        return (policy && policy.get && policy.get().tagMax) || 10;
+    }
+
+    function labelCount(type) {
+        var bag = extra[type];
+        return (bag.tags || []).length + (bag.hashtags || []).length;
+    }
+
+    function addLabel(type, raw) {
+        var text = String(raw || '').trim();
+        if (!text) return;
+        var isHash = text.charAt(0) === '#';
+        var name = text.replace(/^#\s*/, '');
+        if (!name) return;
+        var tagsApi = global.FL_CONTENT_TAGS;
+        if (tagsApi && tagsApi.isBanned && tagsApi.isBanned(name)) {
+            if (global.crShowToast) global.crShowToast('包含不允许的标签');
+            return;
+        }
+        if (labelCount(type) >= tagLimit()) {
+            if (global.crShowToast) global.crShowToast('标签和话题合计最多 ' + tagLimit() + ' 个');
+            return;
+        }
+        var list = isHash ? extra[type].hashtags : extra[type].tags;
+        if (list.indexOf(name) >= 0) return;
+        list.push(name);
+        renderTagBox(type);
+    }
+
+    function removeLabel(type, key) {
+        var parts = String(key).split(':');
+        var list = parts[0] === 'hash' ? extra[type].hashtags : extra[type].tags;
+        var name = parts.slice(1).join(':');
+        extra[type][parts[0] === 'hash' ? 'hashtags' : 'tags'] = list.filter(function (n) { return n !== name; });
+        renderTagBox(type);
+    }
+
+    function renderTagBox(type) {
+        var box = document.querySelector('[data-cat-extra="' + type + '"]');
+        if (!box) return;
+        var count = box.querySelector('[data-tag-count]');
+        if (count) count.textContent = labelCount(type) + ' / ' + tagLimit();
+        var chosen = box.querySelector('[data-chosen]');
+        if (chosen) {
+            chosen.innerHTML = extra[type].tags.map(function (n) {
+                return '<button type="button" data-remove-label="tag:' + esc(n) + '">' + esc(n) + ' ×</button>';
+            }).concat(extra[type].hashtags.map(function (n) {
+                return '<button type="button" data-remove-label="hash:' + esc(n) + '">#' + esc(n) + ' ×</button>';
+            })).join('');
+        }
+        var sug = box.querySelector('[data-suggest]');
+        var tagsApi = global.FL_CONTENT_TAGS;
+        var rec = (tagsApi && picked[type]) ? tagsApi.suggest(picked[type]) : [];
+        if (sug) {
+            sug.innerHTML = rec.filter(function (n) { return extra[type].tags.indexOf(n) < 0; }).map(function (n) {
+                return '<button type="button" data-add-suggest="' + esc(n) + '">' + esc(n) + '</button>';
+            }).join('');
+        }
     }
 
     function mount() {
@@ -215,6 +324,7 @@
         picked.image = read('image');
         picked.video = read('video');
         renderAllTriggers();
+        ['image', 'video'].forEach(mountExtra);
 
         document.addEventListener('click', function (e) {
             var trigger = e.target.closest('.cat-trigger[data-cat-type]');
@@ -232,11 +342,12 @@
             render();
         });
         confirmBtn?.addEventListener('click', function () {
-            if (!draft.l3 || !activeType) return;
-            picked[activeType] = draft.l3;
-            write(activeType, draft.l3);
+            if (!draft.l2 || !activeType || !TX.isAssignable(draft.l2)) return;
+            picked[activeType] = draft.l2;
+            write(activeType, draft.l2);
             renderTrigger(activeType);
-            if (global.crShowToast) global.crShowToast('内容类别已设为「' + TX.getPathLabel(draft.l3) + '」');
+            renderTagBox(activeType);
+            if (global.crShowToast) global.crShowToast('内容类别已设为「' + TX.getPathLabel(draft.l2) + '」');
             close();
         });
         [colL1, colL2, colL3, resultsEl].forEach(function (el) {
@@ -252,7 +363,7 @@
 
         TX.onChange(function () {
             ['image', 'video'].forEach(function (t) {
-                if (picked[t] && !TX.isLeaf(picked[t])) {
+                if (picked[t] && !TX.isAssignable(picked[t])) {
                     picked[t] = null;
                     write(t, null);
                 }
@@ -263,26 +374,57 @@
     }
 
     global.FL_CreateCategory = {
-        /** 三级叶子 id */
         get: function (type) { return picked[type] || null; },
-        /** 一级 id，落库 primary_category */
         getRoot: function (type) {
             return picked[type] ? TX.rootIdOf(picked[type]) : null;
         },
         getLabel: function (type) {
             return picked[type] ? TX.getPathLabel(picked[type]) : '';
         },
+        getTags: function (type) { return (extra[type] && extra[type].tags) || []; },
+        getHashtags: function (type) { return (extra[type] && extra[type].hashtags) || []; },
+        commitTags: function (type) {
+            var box = document.querySelector('[data-cat-extra="' + type + '"]');
+            var input = box && box.querySelector('[data-tag-input]');
+            var pending = input ? String(input.value || '').trim() : '';
+            if (pending) {
+                var before = labelCount(type);
+                addLabel(type, pending);
+                if (labelCount(type) === before) return false;
+                input.value = '';
+            }
+            var api = global.FL_CONTENT_TAGS;
+            var all = (extra[type].tags || []).concat(extra[type].hashtags || []);
+            if (api && api.isBanned && all.some(function (name) { return api.isBanned(name); })) {
+                if (global.crShowToast) global.crShowToast('包含不允许的标签');
+                return false;
+            }
+            return true;
+        },
+        getRating: function (type) { return (extra[type] && extra[type].rating) || 'all'; },
+        getAiLabel: function (type) { return (extra[type] && extra[type].aiLabel) || ''; },
         set: function (type, leafId) {
-            if (leafId && !TX.isLeaf(leafId)) return false;
+            if (leafId && !TX.isAssignable(leafId) && TX.mapLegacyId) {
+                var mapped = TX.mapLegacyId(leafId);
+                leafId = mapped.l2;
+            }
+            if (leafId && !TX.isAssignable(leafId)) return false;
             picked[type] = leafId || null;
             write(type, picked[type]);
             renderTrigger(type);
             return true;
         },
-        /** 发布前校验：未选中时高亮入口并滚动定位 */
+        /** 发布前校验：二级类目、分级、AI 标记 */
         validate: function (type) {
-            if (picked[type]) return true;
-            var btn = document.querySelector('.cat-trigger[data-cat-type="' + type + '"]');
+            var missing = null;
+            if (!picked[type]) missing = 'cat';
+            else if (!extra[type] || !extra[type].rating) missing = 'rating';
+            else if (!extra[type].aiLabel) missing = 'ai';
+            if (!missing) return true;
+            var sel = missing === 'cat'
+                ? '.cat-trigger[data-cat-type="' + type + '"]'
+                : '[data-cat-extra="' + type + '"] [data-field="' + missing + '"]';
+            var btn = document.querySelector(sel);
             if (btn) {
                 btn.classList.add('is-invalid');
                 btn.scrollIntoView({ behavior: 'smooth', block: 'center' });

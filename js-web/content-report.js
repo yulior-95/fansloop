@@ -26,6 +26,8 @@
         { id: 'safety', label: '危害人身安全' },
         { id: 'minor', label: '未成年相关' },
         { id: 'ai', label: 'AI生成内容问题' },
+        { id: 'wrong_category', label: '分类或分级错误' },
+        { id: 'ai_unlabeled', label: '未标注 AI' },
         { id: 'other', label: '以上没有我想举报的类型', full: true }
     ];
 
