@@ -211,7 +211,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
     <thead><tr><th>编码</th><th>位置</th><th>素材</th><th>标识</th></tr></thead>
     <tbody>
         <tr><td><code>feed_video</code></td><td>短视频 / 推荐信息流（WEB 竖滑 + H5 Feed）</td><td>最多 6 张图 <strong>或</strong> 1 段视频；须填文案</td><td>「广告」</td></tr>
-        <tr><td><code>home_banner</code></td><td>首页 Banner（<strong>WEB 与 H5 均展示</strong>）</td><td><strong>仅 1 张图</strong>（禁视频）JPG/PNG/WebP ≤500KB；标准出图 <strong>2400×300</strong>（8:1，不符报错）；小屏等比缩小不裁剪</td><td>「广告」</td></tr>
+        <tr><td><code>home_banner</code></td><td>首页 Banner（Web 横幅 + H5 图章 / 弹框）</td><td>三套图：Web 2400×300、H5 图章 168×84、H5 弹框 840×1120；不新建广告位</td><td>「广告」</td></tr>
         <tr><td><code>live_room</code></td><td>直播画面下、互动区上</td><td><strong>仅 1 张图</strong>（禁视频）；标准出图 <strong>1440×160</strong>（9:1，不符报错）；小屏等比缩小不裁剪；一期仅平台运营</td><td>「广告」</td></tr>
     </tbody>
 </table>
@@ -230,15 +230,15 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
     <thead><tr><th>广告位</th><th>密度 / 上限</th><th>形态</th></tr></thead>
     <tbody>
         <tr><td><code>feed_video</code></td><td>至少隔 5 条内容；单次最多 3 条</td><td>原生帖插入，无候选不留空</td></tr>
-        <tr><td><code>home_banner</code></td><td>同屏最多 5 条；5s 轮播</td><td>WEB 高约 120px / H5 约 88px；可关闭；无则隐藏</td></tr>
+        <tr><td><code>home_banner</code></td><td>同屏最多 5 条；5s 轮播</td><td>Web 横幅不变；H5 为 56×28 图章，推荐页弹框 3 秒后缩回</td></tr>
         <tr><td><code>live_room</code></td><td>单次最多 1 条</td><td>直播间推广条</td></tr>
     </tbody>
 </table>
 <p>接口：<code>getDeliveringAds</code> / <code>rankAdsForDelivery</code> / <code>DELIVERY_RULES</code>。轮播定时器只切已截断列表，不在每次 5s 切页时全库重排。</p>
 
 <h3>7.4–7.5 WEB / H5 首页</h3>
-<p>WEB：<a href="../js-web/ad-system-display-web.js">ad-system-display-web.js</a> — Banner 轮播 + 信息流原生帖。<br>
-H5：<a href="../js/ad-system-display.js">ad-system-display.js</a> — 同位能力。共用 <code>DELIVERY_RULES</code>。</p>
+<p>WEB：<a href="../js-web/ad-system-display-web.js">ad-system-display-web.js</a> — 横幅轮播（取 web_banner）+ 信息流原生帖。<br>
+H5：<a href="../js/ad-system-display-chip.js">ad-system-display-chip.js</a> — 图章 + 推荐页弹框；信息流仍由 <a href="../js/ad-system-display.js">ad-system-display.js</a>。共用 <code>DELIVERY_RULES</code>。</p>
 
 <h3>7.6 投给哪些用户</h3>
 <p>一期统一投放：投给正在浏览对应页面、未超频控、无近期负反馈的观众；兴趣仅参与排序加权。广告主受限账号的广告不出。详见需求文档 §7.6。</p>

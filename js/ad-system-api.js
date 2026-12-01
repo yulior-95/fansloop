@@ -206,19 +206,44 @@
         },
         home_banner: {
             allowVideo: false,
-            maxImages: 1,
+            maxImages: 3,
             maxImageBytes: 500 * 1024,
             maxVideoBytes: 0,
-            /* 标准出图 2400×300（8:1）；小屏等比缩小不糊、不裁剪；像素不符即报错 */
             exactSize: true,
             requiredWidth: 2400,
             requiredHeight: 300,
-            recommendedSize: '2400×300',
-            aspectLabel: '8:1',
-            webSize: '2400×300（标准出图；WEB/H5 等比缩小，不裁剪）',
-            h5Size: '同 2400×300，按屏宽等比缩小',
+            recommendedSize: '2400×300 + 168×84 + 840×1120',
+            aspectLabel: '8:1 / 2:1 / 3:4',
+            webSize: '2400×300（Web 横幅，沿用）',
+            h5Size: '图章 168×84 · 弹框 840×1120',
             formatsLabel: 'JPG / PNG / WebP',
-            hint: '首页 Banner 仅 1 张图，不可视频。JPG/PNG/WebP，≤500KB。须精确上传 2400×300（宽高比 8:1），其它尺寸将报错。展示时按屏宽等比缩小，WEB/H5 同一张图、不裁剪。'
+            hint: '首页 Banner 须同时上传三套图：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）。JPG/PNG/WebP，不可视频，尺寸不符报错。不新建广告位。',
+            roles: {
+                web_banner: {
+                    label: 'Web 横幅',
+                    requiredWidth: 2400,
+                    requiredHeight: 300,
+                    maxImageBytes: 500 * 1024,
+                    aspectLabel: '8:1',
+                    exactSize: true
+                },
+                h5_chip: {
+                    label: 'H5 图章',
+                    requiredWidth: 168,
+                    requiredHeight: 84,
+                    maxImageBytes: 50 * 1024,
+                    aspectLabel: '2:1',
+                    exactSize: true
+                },
+                h5_popup: {
+                    label: 'H5 弹框',
+                    requiredWidth: 840,
+                    requiredHeight: 1120,
+                    maxImageBytes: 300 * 1024,
+                    aspectLabel: '3:4',
+                    exactSize: true
+                }
+            }
         },
         live_room: {
             allowVideo: false,
@@ -253,7 +278,15 @@
             minContentBetween: 0,
             maxPerSession: 5,
             rotateMs: 5000,
-            fairWeight: true
+            fairWeight: true,
+            closable: true,
+            popupEnabled: true,
+            popupStaySec: 3,
+            popupMaskCloses: true,
+            popupPerAdDaily: 3,
+            popupMinIntervalHours: 1,
+            popupSkipSearch: true,
+            chipSlideMs: 300
         },
         live_room: {
             minContentBetween: 0,
@@ -277,10 +310,45 @@
             : 'image/jpeg,image/png,image/webp';
     }
 
-    function validateMaterial(slotCode, meta) {
+    function materialRuleFor(slotCode, role) {
+        var rule = MATERIAL_RULES[slotCode];
+        if (!rule) return null;
+        if (!rule.roles) return rule;
+        var key = role || (slotCode === 'home_banner' ? 'web_banner' : '');
+        if (key && rule.roles[key]) {
+            return Object.assign({}, rule, rule.roles[key], { role: key, maxImages: 1, allowVideo: false });
+        }
+        return rule;
+    }
+
+    /** 按角色取图。缺 role 的旧素材只当作 web_banner，不用来顶替 H5 图章 / 弹框。 */
+    function materialUrlByRole(ad, role) {
+        if (!ad) return '';
+        var mats = ad.materials || [];
+        var i;
+        var m;
+        for (i = 0; i < mats.length; i++) {
+            m = mats[i];
+            if (!m || !m.url || m.type === 'video' || m.kind === 'video') continue;
+            if (m.role === role) return m.url;
+        }
+        if (role === 'web_banner') {
+            for (i = 0; i < mats.length; i++) {
+                m = mats[i];
+                if (!m || !m.url || m.type === 'video' || m.kind === 'video') continue;
+                if (m.role === 'h5_chip' || m.role === 'h5_popup') continue;
+                return m.url;
+            }
+            return ad.materialUrl || '';
+        }
+        return '';
+    }
+
+    function validateMaterial(slotCode, meta, role) {
         meta = meta || {};
         if (!slotCode) return fail('请先选择广告位');
-        var rule = MATERIAL_RULES[slotCode];
+        var roleKey = role || meta.role || '';
+        var rule = materialRuleFor(slotCode, roleKey);
         if (!rule) return fail('未知广告位素材规范');
         var mime = meta.mimeType || '';
         var isVideo = VIDEO_MIMES.indexOf(mime) >= 0;
@@ -294,15 +362,17 @@
             var sizeHint = maxBytes >= 1024 * 1024
                 ? (Math.round(maxBytes / (1024 * 1024)) + 'MB')
                 : (Math.round(maxBytes / 1024) + 'KB');
-            return fail((isVideo ? '视频过大，需 ≤' : '图片过大，需 ≤') + sizeHint);
+            var who = rule.label ? (rule.label + '：') : '';
+            return fail(who + (isVideo ? '视频过大，需 ≤' : '图片过大，需 ≤') + sizeHint);
         }
         if (isImage && rule.exactSize && rule.requiredWidth && rule.requiredHeight) {
             if (!meta.width || !meta.height) {
                 return fail('无法读取图片尺寸，请重新选择文件');
             }
             if (meta.width !== rule.requiredWidth || meta.height !== rule.requiredHeight) {
+                var roleLabel = rule.label ? (rule.label + '须为 ') : '';
                 return fail(
-                    '请上传精确尺寸 ' + rule.requiredWidth + '×' + rule.requiredHeight +
+                    '请上传精确尺寸 ' + roleLabel + rule.requiredWidth + '×' + rule.requiredHeight +
                     ' 的图片（当前 ' + meta.width + '×' + meta.height + '）'
                 );
             }
@@ -345,9 +415,31 @@
      * - external：新开系统浏览器 / 新标签打开外链
      * - creator / live：站内跳转（有 path 则 location，否则 Toast 提示）
      */
-    function openAdLanding(ad) {
+    function isH5Context() {
+        try {
+            var path = (global.location && global.location.pathname) || '';
+            return /\/pages\//.test(path) && !/\/pages-web\//.test(path);
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /** H5 相对路径落在 pages/；Web 仍用原来的 ../pages-web/ 拼法。 */
+    function resolveInAppLanding(path) {
+        if (/^https?:\/\//i.test(path)) return path;
+        if (path.charAt(0) === '/') return path;
+        var clean = path.replace(/^\.\//, '');
+        if (isH5Context()) {
+            if (/^pages\//i.test(clean) || /^pages-web\//i.test(clean)) return '../' + clean;
+            return clean;
+        }
+        return '../pages-web/' + clean;
+    }
+
+    function openAdLanding(ad, opts) {
         if (!ad) return fail('广告不存在');
-        try { recordClick(ad.id); } catch (eClick) { /* ignore */ }
+        opts = opts || {};
+        try { recordClick(ad.id, opts.source); } catch (eClick) { /* ignore */ }
         var type = ad.landingType || 'external';
         var raw = ad.landingUrl || '';
         if (type === 'external') {
@@ -364,6 +456,7 @@
             } catch (eOpen) {
                 try { global.location.href = href; } catch (e2) { return fail('无法打开外链'); }
             }
+            try { recordAdEvent('ad_landing_arrive', { adId: ad.id, source: opts.source || '', landingType: 'external' }); } catch (eArr) { /* ignore */ }
             return ok({ opened: href, mode: 'external' });
         }
         if (type === 'creator' || type === 'live') {
@@ -371,8 +464,9 @@
             if (path && (path.charAt(0) === '/' || /\.html(\?|$)/i.test(path) || /creator|profile|live/i.test(path))) {
                 try {
                     if (/^https?:\/\//i.test(path)) global.location.href = path;
-                    else global.location.href = path.charAt(0) === '/' ? path : ('../pages-web/' + path.replace(/^\.\//, ''));
+                    else global.location.href = resolveInAppLanding(path);
                 } catch (eNav) { /* ignore */ }
+                try { recordAdEvent('ad_landing_arrive', { adId: ad.id, source: opts.source || '', landingType: type }); } catch (eArr2) { /* ignore */ }
                 return ok({ opened: path, mode: type });
             }
             return ok({ opened: '', mode: type, message: path ? ('进入主播主页：' + path) : '进入主播主页' });
@@ -628,17 +722,107 @@
         return map[viewerId][adId][day];
     }
 
-    function recordClick(adId) {
+    function recordClick(adId, source) {
         try {
             var ad = FLAdStore.getAd(adId);
             if (!ad) return 0;
             ad.stats = ad.stats || { impressions: 0, clicks: 0, spend: 0, conversions: 0 };
             ad.stats.clicks = (Number(ad.stats.clicks) || 0) + 1;
+            if (source) ad.stats.lastClickSource = source;
             FLAdStore.upsertAd(ad);
             return ad.stats.clicks;
         } catch (e) {
             return 0;
         }
+    }
+
+    function recordAdEvent(name, fields) {
+        var row = { event: name, at: Date.now() };
+        if (fields) {
+            Object.keys(fields).forEach(function (k) { row[k] = fields[k]; });
+        }
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem('fl_ad_events_v1') || '[]'); } catch (e) { list = []; }
+        if (!Array.isArray(list)) list = [];
+        list.push(row);
+        if (list.length > 200) list = list.slice(list.length - 200);
+        try { localStorage.setItem('fl_ad_events_v1', JSON.stringify(list)); } catch (e2) { /* ignore */ }
+        return row;
+    }
+
+    function homeBannerRuntime() {
+        var d = DELIVERY_RULES.home_banner || {};
+        var slot = {};
+        try {
+            var slots = FLAdStore.getSlots() || [];
+            var i;
+            for (i = 0; i < slots.length; i++) {
+                if (slots[i] && slots[i].code === 'home_banner') slot = slots[i];
+            }
+        } catch (e) { /* ignore */ }
+        function num(v, fb) {
+            var n = Number(v);
+            return isFinite(n) ? n : fb;
+        }
+        var dailyTotal = slot.popupDailyTotal;
+        if (dailyTotal === '' || dailyTotal == null) dailyTotal = null;
+        else dailyTotal = num(dailyTotal, null);
+        return {
+            popupEnabled: slot.popupEnabled != null ? !!slot.popupEnabled : d.popupEnabled !== false,
+            popupStaySec: num(slot.popupStaySec, d.popupStaySec || 3),
+            popupMaskCloses: slot.popupMaskCloses != null ? !!slot.popupMaskCloses : d.popupMaskCloses !== false,
+            popupPerAdDaily: num(slot.popupPerAdDaily, d.popupPerAdDaily != null ? d.popupPerAdDaily : 3),
+            popupMinIntervalMs: num(slot.popupMinIntervalHours, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1) * 3600000,
+            popupDailyTotal: dailyTotal,
+            popupSkipSearch: slot.popupSkipSearch != null ? !!slot.popupSkipSearch : d.popupSkipSearch !== false,
+            rotateMs: num(slot.rotateSec, (d.rotateMs || 5000) / 1000) * 1000,
+            chipSlideMs: num(slot.chipSlideMs, d.chipSlideMs || 300),
+            maxPerSession: num(slot.maxPerSession, d.maxPerSession || 5),
+            closable: slot.closable != null ? !!slot.closable : d.closable !== false
+        };
+    }
+
+    var POP_STORAGE_KEY = 'fl_ad_pop_v1';
+    var popupMem = null;
+
+    function readPopupState() {
+        var today = todayKey();
+        var raw = popupMem;
+        if (!raw) {
+            try { raw = JSON.parse(localStorage.getItem(POP_STORAGE_KEY) || 'null'); } catch (e) { raw = null; }
+        }
+        if (!raw || raw.d !== today) raw = { d: today, n: 0, last: 0, byAd: {}, lastAdId: '' };
+        raw.byAd = raw.byAd || {};
+        popupMem = raw;
+        return raw;
+    }
+
+    function writePopupState(st) {
+        popupMem = st;
+        try { localStorage.setItem(POP_STORAGE_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+    }
+
+    function popupGate(adId) {
+        var rules = homeBannerRuntime();
+        if (!rules.popupEnabled) return { ok: false, reason: 'disabled' };
+        var st = readPopupState();
+        var n = Number(st.byAd[adId] || 0);
+        if (rules.popupPerAdDaily != null && n >= rules.popupPerAdDaily) return { ok: false, reason: 'ad_cap' };
+        if (rules.popupDailyTotal != null && Number(st.n || 0) >= rules.popupDailyTotal) return { ok: false, reason: 'total_cap' };
+        if (st.last && rules.popupMinIntervalMs && (Date.now() - Number(st.last)) < rules.popupMinIntervalMs) {
+            return { ok: false, reason: 'interval' };
+        }
+        return { ok: true, count: n, total: Number(st.n || 0) };
+    }
+
+    function recordPopupShow(adId) {
+        var st = readPopupState();
+        st.n = Number(st.n || 0) + 1;
+        st.byAd[adId] = Number(st.byAd[adId] || 0) + 1;
+        st.last = Date.now();
+        st.lastAdId = adId;
+        writePopupState(st);
+        return st;
     }
 
     function underFreqCap(ad, viewerId) {
@@ -1590,8 +1774,25 @@
         if (!v.ok) return v;
         if (ad.slotCode === 'feed_video' && !ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
         var mats = Array.isArray(ad.materials) ? ad.materials : [];
-        if (!ad.materialUrl && !mats.length) return fail('请上传素材');
-        if (ad.materialMeta) {
+        if (ad.slotCode === 'home_banner') {
+            var needRoles = ['web_banner', 'h5_chip', 'h5_popup'];
+            var ri;
+            for (ri = 0; ri < needRoles.length; ri++) {
+                var need = needRoles[ri];
+                var found = null;
+                var mi;
+                for (mi = 0; mi < mats.length; mi++) {
+                    var item = mats[mi];
+                    if (!item) continue;
+                    if (item.role === need || (!item.role && need === 'web_banner' && !found)) found = item;
+                }
+                var spec = (MATERIAL_RULES.home_banner.roles || {})[need] || {};
+                if (!found || !found.url) return fail('请上传' + (spec.label || need) + '素材');
+                var roleCheck = validateMaterial('home_banner', found, found.role || need);
+                if (!roleCheck.ok) return roleCheck;
+            }
+        } else if (!ad.materialUrl && !mats.length) return fail('请上传素材');
+        if (ad.slotCode !== 'home_banner' && ad.materialMeta) {
             if (!ad.materialMeta.validated) return fail('请上传符合规范的素材');
             if (mats.length) {
                 var i;
@@ -1999,6 +2200,8 @@
         adminSetAdvertiserStatus: adminSetAdvertiserStatus,
         validateLink: validateLink,
         validateMaterial: validateMaterial,
+        materialRuleFor: materialRuleFor,
+        materialUrlByRole: materialUrlByRole,
         materialAccept: materialAccept,
         MATERIAL_RULES: MATERIAL_RULES,
         createOrder: createOrder,
@@ -2015,6 +2218,11 @@
         adminReviewAd: adminReviewAd,
         recordImpression: recordImpression,
         recordClick: recordClick,
+        recordAdEvent: recordAdEvent,
+        homeBannerRuntime: homeBannerRuntime,
+        readPopupState: readPopupState,
+        popupGate: popupGate,
+        recordPopupShow: recordPopupShow,
         effectiveImpressionCount: effectiveImpressionCount,
         underEffectiveQuota: underEffectiveQuota,
         packageEffectiveQuota: packageEffectiveQuota,

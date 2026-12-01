@@ -65,26 +65,21 @@
         return /(\.mp4|\.webm|\.mov)(\?|$)/i.test(m.url || '');
     }
 
-    /** Banner：每条广告取素材帧（规范为每广告 1 张；兼容历史多图） */
+    /** Web 横幅只取 web_banner；缺角色的旧图仍当作横幅。不取 H5 图章 / 弹框。 */
     function bannerImageSlides(ads) {
-        var maxPerAd = 1;
-        try {
-            var rule = window.FLAdService && FLAdService.MATERIAL_RULES && FLAdService.MATERIAL_RULES.home_banner;
-            if (rule && rule.maxImages) maxPerAd = rule.maxImages;
-        } catch (e) { /* ignore */ }
         var slides = [];
         (ads || []).forEach(function (ad) {
-            var imgs = materialsOf(ad).filter(function (m) {
-                return m && m.url && !isVideoMat(m);
-            }).slice(0, maxPerAd);
-            if (!imgs.length) {
-                var fallback = coverOf(ad);
-                if (fallback) slides.push({ ad: ad, url: fallback });
-                return;
+            var url = '';
+            if (window.FLAdService && FLAdService.materialUrlByRole) {
+                url = FLAdService.materialUrlByRole(ad, 'web_banner');
             }
-            imgs.forEach(function (m) {
-                slides.push({ ad: ad, url: m.url });
-            });
+            if (!url) {
+                var imgs = materialsOf(ad).filter(function (m) {
+                    return m && m.url && !isVideoMat(m) && m.role !== 'h5_chip' && m.role !== 'h5_popup';
+                });
+                url = (imgs[0] && imgs[0].url) || coverOf(ad);
+            }
+            if (url) slides.push({ ad: ad, url: url });
         });
         return slides;
     }

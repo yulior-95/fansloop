@@ -75,10 +75,12 @@
             enabled: true, userAllowed: true
         },
         {
-            code: 'home_banner', name: '首页 Banner', page: '首页顶部（WEB / H5）', types: ['品牌曝光', '活动推广'],
-            spec: '仅 1 张图 JPG/PNG/WebP ≤500KB；标准出图 2400×300（8:1，不符报错；小屏等比缩小）',
+            code: 'home_banner', name: '首页 Banner', page: '首页顶部（WEB 横幅 / H5 图章 + 弹框）', types: ['品牌曝光', '活动推广'],
+            spec: '三套图必传：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）；JPG/PNG/WebP，禁视频，尺寸不符报错',
             rotateSec: 5, maxPerSession: 5, dailyCap: 8, fallbackMode: 'hide', closable: true,
-            interval: '多条广告轮播 5s；同屏最多 5 条；可关闭',
+            popupEnabled: true, popupStaySec: 3, popupMaskCloses: true, popupPerAdDaily: 3,
+            popupMinIntervalHours: 1, popupSkipSearch: true, chipSlideMs: 300,
+            interval: 'Web 横幅与 H5 图章轮播 5s；同屏最多 5 条；可关闭。H5 推荐页弹框 3 秒后缩回图章',
             cap: '同用户同广告每日最多 8 次', fallback: '隐藏广告位区域',
             enabled: true, userAllowed: true
         },
@@ -158,7 +160,9 @@
     /** 广告通知：每种业务情况各一条样例 */
     var DEMO_NOTICE_CATALOG_VERSION = 1;
     /** Banner/直播间素材规范文案（单图、禁视频、推荐尺寸） */
-    var DEMO_SLOT_SPEC_VERSION = 4;
+    var DEMO_SLOT_SPEC_VERSION = 5;
+    /** 首页 Banner 演示素材补上 H5 图章 / 弹框角色图 */
+    var DEMO_H5_BANNER_MATERIAL_VERSION = 1;
 
     function syntheticAdvertisers() {
         return [
@@ -508,8 +512,13 @@
                     slotCode: 'home_banner',
                     title: '升级 Creator Pro',
                     copy: '解锁高级数据与优先推流，限时 8 折',
-                    materialUrl: 'https://picsum.photos/seed/ad-banner-pro/1200/675',
+                    materialUrl: 'https://picsum.photos/seed/ad-banner-pro/2400/300',
                     materialType: 'image',
+                    materials: [
+                        { type: 'image', role: 'web_banner', url: 'https://picsum.photos/seed/ad-banner-pro/2400/300' },
+                        { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/ad-banner-pro-chip/168/84' },
+                        { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/ad-banner-pro-pop/840/1120' }
+                    ],
                     landingType: 'activity',
                     landingUrl: 'pages-web/settings-subscription.html',
                     startAt: '2026-03-18T00:00:00+08:00',
@@ -799,7 +808,9 @@
                     materialUrl: '../assets/ads/ad-banner-serum-ha.jpg',
                     materialType: 'image',
                     materials: [
-                        { type: 'image', url: '../assets/ads/ad-banner-serum-ha.jpg' }
+                        { type: 'image', role: 'web_banner', url: '../assets/ads/ad-banner-serum-ha.jpg' },
+                        { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/ad-banner-serum-chip/168/84' },
+                        { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/ad-banner-serum-pop/840/1120' }
                     ],
                     landingType: 'external',
                     landingUrl: 'https://goodfans.io/campaign/skincare-serum',
@@ -1225,9 +1236,9 @@
             banner.materialType = 'image';
             /* 多图轮播：本地首帧 + 补充横幅样例 */
             banner.materials = [
-                { type: 'image', url: '../assets/ads/ad-banner-serum-ha.jpg' },
-                { type: 'image', url: 'https://picsum.photos/seed/ad-banner-serum-2/1920/240' },
-                { type: 'image', url: 'https://picsum.photos/seed/ad-banner-serum-3/1920/240' }
+                { type: 'image', role: 'web_banner', url: '../assets/ads/ad-banner-serum-ha.jpg' },
+                { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/ad-banner-serum-chip/168/84' },
+                { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/ad-banner-serum-pop/840/1120' }
             ];
             banner.landingType = 'external';
             banner.landingUrl = 'https://goodfans.io/campaign/skincare-serum';
@@ -1248,9 +1259,11 @@
             banner2.materialUrl = 'https://picsum.photos/seed/ad-banner-member-day/1200/150';
             banner2.materialType = 'image';
             banner2.materials = [
-                { type: 'image', url: 'https://picsum.photos/seed/ad-banner-member-day/1200/150' },
-                { type: 'image', url: 'https://picsum.photos/seed/ad-banner-member-day-b/1200/150' }
+                { type: 'image', role: 'web_banner', url: 'https://picsum.photos/seed/ad-banner-member-day/2400/300' },
+                { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/ad-banner-member-chip/168/84' },
+                { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/ad-banner-member-pop/840/1120' }
             ];
+            banner2.materialUrl = 'https://picsum.photos/seed/ad-banner-member-day/2400/300';
             banner2.landingType = 'external';
             banner2.landingUrl = 'https://goodfans.io/campaign/member-day';
             banner2.contentTags = ['会员', '活动', '品牌'];
@@ -1393,7 +1406,7 @@
                 try { localStorage.removeItem(LEGACY_KEY); } catch (e2) {}
                 var s = seed();
                 save(s);
-                return s;
+                return applyH5BannerMaterialMigration(applyTest01AdSeedMigration(s));
             }
             var data = JSON.parse(raw);
             if (!data.ads || !data.slots) return seed();
@@ -1411,7 +1424,7 @@
             data = applyAccountScopeMigration(data);
             data = applySlotSpecMigration(data);
             data = applyNoticeCatalogMigration(data);
-            return applyTest01AdSeedMigration(data);
+            return applyH5BannerMaterialMigration(applyTest01AdSeedMigration(data));
         } catch (e) {
             return seed();
         }
@@ -1665,6 +1678,11 @@
                     copy: '',
                     materialUrl: 'https://picsum.photos/seed/t01-banner/2400/300',
                     materialType: 'image',
+                    materials: [
+                        { type: 'image', role: 'web_banner', url: 'https://picsum.photos/seed/t01-banner/2400/300' },
+                        { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/t01-banner-chip/168/84' },
+                        { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/t01-banner-pop/840/1120' }
+                    ],
                     landingType: 'external',
                     landingUrl: 'https://goodfans.io/campaign/t01-banner',
                     startAt: '2026-11-01T00:00:00+08:00',
@@ -2023,6 +2041,37 @@
             { id: prefix + '-REFUND-REJECT', uid: uid, type: 'refund_result', title: '退款申请未通过', body: '财务驳回：材料不完整，请补充说明后重新申请', adId: ids.pauseAd || '', at: '2026-11-22T09:12:00+08:00', read: false },
             { id: prefix + '-REMOVED', uid: uid, type: 'delivery_end', title: '广告已被平台下架', body: '因违规或风控，广告已停止展示且不可恢复；如需继续请新建广告', adId: ids.removedAd || '', at: '2026-11-12T11:05:00+08:00', read: false }
         ];
+    }
+
+    function applyH5BannerMaterialMigration(data) {
+        if (!data || (data.demoH5BannerMaterialVersion || 0) >= DEMO_H5_BANNER_MATERIAL_VERSION) return data;
+        var seeds = {
+            AD20260318001: 'ad-banner-pro',
+            AD20261109002: 'ad-banner-serum',
+            AD20261109005: 'ad-banner-member',
+            'AD-T01-BANNER': 't01-banner',
+            'AD-T01-PAUSE': 't01-pause',
+            'AD-T01-START': 't01-start'
+        };
+        (data.ads || []).forEach(function (ad) {
+            if (!ad || ad.slotCode !== 'home_banner' || !seeds[ad.id]) return;
+            var key = seeds[ad.id];
+            var mats = Array.isArray(ad.materials) ? ad.materials.slice() : [];
+            var web = '';
+            mats.forEach(function (m) {
+                if (!web && m && m.url && m.role !== 'h5_chip' && m.role !== 'h5_popup') web = m.url;
+            });
+            web = web || ad.materialUrl || ('https://picsum.photos/seed/' + key + '/2400/300');
+            var next = [{ type: 'image', role: 'web_banner', url: web }];
+            next.push({ type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/' + key + '-chip/168/84' });
+            next.push({ type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/' + key + '-pop/840/1120' });
+            ad.materials = next;
+            ad.materialUrl = web;
+            ad.materialType = 'image';
+        });
+        data.demoH5BannerMaterialVersion = DEMO_H5_BANNER_MATERIAL_VERSION;
+        save(data);
+        return data;
     }
 
     function applySlotSpecMigration(data) {

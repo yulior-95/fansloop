@@ -128,8 +128,41 @@
     }
 
     function materialSrc(ad) {
-        if (ad.materials && ad.materials[0] && ad.materials[0].url) return ad.materials[0].url;
-        return ad.materialUrl || '';
+        if (window.FLAdService && FLAdService.materialUrlByRole && ad && ad.slotCode === 'home_banner') {
+            var web = FLAdService.materialUrlByRole(ad, 'web_banner');
+            if (web) return web;
+        }
+        var mats = (ad && ad.materials) || [];
+        var i;
+        for (i = 0; i < mats.length; i++) {
+            if (!mats[i] || !mats[i].url) continue;
+            if (mats[i].role === 'h5_chip' || mats[i].role === 'h5_popup') continue;
+            return mats[i].url;
+        }
+        return (ad && ad.materialUrl) || '';
+    }
+
+    function bannerMaterialsHtml(ad) {
+        var roles = [
+            { role: 'web_banner', label: 'Web 横幅', spec: '2400×300' },
+            { role: 'h5_chip', label: 'H5 图章', spec: '168×84' },
+            { role: 'h5_popup', label: 'H5 弹框', spec: '840×1120' }
+        ];
+        return '<div style="display:flex;gap:8px;flex-wrap:wrap">' + roles.map(function (spec) {
+            var mat = null;
+            ((ad && ad.materials) || []).forEach(function (m, idx) {
+                var role = m && m.role;
+                if (!role && idx === 0) role = 'web_banner';
+                if (role === spec.role) mat = m;
+            });
+            var url = mat && mat.url ? mat.url : '';
+            var size = mat && mat.width ? (mat.width + '×' + mat.height) : '未上传';
+            return '<div style="width:140px"><div style="font-size:12px;margin-bottom:4px">' + esc(spec.label) + ' · ' + esc(spec.spec) + '</div>' +
+                (url
+                    ? '<img src="' + esc(url) + '" alt="" style="width:140px;height:78px;object-fit:contain;background:#f5f5f5;border-radius:6px">'
+                    : '<div style="width:140px;height:78px;background:#fafafa;border:1px dashed #ddd;border-radius:6px"></div>') +
+                '<div style="font-size:11px;color:rgba(0,0,0,.45);margin-top:4px">' + esc(size) + '</div></div>';
+        }).join('') + '</div>';
     }
 
     function landingLabel(ad) {
@@ -271,14 +304,16 @@
         tbody.innerHTML = pageList.map(function (a, idx) {
             var src = FLAdStore.SOURCE[a.source] || a.source;
             var order = resolveAdOrder(a);
-            var thumb = esc(materialSrc(a) || 'https://images.unsplash.com/photo-1611162617474-5b21e939e986?w=120&h=68&fit=crop');
+            var thumb = a.slotCode === 'home_banner'
+                ? bannerMaterialsHtml(a)
+                : ('<img class="ad-thumb-cell" src="' + esc(materialSrc(a) || 'https://images.unsplash.com/photo-1611162617474-5b21e939e986?w=120&h=68&fit=crop') + '" alt="">');
             var titleLine = a.title ? '<div style="font-size:12px;color:rgba(0,0,0,.45);margin-top:2px">' + esc(a.title) + '</div>' : '';
             var canContentReview = a.auditStatus === 'pending_review' &&
                 a.deliveryStatus !== 'removed' && a.deliveryStatus !== 'ended';
             return '<tr>' +
                 '<td class="col-sticky-left-1">' + (start + idx + 1) + '</td>' +
                 '<td class="col-sticky-left-2"><code>' + esc(a.id) + '</code></td>' +
-                '<td><span class="ad-cell-name"><img class="ad-thumb-cell" src="' + thumb + '" alt=""><span>' + esc(a.name) +
+                '<td><span class="ad-cell-name">' + (a.slotCode === 'home_banner' ? thumb : thumb) + '<span>' + esc(a.name) +
                 (a.userDeleted ? ' <span class="ant-tag" title="用户侧已删列表；后台留档">用户已删除</span>' : '') +
                 titleLine +
                 '</span></span></td>' +
@@ -322,11 +357,13 @@
             var last = a.auditLog[a.auditLog.length - 1];
             auditOpinion = (last.action || '') + (last.note ? ' · ' + last.note : '');
         }
-        var matHtml = cover
-            ? (a.materials && a.materials[0] && a.materials[0].kind === 'video'
-                ? '<video class="ad-preview-img" src="' + esc(cover) + '" controls muted playsinline style="max-height:220px"></video>'
-                : '<img class="ad-preview-img" src="' + esc(cover) + '" alt="">')
-            : '<span style="color:rgba(0,0,0,.45)">暂无素材</span>';
+        var matHtml = a.slotCode === 'home_banner'
+            ? bannerMaterialsHtml(a)
+            : (cover
+                ? (a.materials && a.materials[0] && a.materials[0].kind === 'video'
+                    ? '<video class="ad-preview-img" src="' + esc(cover) + '" controls muted playsinline style="max-height:220px"></video>'
+                    : '<img class="ad-preview-img" src="' + esc(cover) + '" alt="">')
+                : '<span style="color:rgba(0,0,0,.45)">暂无素材</span>');
         var html = '<dl class="ad-detail-grid">' +
             '<div><dt>广告编号</dt><dd>' + esc(a.id) + '</dd></div>' +
             '<div><dt>广告名称</dt><dd>' + esc(a.name) + '</dd></div>' +
@@ -371,16 +408,18 @@
             '<p style="font-size:12px;color:rgba(0,0,0,.55);margin:0 0 8px">套餐：' + esc(packageLabel(a, order)) +
             '<br>排期：' + esc(fmtRange(a.startAt, a.endAt)) +
             '<br>广告位：' + esc(slotName(a.slotCode)) + '</p>' +
-            (a.materials && a.materials[0] && a.materials[0].kind === 'video'
-                ? '<video class="ad-preview-img" style="width:100%;height:auto;max-height:200px" src="' + esc(cover) + '" controls muted playsinline></video>'
-                : '<img class="ad-preview-img" style="width:100%;height:auto;max-height:200px" src="' + esc(cover) + '" alt="">') +
+            (a.slotCode === 'home_banner'
+                ? bannerMaterialsHtml(a)
+                : (a.materials && a.materials[0] && a.materials[0].kind === 'video'
+                    ? '<video class="ad-preview-img" style="width:100%;height:auto;max-height:200px" src="' + esc(cover) + '" controls muted playsinline></video>'
+                    : '<img class="ad-preview-img" style="width:100%;height:auto;max-height:200px" src="' + esc(cover) + '" alt="">')) +
             '<p style="margin:12px 0 0"><b>' + esc(a.title || a.name) + '</b><br>' + esc(a.copy || '') + '</p>' +
             '<p style="font-size:12px;color:rgba(0,0,0,.45)">落地：' + esc(landingLabel(a)) + ' · ' + esc(a.landingUrl || a.landingCreatorId || '—') + '</p>' +
             '<textarea id="adRejectReason" class="ant-input" rows="3" placeholder="拒绝原因（拒绝时必填）" style="width:100%;margin-top:12px"></textarea>';
         AdminModal.open({
             title: '广告审核 · ' + a.name,
             body: html,
-            width: 560,
+            width: a.slotCode === 'home_banner' ? 720 : 560,
             footer: '<button type="button" class="ant-btn" data-modal-close>取消</button>' +
                 '<button type="button" class="ant-btn ant-btn-danger" id="adBtnReject">拒绝</button>' +
                 '<button type="button" class="ant-btn ant-btn-primary" id="adBtnApprove">通过</button>'
@@ -507,9 +546,9 @@
             webTitle: 'WEB · 竖滑信息流'
         },
         home_banner: {
-            place: '首页最上方横幅（WEB / H5）',
-            placeHint: '打开首页第一眼就能看到；多人投放时按匹配分与公平曝光排序后轮播。',
-            h5Title: 'H5 · 首页顶栏下方',
+            place: '首页 Banner（Web 横幅 / H5 图章 + 弹框）',
+            placeHint: '同一条首页 Banner：Web 继续展示横幅；H5 首页为右上角图章，推荐页进入时弹框后缩回。不新建广告位。',
+            h5Title: 'H5 · 图章 + 弹框',
             webTitle: 'WEB · 推荐区上方 Banner'
         },
         live_room: {
@@ -522,7 +561,12 @@
 
     var SLOT_RULE_DEFAULTS = {
         feed_video: { insertEvery: 5, maxPerSession: 3, dailyCap: 3, fallbackMode: 'skip' },
-        home_banner: { rotateSec: 5, maxPerSession: 5, dailyCap: 8, fallbackMode: 'hide', closable: true },
+        home_banner: {
+            rotateSec: 5, maxPerSession: 5, dailyCap: 8, fallbackMode: 'hide', closable: true,
+            popupEnabled: true, popupStaySec: 3, popupMaskCloses: true, popupPerAdDaily: 3,
+            popupMinIntervalHours: 1, popupDailyTotal: '', popupSkipSearch: true,
+            popupNewUserDays: 0, popupManualCloseLimit: 0, chipSlideMs: 300
+        },
         live_room: { intervalMin: 15, maxPerSession: 4, dailyCap: 4, fallbackMode: 'none' }
     };
 
@@ -557,7 +601,17 @@
             intervalMin: numOr(slot.intervalMin, d.intervalMin != null ? d.intervalMin : 15),
             dailyCap: numOr(slot.dailyCap != null ? slot.dailyCap : caps[code], d.dailyCap != null ? d.dailyCap : 3),
             fallbackMode: slot.fallbackMode || d.fallbackMode || 'skip',
-            closable: slot.closable != null ? !!slot.closable : (d.closable !== false)
+            closable: slot.closable != null ? !!slot.closable : (d.closable !== false),
+            popupEnabled: slot.popupEnabled != null ? !!slot.popupEnabled : d.popupEnabled !== false,
+            popupStaySec: numOr(slot.popupStaySec, d.popupStaySec != null ? d.popupStaySec : 3),
+            popupMaskCloses: slot.popupMaskCloses != null ? !!slot.popupMaskCloses : d.popupMaskCloses !== false,
+            popupPerAdDaily: numOr(slot.popupPerAdDaily, d.popupPerAdDaily != null ? d.popupPerAdDaily : 3),
+            popupMinIntervalHours: numOr(slot.popupMinIntervalHours, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1),
+            popupDailyTotal: slot.popupDailyTotal == null || slot.popupDailyTotal === '' ? '' : numOr(slot.popupDailyTotal, ''),
+            popupSkipSearch: slot.popupSkipSearch != null ? !!slot.popupSkipSearch : d.popupSkipSearch !== false,
+            popupNewUserDays: numOr(slot.popupNewUserDays, d.popupNewUserDays != null ? d.popupNewUserDays : 0),
+            popupManualCloseLimit: numOr(slot.popupManualCloseLimit, d.popupManualCloseLimit != null ? d.popupManualCloseLimit : 0),
+            chipSlideMs: numOr(slot.chipSlideMs, d.chipSlideMs != null ? d.chipSlideMs : 300)
         };
     }
 
@@ -573,7 +627,8 @@
         if (slot.code === 'home_banner') {
             return '轮播 ' + r.rotateSec + ' 秒 · 同屏最多 ' + r.maxPerSession + ' 条' +
                 (r.closable ? ' · 可关闭' : '') +
-                ' · 每日 ' + r.dailyCap + ' 次 · ' + fallbackLabel(r.fallbackMode);
+                ' · 每日 ' + r.dailyCap + ' 次 · 弹框 ' + r.popupStaySec + ' 秒 · 单条每天 ' + r.popupPerAdDaily +
+                ' 次 · 间隔 ' + r.popupMinIntervalHours + ' 小时 · ' + fallbackLabel(r.fallbackMode);
         }
         if (slot.code === 'live_room') {
             return '每 ' + r.intervalMin + ' 分钟可展 1 次 · 单场最多 ' + r.maxPerSession +
@@ -638,7 +693,34 @@
                 '<div class="ad-slot-rule-ctrl"><select class="ant-input" id="slotRuleClosable">' +
                 '<option value="1"' + (r.closable ? ' selected' : '') + '>是</option>' +
                 '<option value="0"' + (!r.closable ? ' selected' : '') + '>否</option>' +
-                '</select></div></div>';
+                '</select></div></div>' +
+                '<div class="ad-slot-rule-item" style="grid-column:1/-1"><strong>H5 弹框 / 图章</strong></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupOn">弹框总开关</label>' +
+                '<div class="ad-slot-rule-ctrl"><select class="ant-input" id="slotRulePopupOn">' +
+                '<option value="1"' + (r.popupEnabled ? ' selected' : '') + '>开</option>' +
+                '<option value="0"' + (!r.popupEnabled ? ' selected' : '') + '>关（只显示图章）</option></select></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupStay">弹框停留</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRulePopupStay" min="1" max="15" step="1" value="' + r.popupStaySec + '"><span class="ad-slot-rule-unit">秒</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupMask">点遮罩关闭</label>' +
+                '<div class="ad-slot-rule-ctrl"><select class="ant-input" id="slotRulePopupMask">' +
+                '<option value="1"' + (r.popupMaskCloses ? ' selected' : '') + '>是</option>' +
+                '<option value="0"' + (!r.popupMaskCloses ? ' selected' : '') + '>否</option></select></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupPerAd">单条每天最多弹</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRulePopupPerAd" min="1" max="20" step="1" value="' + r.popupPerAdDaily + '"><span class="ad-slot-rule-unit">次 / 广告</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupGap">两次弹框最小间隔</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRulePopupGap" min="0" max="24" step="1" value="' + r.popupMinIntervalHours + '"><span class="ad-slot-rule-unit">小时</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupTotal">弹框总数（每天）</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRulePopupTotal" min="1" max="99" step="1" placeholder="不限" value="' + (r.popupDailyTotal === '' ? '' : r.popupDailyTotal) + '"><span class="ad-slot-rule-unit">留空 = 不限</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRulePopupSearch">搜索来源不弹</label>' +
+                '<div class="ad-slot-rule-ctrl"><select class="ant-input" id="slotRulePopupSearch">' +
+                '<option value="1"' + (r.popupSkipSearch ? ' selected' : '') + '>是</option>' +
+                '<option value="0"' + (!r.popupSkipSearch ? ' selected' : '') + '>否</option></select></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRuleNewUser">新用户保护天数</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRuleNewUser" min="0" max="7" step="1" value="' + r.popupNewUserDays + '"><span class="ad-slot-rule-unit">0 = 关，首期不生效</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRuleManualCool">手动关闭冷却</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRuleManualCool" min="0" max="9" step="1" value="' + r.popupManualCloseLimit + '"><span class="ad-slot-rule-unit">0 = 关，首期不生效</span></div></div>' +
+                '<div class="ad-slot-rule-item"><label for="slotRuleSlideMs">图章切换时长</label>' +
+                '<div class="ad-slot-rule-ctrl"><input class="ant-input" type="number" id="slotRuleSlideMs" min="100" max="1000" step="50" value="' + r.chipSlideMs + '"><span class="ad-slot-rule-unit">毫秒 · 左右滑动</span></div></div>';
         } else {
             rows +=
                 '<div class="ad-slot-rule-item">' +
@@ -683,6 +765,26 @@
             var clo = document.getElementById('slotRuleClosable');
             rules.rotateSec = numOr(rot && rot.value, d.rotateSec);
             rules.closable = !(clo && clo.value === '0');
+            var popOn = document.getElementById('slotRulePopupOn');
+            var popStay = document.getElementById('slotRulePopupStay');
+            var popMask = document.getElementById('slotRulePopupMask');
+            var popPer = document.getElementById('slotRulePopupPerAd');
+            var popGap = document.getElementById('slotRulePopupGap');
+            var popTotal = document.getElementById('slotRulePopupTotal');
+            var popSearch = document.getElementById('slotRulePopupSearch');
+            var popNew = document.getElementById('slotRuleNewUser');
+            var popCool = document.getElementById('slotRuleManualCool');
+            var slide = document.getElementById('slotRuleSlideMs');
+            rules.popupEnabled = !(popOn && popOn.value === '0');
+            rules.popupStaySec = numOr(popStay && popStay.value, d.popupStaySec || 3);
+            rules.popupMaskCloses = !(popMask && popMask.value === '0');
+            rules.popupPerAdDaily = numOr(popPer && popPer.value, d.popupPerAdDaily || 3);
+            rules.popupMinIntervalHours = numOr(popGap && popGap.value, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1);
+            rules.popupDailyTotal = popTotal && String(popTotal.value).trim() !== '' ? numOr(popTotal.value, '') : '';
+            rules.popupSkipSearch = !(popSearch && popSearch.value === '0');
+            rules.popupNewUserDays = numOr(popNew && popNew.value, 0);
+            rules.popupManualCloseLimit = numOr(popCool && popCool.value, 0);
+            rules.chipSlideMs = numOr(slide && slide.value, d.chipSlideMs || 300);
         } else if (code === 'live_room') {
             var im = document.getElementById('slotRuleIntervalMin');
             rules.intervalMin = numOr(im && im.value, d.intervalMin);
@@ -701,6 +803,18 @@
             s.dailyCap = rules.dailyCap;
             s.fallbackMode = rules.fallbackMode;
             s.closable = rules.closable;
+            if (code === 'home_banner') {
+                s.popupEnabled = rules.popupEnabled;
+                s.popupStaySec = rules.popupStaySec;
+                s.popupMaskCloses = rules.popupMaskCloses;
+                s.popupPerAdDaily = rules.popupPerAdDaily;
+                s.popupMinIntervalHours = rules.popupMinIntervalHours;
+                s.popupDailyTotal = rules.popupDailyTotal;
+                s.popupSkipSearch = rules.popupSkipSearch;
+                s.popupNewUserDays = rules.popupNewUserDays;
+                s.popupManualCloseLimit = rules.popupManualCloseLimit;
+                s.chipSlideMs = rules.chipSlideMs;
+            }
             if (code === 'feed_video') {
                 s.interval = '至少隔 ' + rules.insertEvery + ' 条内容插 1 条；单次浏览最多 ' + rules.maxPerSession + ' 条';
                 s.cap = '同用户同广告每日最多 ' + rules.dailyCap + ' 次';
@@ -724,8 +838,9 @@
         var webInner = '';
         if (code === 'home_banner') {
             h5Inner =
-                '<div class="ad-slot-mock-phone-bar"></div>' +
-                '<div class="ad-slot-mock-ad ad-slot-mock-ad--banner">广告 · Banner</div>' +
+                '<div class="ad-slot-mock-phone-bar" style="position:relative">' +
+                '<span style="position:absolute;right:4px;top:2px;width:36px;height:14px;border-radius:3px;background:#7c3aed;color:#fff;font-size:8px;line-height:14px;text-align:center">图章</span></div>' +
+                '<div class="ad-slot-mock-ad" style="width:42px;height:56px;margin:6px auto;border-radius:6px">弹框</div>' +
                 '<div class="ad-slot-mock-block"></div><div class="ad-slot-mock-block short"></div>';
             webInner =
                 '<div class="ad-slot-mock-web-side"></div>' +
@@ -1552,7 +1667,7 @@
             }
             if (matHelp) {
                 if (slot === 'home_banner') {
-                    matHelp.textContent = '首页 Banner 仅 1 张图（禁视频）。标准出图必须 2400×300（8:1），其它尺寸报错；≤500KB。小屏等比缩小不糊；WEB/H5 不裁剪。';
+                    matHelp.textContent = '首页 Banner 须同时上传三套图：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）。尺寸不符会提示当前尺寸。不新建广告位。';
                 } else if (slot === 'live_room') {
                     matHelp.textContent = '直播间推广仅 1 张图（禁视频），不展示标题/LOGO。标准出图必须 1440×160（9:1），其它尺寸报错；≤500KB。小屏等比缩小不糊；WEB/H5 不裁剪。';
                 } else {
@@ -1561,7 +1676,7 @@
             }
             if (matFormats) {
                 if (slot === 'home_banner') {
-                    matFormats.textContent = '仅 1 张图 · JPG/PNG/WebP · ≤500KB · 必须 2400×300（8:1）';
+                    matFormats.textContent = '三套都要传 · Web 2400×300 · 图章 168×84 · 弹框 840×1120';
                 } else if (slot === 'live_room') {
                     matFormats.textContent = '仅 1 张图 · 禁视频 · 必须 1440×160（9:1）';
                 } else {
@@ -1574,8 +1689,13 @@
                     : (rule && rule.allowVideo
                         ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm'
                         : 'image/jpeg,image/png,image/webp');
-                matInput.multiple = max > 1;
+                matInput.multiple = slot === 'home_banner' ? false : max > 1;
             }
+            var opsZone = document.getElementById('opsMaterialZone');
+            var opsRoles = document.getElementById('opsBannerRoles');
+            if (opsZone) opsZone.hidden = slot === 'home_banner';
+            if (opsRoles) opsRoles.hidden = slot !== 'home_banner';
+            if (matAdd) matAdd.hidden = slot === 'home_banner' || matAdd.hidden;
             populatePackages();
         }
 
@@ -1665,7 +1785,7 @@
             }
         }
 
-        function readFile(file, slotCode) {
+        function readFile(file, slotCode, role) {
             return new Promise(function (resolve, reject) {
                 var reader = new FileReader();
                 reader.onload = function () {
@@ -1677,8 +1797,9 @@
                                 mimeType: file.type,
                                 sizeBytes: file.size,
                                 width: w,
-                                height: h
-                            });
+                                height: h,
+                                role: role || ''
+                            }, role);
                             if (v && v.ok === false) {
                                 reject(new Error(v.message || '素材不符合规范'));
                                 return;
@@ -1737,6 +1858,116 @@
             };
         }
 
+        var OPS_ROLES = [
+            { role: 'web_banner', title: 'Web 横幅', spec: '2400×300 · ≤500KB' },
+            { role: 'h5_chip', title: 'H5 图章', spec: '168×84 · ≤50KB' },
+            { role: 'h5_popup', title: 'H5 弹框', spec: '840×1120 · ≤300KB' }
+        ];
+        function ensureOpsRoles() {
+            if (document.getElementById('opsBannerRoles')) return;
+            var anchor = document.getElementById('opsMaterialZone');
+            if (!anchor || !anchor.parentNode) return;
+            var box = document.createElement('div');
+            box.id = 'opsBannerRoles';
+            box.hidden = (slotEl && slotEl.value) !== 'home_banner';
+            box.innerHTML = OPS_ROLES.map(function (spec) {
+                return '<div data-ops-role="' + spec.role + '" style="border:1px dashed #d9d9d9;border-radius:8px;padding:8px;margin-top:8px">' +
+                    '<div style="font-size:13px;font-weight:600">' + spec.title + '</div>' +
+                    '<div style="font-size:12px;color:rgba(0,0,0,.45);margin:4px 0">' + spec.spec + '</div>' +
+                    '<img data-ops-preview alt="" style="display:none;max-width:220px;max-height:90px;object-fit:contain">' +
+                    '<div style="margin-top:6px"><button type="button" class="ant-btn ant-btn-sm" data-ops-pick="' + spec.role + '">上传</button> ' +
+                    '<button type="button" class="ant-btn ant-btn-sm" data-ops-clear="' + spec.role + '">删除</button> ' +
+                    '<span data-ops-status>未上传</span></div>' +
+                    '<input type="file" data-ops-file="' + spec.role + '" accept="image/jpeg,image/png,image/webp" hidden></div>';
+            }).join('') +
+                '<button type="button" class="ant-btn ant-btn-sm" id="opsBannerDemo" style="margin-top:8px">填入三套示例</button>';
+            anchor.parentNode.insertBefore(box, anchor.nextSibling);
+            box.addEventListener('click', function (e) {
+                var pick = e.target.closest('[data-ops-pick]');
+                var clear = e.target.closest('[data-ops-clear]');
+                if (pick) {
+                    var input = box.querySelector('[data-ops-file="' + pick.getAttribute('data-ops-pick') + '"]');
+                    if (input) input.click();
+                } else if (clear) {
+                    var role = clear.getAttribute('data-ops-clear');
+                    materials = materials.filter(function (m) { return m.role !== role; });
+                    paintOpsRoles();
+                } else if (e.target.id === 'opsBannerDemo') {
+                    fillOpsDemo();
+                }
+            });
+            OPS_ROLES.forEach(function (spec) {
+                var input = box.querySelector('[data-ops-file="' + spec.role + '"]');
+                input.addEventListener('change', function () {
+                    var file = input.files && input.files[0];
+                    input.value = '';
+                    if (!file) return;
+                    readFile(file, 'home_banner', spec.role).then(function (item) {
+                        item.role = spec.role;
+                        materials = materials.filter(function (m) { return m.role !== spec.role; });
+                        materials.push(item);
+                        paintOpsRoles();
+                        toast(spec.title + '已上传');
+                    }).catch(function (err) { toast((err && err.message) || '素材校验失败'); });
+                });
+            });
+        }
+        function paintOpsRoles() {
+            var box = document.getElementById('opsBannerRoles');
+            if (!box) return;
+            OPS_ROLES.forEach(function (spec) {
+                var card = box.querySelector('[data-ops-role="' + spec.role + '"]');
+                var mat = null;
+                materials.forEach(function (m) { if (m.role === spec.role) mat = m; });
+                var img = card.querySelector('[data-ops-preview]');
+                var status = card.querySelector('[data-ops-status]');
+                if (mat && mat.url) {
+                    img.src = mat.url;
+                    img.style.display = 'block';
+                    status.textContent = '已上传 ' + mat.width + '×' + mat.height;
+                } else {
+                    img.style.display = 'none';
+                    status.textContent = '未上传';
+                }
+            });
+        }
+        function fillOpsDemo() {
+            function sample(role) {
+                var spec = FLAdService.materialRuleFor('home_banner', role);
+                var canvas = document.createElement('canvas');
+                canvas.width = spec.requiredWidth;
+                canvas.height = spec.requiredHeight;
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = role === 'h5_chip' ? '#0ea5e9' : (role === 'h5_popup' ? '#db2777' : '#6d28d9');
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#fff';
+                ctx.font = '28px sans-serif';
+                ctx.fillText(spec.label, 20, canvas.height / 2);
+                return new Promise(function (resolve, reject) {
+                    canvas.toBlob(function (blob) {
+                        var reader = new FileReader();
+                        reader.onload = function () {
+                            var item = {
+                                url: reader.result, mimeType: 'image/jpeg', sizeBytes: blob.size,
+                                width: spec.requiredWidth, height: spec.requiredHeight,
+                                kind: 'image', role: role, validated: true
+                            };
+                            var v = FLAdService.validateMaterial('home_banner', item, role);
+                            if (!v.ok) reject(new Error(v.message));
+                            else resolve(item);
+                        };
+                        reader.readAsDataURL(blob);
+                    }, 'image/jpeg', 0.72);
+                });
+            }
+            Promise.all(OPS_ROLES.map(function (s) { return sample(s.role); })).then(function (items) {
+                materials = items;
+                paintOpsRoles();
+                toast('已填入三套示例素材');
+            }).catch(function (err) { toast((err && err.message) || '示例生成失败'); });
+        }
+        ensureOpsRoles();
+
         function openMaterialPicker() {
             if (matInput) matInput.click();
         }
@@ -1790,7 +2021,12 @@
             };
         }
 
-        if (slotEl) slotEl.onchange = syncSlotUi;
+        if (slotEl) slotEl.onchange = function () {
+            materials = [];
+            renderMaterials();
+            if (typeof paintOpsRoles === 'function') paintOpsRoles();
+            syncSlotUi();
+        };
         if (landingTypeEl) landingTypeEl.onchange = syncLandingUi;
         if (pkgEl) pkgEl.onchange = syncSchedule;
         if (startEl) startEl.onchange = syncSchedule;
@@ -1812,7 +2048,17 @@
             if (isFeed && !fd.get('title')) { toast('请填写对外标题'); return; }
             var brandLogoUrl = isFeed ? ((logoUrlEl && logoUrlEl.value) || '') : '';
             if (isFeed && !brandLogoUrl && mode !== 'draft') { toast('请上传品牌头像 / LOGO'); return; }
-            if (!materials.length && mode !== 'draft') { toast('请上传广告展示内容'); return; }
+            if (slotCode === 'home_banner' && mode !== 'draft') {
+                var need = [
+                    { role: 'web_banner', title: 'Web 横幅' },
+                    { role: 'h5_chip', title: 'H5 图章' },
+                    { role: 'h5_popup', title: 'H5 弹框' }
+                ];
+                var miss = need.filter(function (spec) {
+                    return !materials.some(function (m) { return m.role === spec.role && m.url; });
+                });
+                if (miss.length) { toast('请上传' + miss[0].title); return; }
+            } else if (!materials.length && mode !== 'draft') { toast('请上传广告展示内容'); return; }
 
             var landingType = fd.get('landingType') || 'creator';
             var landingUrl = '';

@@ -221,7 +221,7 @@
 | 编码 | 位置 | 素材 | 标识 |
 |---|---|---|---|
 | `feed_video` | 短视频 / 推荐信息流（WEB 竖滑 + H5 Feed） | 最多 6 张图 **或** 1 段视频（不可混传）；信息流须填文案；图比例 9:16 或 1:1 | 「广告」 |
-| `home_banner` | 首页 Banner（**WEB 与 H5 均展示**） | **仅 1 张图片**（不可视频）；JPG/PNG/WebP；≤500KB；**标准出图 2400×300**（宽高比 8:1；宽高不符即 Toast 报错）；展示 **按屏宽等比缩小、不裁剪**；不展示信息流文案 | 「广告」 |
+| `home_banner` | 首页 Banner（**WEB 横幅 + H5 图章 / 弹框，同一广告位**） | **三套图必传**：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）；JPG/PNG/WebP；禁视频；宽高不符即报错。Web 按屏宽等比缩小横幅。H5 不再铺整条 Banner | 「广告」 |
 | `live_room` | 直播画面下、互动区上 | **仅 1 张图片**（不可视频）；JPG/PNG/WebP；≤500KB；**标准出图 1440×160**（宽高比 9:1；宽高不符即 Toast 报错）；展示 **按屏宽等比缩小、不裁剪**；**不展示标题 / LOGO**；**一期仅平台运营可投**（`userAllowed: false`） | 「广告」 |
 
 **素材尺寸口径（产品 + 研发）：**
@@ -311,14 +311,14 @@ return top N where N = DELIVERY_RULES[slot].maxPerSession
 | 广告位 | `maxPerSession` | 铺排 | 轮播 / 密度 |
 |---|---|---|---|
 | `feed_video` | **3** | 插入信息流第 5 / 10 / 15… 内容位 | 至少隔 **5** 条内容；无候选不插、不留空 |
-| `home_banner` | **5** | 同屏只保留排序后 Top **5** 条进轮播轨 | **5s** 切换（`rotateMs=5000`）；可关闭；无候选整块隐藏 |
+| `home_banner` | **5** | Web：Top **5** 进横幅轮播。H5：同一批广告进右上角图章轮播；推荐页另弹 1 次（单条每天 ≤3、间隔 ≥1 小时，总数不限） | Web / H5 图章均 **5s** 切换（H5 为左右滑动 0.3s）；可关闭；无候选整块隐藏 |
 | `live_room` | **1** | 只出 Top 1 | 无轮播 |
 
 **举例：首页 Banner 同时有 100 条「投放中」**
 
 1. 过滤后假设仍有 100 条可投。  
 2. 对当前观众算 `score`，取 **Top 5** 进入轮播 DOM（不是 100 条全塞）。  
-3. 前端对这 5 条每 5 秒切一张；用户点关闭 → 本会话不再展示 Banner（`sessionStorage fl_ad_banner_closed`）。  
+3. 前端对这 5 条每 5 秒切一张。Web 点关闭后本次会话（含刷新）不再展示横幅。H5 图章点 × 后，本次访问内切回首页仍隐藏，**刷新或重新打开恢复**（加载时若导航类型为 `reload` 则清除 `fl_ad_banner_closed`）。  
 4. 被截断的 95 条：**本轮不出**；因公平降权与下次请求重排，后续会话 / 次日仍有机会进入 Top 5。  
 5. 单条还受日频控：同用户同广告 Banner 当日曝光达到 `freqCaps.home_banner`（默认 8）后，下次过滤阶段直接剔除。
 
@@ -342,12 +342,14 @@ return top N where N = DELIVERY_RULES[slot].maxPerSession
 
 ### 7.5 H5 首页展示
 
-脚本：`js/ad-system-display.js`。与 WEB **同位能力**：
+脚本：`js/ad-system-display.js`（信息流）+ `js/ad-system-display-chip.js`（首页图章 / 弹框）。`home.html` 不再注入整条 `#flAdHomeBanner`。
 
-- `home_banner` → 页面顶部 Banner 轮播（`#flAdHomeBanner`）  
+- `home_banner` → 顶栏右侧 56×28 图章（推荐 / 关注 / 直播都显示，左右滑动，5 秒一条）。进入推荐页时，若本次访问尚未评估且频控通过，先弹出 280×373（屏宽 72%）弹框，3 秒或点 × / 遮罩后缩回图章。素材按角色取 `h5_chip` / `h5_popup`，缺 H5 素材的广告不在 H5 展示。  
 - `feed_video` → Feed 轨按 §7.3 密度插入原生广告页  
 
-共用 `getDeliveringAds` / `DELIVERY_RULES`。
+频控：`sessionStorage fl_ad_pop_visit` 保证同一次访问（含刷新、站内切回）只评估一次弹框；单条每天次数与间隔在 `localStorage fl_ad_pop_v1`。图章关闭仍用 `fl_ad_banner_closed`，但刷新会清掉。
+
+共用 `getDeliveringAds` / `DELIVERY_RULES`。Web 横幅仍由 `js-web/ad-system-display-web.js` 取 `web_banner`。
 
 ### 7.6 广告投放给哪些用户（受众）
 
@@ -712,7 +714,8 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 4. 直播间广告 **频次上限** 与仅运营可投是否长期成立。  
 5. 运营 **免人工审核** 白名单范围与安全校验清单。  
 6. （已取消）一期不做地域/语言定向；若二期恢复，以平台真实可用数据为准。  
-7. 真实支付通道、对账与发票流程。
+7. 真实支付通道、对账与发票流程。  
+8. H5 图章 / 弹框已并入现有首页 Banner（不新建广告位、不新增套餐）：创编上传 Web 横幅 + H5 图章 + H5 弹框三套素材，H5 预览为图章版。仍待确认的是：三套是否允许只传其一、缺 H5 素材时的展示、现有「每日 8 次」是否另计图章、以及弹窗体验的法务确认。
 
 ---
 

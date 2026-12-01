@@ -766,8 +766,10 @@
         if (!sel || !el) return;
         var p = FLAdService.getPackage(sel.value);
         if (!p) { el.textContent = ''; return; }
+        var cover = '';
+        if (p.slotCode === 'home_banner') cover = ' · 含 Web 横幅与 H5 图章 / 弹框展示';
         el.textContent = '一口价套餐 · 投放 ' + p.durationDays + ' 天 · 有效曝光 ' + (p.effectiveImpressions || 0) +
-            ' 次（同用户多次只计 1 次）· ' + slotLabel(p.slotCode) + ' · 一次支付 ' + p.priceUsdt + ' USDT';
+            ' 次（同用户多次只计 1 次）· ' + slotLabel(p.slotCode) + ' · 一次支付 ' + p.priceUsdt + ' USDT' + cover;
     }
 
     function renderPayConfirm(draft) {
@@ -1054,7 +1056,8 @@
             h5.innerHTML =
                 '<div class="ad-style-mock-phone">' +
                 '<div class="ad-style-mock-statusbar"></div>' +
-                '<div class="ad-style-mock-banner"><strong>广告 · 首页 Banner</strong><span>同一张 8:1 图 · 矮条裁切 · 可关闭</span></div>' +
+                '<div class="ad-style-mock-nav"><span class="ad-style-mock-chip">广告</span></div>' +
+                '<div class="ad-style-mock-pop">弹框</div>' +
                 '<div class="ad-style-mock-line"></div><div class="ad-style-mock-line short"></div>' +
                 '</div>';
             web.innerHTML =
@@ -1116,7 +1119,12 @@
             draft.materialMeta = { validated: false, kind: '', count: 0 };
             return;
         }
-        draft.materialUrl = list[0].url;
+        var webMat = null;
+        list.forEach(function (m) {
+            if (!webMat && m && (m.role === 'web_banner' || !m.role)) webMat = m;
+        });
+        if (!webMat) webMat = list[0];
+        draft.materialUrl = webMat ? webMat.url : '';
         draft.materialMeta = {
             mimeType: list[0].mimeType,
             sizeBytes: list[0].sizeBytes,
@@ -1140,10 +1148,8 @@
         if (help) {
             if (slotCode === 'home_banner' && rule) {
                 help.innerHTML =
-                    '首页 Banner <strong>仅 1 张图片</strong>，不可上传视频。<br>' +
-                    '格式：' + esc(rule.formatsLabel || 'JPG / PNG / WebP') + ' · ≤500KB<br>' +
-                    '标准出图：必须 <strong>' + esc(rule.recommendedSize || '2400×300') + '</strong>（宽高比 ' + esc(rule.aspectLabel || '8:1') + '），其它尺寸将报错。<br>' +
-                    '适配说明：小屏按比例缩小显示，不会糊；WEB / H5 同一张图，不裁剪。';
+                    '首页 Banner 须同时上传 <strong>三套图</strong>，缺一不可：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）。<br>' +
+                    '格式：JPG / PNG / WebP，不可视频。尺寸必须与标准像素完全一致，不符会提示当前尺寸。不新建广告位，套餐仍是首页 Banner。';
             } else if (slotCode === 'live_room' && rule) {
                 help.innerHTML =
                     '直播间推广 <strong>仅 1 张图片</strong>，不可上传视频；不展示标题/LOGO。<br>' +
@@ -1156,7 +1162,7 @@
         }
         if (formats) {
             if (slotCode === 'home_banner') {
-                formats.textContent = '仅 1 张图 · JPG/PNG/WebP · ≤500KB · 必须 2400×300（8:1）';
+                formats.textContent = '三套都要传 · Web 2400×300 · 图章 168×84 · 弹框 840×1120';
             } else if (slotCode === 'live_room') {
                 formats.textContent = '仅 1 张图 · 禁视频 · 必须 1440×160（9:1）';
             } else if (rule && rule.allowVideo) {
@@ -1169,8 +1175,114 @@
         }
         if (input && FLAdService.materialAccept) {
             input.accept = FLAdService.materialAccept(slotCode);
-            input.multiple = maxImg > 1;
+            input.multiple = slotCode === 'home_banner' ? false : maxImg > 1;
         }
+        var zone = qs('#adMaterialZone');
+        var roleBox = qs('#adBannerRoleBox');
+        if (zone) zone.hidden = slotCode === 'home_banner';
+        if (roleBox) roleBox.hidden = slotCode !== 'home_banner';
+    }
+
+    var BANNER_ROLES = [
+        { role: 'web_banner', title: 'Web 横幅', spec: '2400×300 · 8:1 · ≤500KB' },
+        { role: 'h5_chip', title: 'H5 图章', spec: '168×84 · 2:1 · ≤50KB' },
+        { role: 'h5_popup', title: 'H5 弹框', spec: '840×1120 · 3:4 · ≤300KB' }
+    ];
+
+    function bannerRoleOf(draft, role) {
+        var list = (draft && draft.materials) || [];
+        var i;
+        for (i = 0; i < list.length; i++) {
+            if (list[i] && list[i].role === role) return list[i];
+        }
+        return null;
+    }
+
+    function renderBannerRoles(draft) {
+        var box = qs('#adBannerRoleBox');
+        if (!box) return;
+        BANNER_ROLES.forEach(function (spec) {
+            var card = box.querySelector('[data-role="' + spec.role + '"]');
+            if (!card) return;
+            var mat = bannerRoleOf(draft, spec.role);
+            var preview = card.querySelector('.ad-role-preview');
+            var status = card.querySelector('.ad-role-status');
+            if (preview) {
+                preview.style.backgroundImage = mat && mat.url ? ("url('" + String(mat.url).replace(/'/g, '%27') + "')") : '';
+            }
+            if (status) status.textContent = mat ? ('已上传 ' + mat.width + '×' + mat.height) : '未上传';
+        });
+    }
+
+    function ensureBannerRoleBox(draft) {
+        if (qs('#adBannerRoleBox')) {
+            renderBannerRoles(draft);
+            return;
+        }
+        var zone = qs('#adMaterialZone');
+        if (!zone || !zone.parentNode) return;
+        var box = document.createElement('div');
+        box.id = 'adBannerRoleBox';
+        box.className = 'ad-banner-roles';
+        box.hidden = currentSlotCode() !== 'home_banner';
+        box.innerHTML = BANNER_ROLES.map(function (spec) {
+            return '<div class="ad-role-card" data-role="' + spec.role + '">' +
+                '<h4>' + spec.title + '</h4>' +
+                '<p>' + spec.spec + ' · JPG/PNG/WebP</p>' +
+                '<div class="ad-role-preview"></div>' +
+                '<div class="ad-role-actions">' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-role-pick="' + spec.role + '">上传</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-role-clear="' + spec.role + '">删除</button>' +
+                '<span class="ad-role-status">未上传</span>' +
+                '</div>' +
+                '<input type="file" data-role-input="' + spec.role + '" accept="image/jpeg,image/png,image/webp" hidden>' +
+                '</div>';
+        }).join('') +
+            '<button type="button" class="btn btn-secondary btn-sm" id="adBannerRoleDemo"><i class="fa-solid fa-flask"></i> 使用示例素材</button>';
+        zone.parentNode.insertBefore(box, zone.nextSibling);
+        box.addEventListener('click', function (e) {
+            var pick = e.target.closest('[data-role-pick]');
+            var clear = e.target.closest('[data-role-clear]');
+            if (pick) {
+                e.preventDefault();
+                var input = box.querySelector('[data-role-input="' + pick.getAttribute('data-role-pick') + '"]');
+                if (input) input.click();
+                return;
+            }
+            if (clear) {
+                e.preventDefault();
+                var role = clear.getAttribute('data-role-clear');
+                draft.materials = (draft.materials || []).filter(function (m) { return m.role !== role; });
+                syncDraftMaterials(draft);
+                renderBannerRoles(draft);
+                return;
+            }
+            if (e.target.closest('#adBannerRoleDemo')) {
+                e.preventDefault();
+                useDemoMaterial(draft);
+            }
+        });
+        BANNER_ROLES.forEach(function (spec) {
+            var input = box.querySelector('[data-role-input="' + spec.role + '"]');
+            if (!input) return;
+            input.addEventListener('change', function () {
+                var file = input.files && input.files[0];
+                input.value = '';
+                if (!file) return;
+                readFileAsMaterial(file, 'home_banner', spec.role).then(function (item) {
+                    item.role = spec.role;
+                    var next = (draft.materials || []).filter(function (m) { return m.role !== spec.role; });
+                    next.push(item);
+                    draft.materials = next;
+                    syncDraftMaterials(draft);
+                    renderBannerRoles(draft);
+                    toast(spec.title + '已上传');
+                }).catch(function (err) {
+                    toast((err && err.message) || '素材校验失败');
+                });
+            });
+        });
+        renderBannerRoles(draft);
     }
 
     function renderMaterialGallery(draft) {
@@ -1221,14 +1333,15 @@
         if (zone) zone.classList.toggle('has-file', has);
     }
 
-    function readFileAsMaterial(file, slotCode) {
+    function readFileAsMaterial(file, slotCode, role) {
         return new Promise(function (resolve, reject) {
-            var pre = FLAdService.validateMaterial(slotCode, { mimeType: file.type, sizeBytes: file.size });
-            if (!pre.ok) {
-                reject(new Error(pre.message));
+            var sizeRule = FLAdService.materialRuleFor ? FLAdService.materialRuleFor(slotCode, role) : null;
+            var isVid = /^video\//.test(file.type || '');
+            if (!isVid && sizeRule && sizeRule.maxImageBytes && file.size > sizeRule.maxImageBytes) {
+                reject(new Error((sizeRule.label ? sizeRule.label + '：' : '') + '图片过大，需 ≤' + Math.round(sizeRule.maxImageBytes / 1024) + 'KB'));
                 return;
             }
-            var kind = pre.data && pre.data.kind === 'video' ? 'video' : 'image';
+            var kind = isVid ? 'video' : 'image';
             var reader = new FileReader();
             reader.onerror = function () { reject(new Error(kind === 'video' ? '无法读取视频' : '无法读取图片')); };
             reader.onload = function () {
@@ -1240,8 +1353,8 @@
                         URL.revokeObjectURL(video.src);
                         var v = FLAdService.validateMaterial(slotCode, {
                             mimeType: file.type, sizeBytes: file.size,
-                            width: video.videoWidth, height: video.videoHeight
-                        });
+                            width: video.videoWidth, height: video.videoHeight, role: role || ''
+                        }, role);
                         if (!v.ok) { reject(new Error(v.message)); return; }
                         resolve({
                             url: dataUrl, mimeType: file.type, sizeBytes: file.size,
@@ -1257,8 +1370,8 @@
                 img.onload = function () {
                     var v = FLAdService.validateMaterial(slotCode, {
                         mimeType: file.type, sizeBytes: file.size,
-                        width: img.width, height: img.height
-                    });
+                        width: img.width, height: img.height, role: role || ''
+                    }, role);
                     if (!v.ok) { reject(new Error(v.message)); return; }
                     resolve({
                         url: dataUrl, mimeType: file.type, sizeBytes: file.size,
@@ -1373,8 +1486,56 @@
         renderBrandLogoPreview(draft);
     }
 
+    function canvasRoleSample(role) {
+        var spec = FLAdService.materialRuleFor('home_banner', role);
+        var w = spec.requiredWidth;
+        var h = spec.requiredHeight;
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = role === 'h5_chip' ? '#0ea5e9' : (role === 'h5_popup' ? '#db2777' : '#6d28d9');
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = Math.max(14, Math.round(h * 0.08)) + 'px sans-serif';
+        ctx.fillText(spec.label || role, 24, Math.round(h * 0.5));
+        return new Promise(function (resolve, reject) {
+            canvas.toBlob(function (blob) {
+                if (!blob) { reject(new Error('示例素材生成失败')); return; }
+                var reader = new FileReader();
+                reader.onload = function () {
+                    var item = {
+                        url: reader.result,
+                        mimeType: 'image/jpeg',
+                        sizeBytes: blob.size,
+                        width: w,
+                        height: h,
+                        kind: 'image',
+                        role: role,
+                        validated: true
+                    };
+                    var v = FLAdService.validateMaterial('home_banner', item, role);
+                    if (!v.ok) { reject(new Error(v.message)); return; }
+                    resolve(item);
+                };
+                reader.readAsDataURL(blob);
+            }, 'image/jpeg', 0.72);
+        });
+    }
+
     function useDemoMaterial(draft) {
         var slotCode = currentSlotCode();
+        if (slotCode === 'home_banner') {
+            Promise.all(['web_banner', 'h5_chip', 'h5_popup'].map(canvasRoleSample)).then(function (items) {
+                draft.materials = items;
+                syncDraftMaterials(draft);
+                renderBannerRoles(draft);
+                toast('已填入三套示例素材（原型）');
+            }).catch(function (err) {
+                toast((err && err.message) || '示例素材生成失败');
+            });
+            return;
+        }
         var demoUrl = slotCode === 'home_banner'
             ? 'https://picsum.photos/seed/ad-banner-wide/2400/300'
             : (slotCode === 'live_room'
@@ -1684,6 +1845,15 @@
                     draft.title = '';
                 }
                 syncDraftMaterials(draft);
+                if (currentSlotCode() === 'home_banner') {
+                    var missing = BANNER_ROLES.filter(function (spec) { return !bannerRoleOf(draft, spec.role); });
+                    if (missing.length) {
+                        markFieldInvalid(qs('#adBannerRoleBox') || qs('#adMaterialZone'));
+                        toast('请上传' + missing[0].title + '（' + missing[0].spec + '）');
+                        return false;
+                    }
+                    return true;
+                }
                 if (!(draft.materials && draft.materials.length && draft.materialMeta && draft.materialMeta.validated)) {
                     markFieldInvalid(qs('#adMaterialZone'));
                     toast('请上传广告展示内容（可多张图片，或 1 个视频）');
@@ -1709,6 +1879,7 @@
                 draft.id = '';
                 payKey = 'pay-' + Date.now();
                 renderMaterialGallery(draft);
+                renderBannerRoles(draft);
                 showStep(1);
             }
         };
@@ -1754,12 +1925,13 @@
                 var ruleNow = FLAdService.MATERIAL_RULES && FLAdService.MATERIAL_RULES[slotSel.value];
                 var bad = draft.materials.some(function (m) {
                     if (m.kind === 'video' && ruleNow && !ruleNow.allowVideo) return true;
-                    return !FLAdService.validateMaterial(slotSel.value, m).ok;
+                    return !FLAdService.validateMaterial(slotSel.value, m, m.role).ok;
                 });
                 if (bad) {
                     draft.materials = [];
                     syncDraftMaterials(draft);
                     renderMaterialGallery(draft);
+                    renderBannerRoles(draft);
                     toast('已切换广告位，请按新规范重新上传素材');
                 } else {
                     if (draft.materials.length > maxKeep) {
@@ -1774,7 +1946,9 @@
         populatePackages(slotSel ? slotSel.value : 'feed_video');
         updateMaterialHint();
         bindBrandLogoUpload(draft);
+        ensureBannerRoleBox(draft);
         bindMaterialUpload(draft);
+        updateMaterialHint();
         var startEl = qs('[name="startAt"]');
         if (startEl) {
             if (!startEl.value) startEl.value = toDatetimeLocalValue(new Date());
@@ -1940,7 +2114,28 @@
         }
         var cover = (ad.materials && ad.materials[0] && ad.materials[0].url) || ad.materialUrl || '';
         var isVideo = ad.materials && ad.materials[0] && ad.materials[0].kind === 'video';
-        var coverHtml = cover
+        var coverHtml = '';
+        if (ad.slotCode === 'home_banner') {
+            var roleOrder = [
+                { role: 'web_banner', label: 'Web 横幅 2400×300' },
+                { role: 'h5_chip', label: 'H5 图章 168×84' },
+                { role: 'h5_popup', label: 'H5 弹框 840×1120' }
+            ];
+            coverHtml = '<div class="ad-banner-roles">' + roleOrder.map(function (spec) {
+                var mat = null;
+                (ad.materials || []).forEach(function (m, idx) {
+                    var r = m && m.role;
+                    if (!r && idx === 0) r = 'web_banner';
+                    if (r === spec.role) mat = m;
+                });
+                var url = mat && mat.url ? mat.url : '';
+                return '<div class="ad-role-card"><h4>' + esc(spec.label) + '</h4>' +
+                    (url
+                        ? '<div class="ad-role-preview" style="background-image:url(\'' + esc(url).replace(/'/g, '%27') + '\')"></div>'
+                        : '<p>未上传</p>') +
+                    '</div>';
+            }).join('') + '</div>';
+        } else coverHtml = cover
             ? (isVideo
                 ? '<video class="ad-detail-cover-media" src="' + esc(cover) + '" muted playsinline controls></video>'
                 : '<div class="ad-detail-cover-media" style="background-image:url(\'' + esc(cover).replace(/'/g, '%27') + '\')"></div>')

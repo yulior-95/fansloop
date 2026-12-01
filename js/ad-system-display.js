@@ -229,6 +229,9 @@
     }
 
     function injectBanner() {
+        /* H5 首页改由图章 + 弹框渲染，不再铺整条 Banner */
+        if (document.body && document.body.classList.contains('fl-h5-home')) return;
+        if (window.FLAdChipOwnsHomeBanner) return;
         var banners = pickSlotAds('home_banner');
         var host = bannerHost();
         var slides = bannerImageSlides(banners);

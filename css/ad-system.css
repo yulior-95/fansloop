@@ -3604,3 +3604,214 @@ body.page-h5-live-viewer .ad-live-promo-close,
     height: 24px;
     font-size: 12px;
 }
+
+/* H5 首页图章 + 弹框。遮罩低于顶栏(50)与底栏(200)，弹框高于顶栏、低于搜索(124)。 */
+.fl-ad-chip {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+    width: 56px;
+    height: 28px;
+    z-index: 3;
+}
+.fl-ad-chip[hidden] { display: none !important; }
+.fl-ad-chip-stage {
+    width: 56px;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.fl-ad-chip-track {
+    display: flex;
+    height: 28px;
+    will-change: transform;
+}
+.fl-ad-chip-slide {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 28px;
+    background-size: cover;
+    background-position: center;
+}
+.fl-ad-chip-tag {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    font-size: 7px;
+    line-height: 1;
+    padding: 1px 2px;
+    border-radius: 2px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+.fl-ad-chip-x {
+    position: absolute;
+    left: -16px;
+    top: -16px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 14px;
+    line-height: 44px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 2;
+}
+.fl-ad-chip-dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+}
+.fl-ad-chip-dots[hidden] { display: none !important; }
+.fl-ad-chip-dots i {
+    width: 3px;
+    height: 3px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.45);
+}
+.fl-ad-chip-dots i.is-on { width: 8px; background: #fff; }
+.fl-ad-chip-halo {
+    position: absolute;
+    inset: -6px;
+    border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.0);
+    pointer-events: none;
+}
+.fl-ad-chip.is-land { animation: flChipBounce 0.6s ease; }
+.fl-ad-chip.is-land .fl-ad-chip-halo { animation: flChipHalo 0.6s ease; }
+@keyframes flChipBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+@keyframes flChipHalo {
+    0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55), 0 0 0 0 rgba(255, 255, 255, 0.25); }
+    100% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0), 0 0 0 14px rgba(255, 255, 255, 0); }
+}
+.fl-ad-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 40;
+    opacity: 0;
+    transition: opacity 0.25s linear;
+}
+.fl-ad-mask:not([hidden]) { opacity: 1; }
+.fl-ad-mask.is-out { opacity: 0; }
+.fl-ad-mask[hidden] { display: none !important; }
+.fl-ad-pop {
+    position: absolute;
+    z-index: 108;
+    top: 120px;
+    left: 50%;
+    width: min(72%, 320px);
+    aspect-ratio: 3 / 4;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #111;
+    transform: translateX(-50%) scale(0.86);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.fl-ad-pop.is-in { transform: translateX(-50%) scale(1); opacity: 1; }
+.fl-ad-pop[hidden] { display: none !important; }
+.fl-ad-pop-art { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.fl-ad-pop-tag {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    font-size: 11px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+.fl-ad-pop-x {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    z-index: 2;
+}
+.fl-ad-pop-x svg { position: absolute; inset: 4px; width: 36px; height: 36px; transform: rotate(-90deg); }
+.fl-ad-pop-ring {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-dasharray: 100.5;
+    stroke-dashoffset: 100.5;
+    animation: flPopRing linear forwards;
+}
+@keyframes flPopRing { to { stroke-dashoffset: 0; } }
+.fl-ad-fly {
+    position: fixed;
+    z-index: 109;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+}
+.ad-banner-roles { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.ad-role-card {
+    border: 1px dashed var(--border-color, rgba(255, 255, 255, 0.2));
+    border-radius: 12px;
+    padding: 10px;
+}
+.ad-role-card h4 { margin: 0 0 4px; font-size: 13px; }
+.ad-role-card p { margin: 0 0 8px; font-size: 12px; color: var(--text-secondary, rgba(255,255,255,.65)); }
+.ad-role-preview {
+    height: 64px;
+    border-radius: 8px;
+    background: rgba(0,0,0,.25) center / contain no-repeat;
+}
+.ad-role-card[data-role="h5_popup"] .ad-role-preview { height: 120px; }
+.ad-role-actions { display: flex; gap: 8px; margin-top: 8px; }
+.ad-style-mock-nav { position: relative; height: 28px; margin-bottom: 8px; }
+.ad-style-mock-chip {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 56px;
+    height: 22px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #7c3aed, #db2777);
+    color: #fff;
+    font-size: 9px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 2px;
+}
+.ad-style-mock-pop {
+    width: 72px;
+    height: 96px;
+    margin: 4px auto 8px;
+    border-radius: 8px;
+    background: rgba(124, 58, 237, 0.45);
+    color: #fff;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+    .fl-ad-pop { transition: opacity 0.2s linear; transform: translateX(-50%); }
+    .fl-ad-pop.is-in { transform: translateX(-50%); }
+    .fl-ad-chip.is-land, .fl-ad-chip.is-land .fl-ad-chip-halo { animation: none; }
+    .fl-ad-pop-ring { animation: none; stroke-dashoffset: 0; }
+}
