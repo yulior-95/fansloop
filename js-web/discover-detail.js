@@ -579,10 +579,27 @@
         if (VP && VP.refreshFromGrid) VP.refreshFromGrid();
     }
 
+    /** 标准档的敏感卡片：第一次点击只解除模糊（写入 fl_sensitive_unlock_v1），不打开详情 */
+    function unlockIfMasked(tile) {
+        if (!tile.classList.contains('content-tile--sensitive')) return false;
+        var P = global.FL_CONTENT_PREFS;
+        if (P && P.unlockSensitive) P.unlockSensitive(tile.getAttribute('data-post-id'));
+        var page = global.FL_DISCOVER_PAGE;
+        if (page && page.renderPosts) page.renderPosts();
+        else tile.classList.remove('content-tile--sensitive');
+        return true;
+    }
+
     function onGridClick(e) {
-        if (isVideoControl(e.target)) return;
         var tile = e.target.closest('.content-tile[data-post-id]');
         if (!tile || !document.getElementById('discContentGrid').contains(tile)) return;
+        if (tile.classList.contains('content-tile--sensitive')) {
+            e.preventDefault();
+            e.stopPropagation();
+            unlockIfMasked(tile);
+            return;
+        }
+        if (isVideoControl(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
         open(tile.getAttribute('data-post-id'));
@@ -606,6 +623,7 @@
             if (!tile) return;
             if (isVideoControl(e.target)) return;
             e.preventDefault();
+            if (unlockIfMasked(tile)) return;
             open(tile.getAttribute('data-post-id'));
         });
     }

@@ -9,6 +9,12 @@
 
     function count() { return tags.length + hashtags.length; }
 
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
     function toast(msg) {
         if (global.DigitalH5Nav && global.DigitalH5Nav.toast) global.DigitalH5Nav.toast(msg);
     }
@@ -19,9 +25,9 @@
         if (countEl) countEl.textContent = count() + ' / ' + limit();
         if (!chosen) return;
         chosen.innerHTML = tags.map(function (n) {
-            return '<button type="button" data-rm="tag:' + n + '">' + n + ' ×</button>';
+            return '<button type="button" class="h5-tag-chip" data-rm="tag:' + esc(n) + '">' + esc(n) + ' ×</button>';
         }).concat(hashtags.map(function (n) {
-            return '<button type="button" data-rm="hash:' + n + '">#' + n + ' ×</button>';
+            return '<button type="button" class="h5-tag-chip" data-rm="hash:' + esc(n) + '">#' + esc(n) + ' ×</button>';
         })).join('');
     }
 
@@ -51,7 +57,7 @@
         var api = global.FL_CONTENT_TAGS;
         var rec = (api && l2Id) ? api.suggest(l2Id) : [];
         box.innerHTML = rec.filter(function (n) { return tags.indexOf(n) < 0; }).map(function (n) {
-            return '<button type="button" data-add="' + n + '">' + n + '</button>';
+            return '<button type="button" class="h5-tag-sug" data-add="' + esc(n) + '">+ ' + esc(n) + '</button>';
         }).join('');
     }
 

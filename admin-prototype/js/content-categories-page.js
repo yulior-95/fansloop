@@ -1,5 +1,5 @@
 /**
- * 运营后台 · 平台内容类别管理（三级类目树）
+ * 运营后台 · 平台内容类别管理（频道 / 内容一级 / 二级）
  * 数据源与前台共用 js-web/content-taxonomy-store.js，保存即对前台生效。
  */
 (function () {
@@ -403,7 +403,16 @@
       var from = findIndex(list, node.id);
       var to = from + parseInt(moveBtn.getAttribute('data-cc-move'), 10);
       if (to < 0 || to >= list.length) return;
-      list.splice(to, 0, list.splice(from, 1)[0]);
+      if (level === 3) {
+        list.splice(to, 0, list.splice(from, 1)[0]);
+      } else {
+        // 频道和一级的列表是从 tree 过滤出来的副本：在 tree 里交换两个节点的位置
+        var a = findIndex(tree, node.id);
+        var b = findIndex(tree, list[to].id);
+        var tmp = tree[a];
+        tree[a] = tree[b];
+        tree[b] = tmp;
+      }
       persist('排序已更新');
       return;
     }
@@ -466,7 +475,7 @@
     M.open({
       title: '恢复默认类目树',
       width: 420,
-      body: '<p style="margin:0;font-size:14px">将丢弃全部自定义类目，恢复平台默认三级类目树，确认继续？</p>',
+      body: '<p style="margin:0;font-size:14px">将丢弃全部自定义类目，恢复平台默认类目树（频道、内容一级、二级），确认继续？</p>',
       footer: [
         { text: '取消', onClick: M.close },
         {

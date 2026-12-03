@@ -1,8 +1,8 @@
 /**
  * 创作页 · 内容类别选择（图文动态 / 视频作品）
  *
- * 抽屉单选，必须选到三级叶子；类目树由后台「平台内容类别管理」维护。
- * 发布时提交 category_id（三级）+ primary_category（一级，用于发现页 Tab 聚合）。
+ * 抽屉单选，必须选到二级；类目树由后台「平台内容类别管理」维护。
+ * 发布时提交 categoryId（二级）+ primaryCategory（一级）+ 分级、AI 标记、标签与话题。
  */
 (function (global) {
     var TX = global.FL_CONTENT_TAXONOMY;
@@ -58,6 +58,7 @@
         var path = id ? TX.getPath(id) : null;
         var valEl = btn.querySelector('.cat-trigger-val');
         var pathEl = btn.querySelector('.cat-trigger-path');
+        renderRatingNote(type);
         if (!path) {
             btn.classList.add('is-empty');
             valEl.textContent = '选择内容分类（一级 + 二级）';
@@ -115,7 +116,7 @@
     function renderResults() {
         var hits = TX.searchLeaves(keyword);
         if (!hits.length) {
-            resultsEl.innerHTML = emptyHtml('没有匹配「' + esc(keyword) + '」的分类');
+            resultsEl.innerHTML = emptyHtml('未找到相关分类');
             return;
         }
         resultsEl.innerHTML = hits
@@ -205,39 +206,70 @@
         render();
     }
 
+    function radios(type, field, pairs, current) {
+        return '<div class="cat-seg" role="radiogroup">' + pairs.map(function (pair) {
+            return '<label class="cat-seg-opt"><input type="radio" name="cat-' + field + '-' + type + '" value="' + pair[0] + '"' +
+                (pair[0] === current ? ' checked' : '') + '><span>' + esc(pair[1]) + '</span></label>';
+        }).join('') + '</div>';
+    }
+
+    function renderRatingNote(type) {
+        var box = document.querySelector('[data-cat-extra="' + type + '"]');
+        var el = box && box.querySelector('[data-rating-note]');
+        if (!el) return;
+        var note = TX.ratingNote ? TX.ratingNote(picked[type]) : '';
+        el.textContent = note;
+        el.hidden = !note;
+    }
+
     function mountExtra(type) {
         var trigger = document.querySelector('.cat-trigger[data-cat-type="' + type + '"]');
-        if (!trigger || !trigger.parentNode || document.querySelector('[data-cat-extra="' + type + '"]')) return;
+        var field = trigger && trigger.closest('.cat-field');
+        var anchor = field || trigger;
+        if (!anchor || !anchor.parentNode || document.querySelector('[data-cat-extra="' + type + '"]')) return;
         var box = document.createElement('div');
+        box.className = 'cat-extra';
         box.setAttribute('data-cat-extra', type);
-        box.style.margin = '8px 0 0';
         box.innerHTML =
-            '<div data-field="rating" style="margin-bottom:8px">分级 ' +
-            '<select data-rating><option value="all">全年龄</option><option value="sensitive">敏感</option><option value="adult">18+</option></select></div>' +
-            '<div data-field="ai">AI 标记 ' +
-            '<select data-ai><option value="">请选择</option><option value="none">非 AI</option><option value="assisted">AI辅助</option><option value="generated">AI生成</option></select>' +
-            '<div data-ai-miss style="margin-top:4px;font-size:12px;color:#fca5a5">未选择时不能发布</div></div>' +
-            '<p data-adult-tip hidden style="font-size:12px;color:var(--t-secondary)">18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</p>' +
-            '<div data-field="tags" style="margin-top:8px">标签与话题 <span data-tag-count></span>' +
-            '<div data-suggest style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>' +
-            '<div data-chosen style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>' +
-            '<input data-tag-input placeholder="输入标签，或 #话题 后回车" style="width:100%">' +
+            '<div class="cat-extra-row" data-field="rating">' +
+            '<span class="cat-extra-label">内容分级 <span class="cat-req">必选</span></span>' +
+            radios(type, 'rating', [['all', '全年龄'], ['sensitive', '敏感'], ['adult', '18+']], extra[type].rating) +
+            '<p class="cat-extra-note" data-rating-note hidden></p>' +
+            '<p class="cat-extra-note" data-adult-tip hidden>18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</p>' +
+            '</div>' +
+            '<div class="cat-extra-row" data-field="ai">' +
+            '<span class="cat-extra-label">AI 标记 <span class="cat-req">必选</span></span>' +
+            radios(type, 'ai', [['none', '非 AI'], ['assisted', 'AI 辅助'], ['generated', 'AI 生成']], extra[type].aiLabel) +
+            '<p class="cat-extra-err">请选择 AI 标记后再发布</p>' +
+            '</div>' +
+            '<div class="cat-extra-row" data-field="tags">' +
+            '<span class="cat-extra-label"><i class="fa-solid fa-hashtag"></i> 标签与话题 <span class="cat-extra-count" data-tag-count></span></span>' +
+            '<div class="cat-suggest" data-suggest></div>' +
+            '<div class="tag-input" data-tag-wrap><span data-chosen class="cat-chosen"></span>' +
+            '<input data-tag-input placeholder="输入标签，或 #话题 后回车" /></div>' +
             '</div>';
-        trigger.parentNode.insertBefore(box, trigger.nextSibling);
-        box.querySelector('[data-rating]').addEventListener('change', function (e) {
-            extra[type].rating = e.target.value;
-            box.querySelector('[data-adult-tip]').hidden = e.target.value !== 'adult';
+        anchor.parentNode.insertBefore(box, anchor.nextSibling);
+        box.addEventListener('change', function (e) {
+            var input = e.target;
+            if (input.name === 'cat-rating-' + type) {
+                extra[type].rating = input.value;
+                box.querySelector('[data-adult-tip]').hidden = input.value !== 'adult';
+                box.querySelector('[data-field="rating"]').classList.remove('is-invalid');
+            }
+            if (input.name === 'cat-ai-' + type) {
+                extra[type].aiLabel = input.value;
+                box.querySelector('[data-field="ai"]').classList.remove('is-invalid');
+            }
         });
-        box.querySelector('[data-ai]').addEventListener('change', function (e) {
-            extra[type].aiLabel = e.target.value;
-            e.target.classList.remove('is-invalid');
-        });
-        var input = box.querySelector('[data-tag-input]');
-        input.addEventListener('keydown', function (e) {
-            if (e.key !== 'Enter') return;
+        var tagInput = box.querySelector('[data-tag-input]');
+        tagInput.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || e.isComposing) return;
             e.preventDefault();
-            addLabel(type, input.value);
-            input.value = '';
+            addLabel(type, tagInput.value);
+            tagInput.value = '';
+        });
+        box.querySelector('[data-tag-wrap]').addEventListener('click', function (e) {
+            if (e.target === e.currentTarget) tagInput.focus();
         });
         box.addEventListener('click', function (e) {
             var sug = e.target.closest('[data-add-suggest]');
@@ -246,6 +278,7 @@
             if (rm) removeLabel(type, rm.getAttribute('data-remove-label'));
         });
         renderTagBox(type);
+        renderRatingNote(type);
     }
 
     function tagLimit() {
@@ -290,23 +323,31 @@
     function renderTagBox(type) {
         var box = document.querySelector('[data-cat-extra="' + type + '"]');
         if (!box) return;
+        var full = labelCount(type) >= tagLimit();
         var count = box.querySelector('[data-tag-count]');
-        if (count) count.textContent = labelCount(type) + ' / ' + tagLimit();
+        if (count) {
+            count.textContent = labelCount(type) + ' / ' + tagLimit();
+            count.classList.toggle('is-full', full);
+        }
         var chosen = box.querySelector('[data-chosen]');
         if (chosen) {
             chosen.innerHTML = extra[type].tags.map(function (n) {
-                return '<button type="button" data-remove-label="tag:' + esc(n) + '">' + esc(n) + ' ×</button>';
+                return '<span class="tag-pill">' + esc(n) + ' <span class="x" role="button" aria-label="移除" data-remove-label="tag:' + esc(n) + '">×</span></span>';
             }).concat(extra[type].hashtags.map(function (n) {
-                return '<button type="button" data-remove-label="hash:' + esc(n) + '">#' + esc(n) + ' ×</button>';
+                return '<span class="tag-pill"># ' + esc(n) + ' <span class="x" role="button" aria-label="移除" data-remove-label="hash:' + esc(n) + '">×</span></span>';
             })).join('');
         }
+        var input = box.querySelector('[data-tag-input]');
+        if (input) input.placeholder = full ? '已达上限 ' + tagLimit() + ' 个' : '输入标签，或 #话题 后回车';
         var sug = box.querySelector('[data-suggest]');
         var tagsApi = global.FL_CONTENT_TAGS;
         var rec = (tagsApi && picked[type]) ? tagsApi.suggest(picked[type]) : [];
         if (sug) {
-            sug.innerHTML = rec.filter(function (n) { return extra[type].tags.indexOf(n) < 0; }).map(function (n) {
-                return '<button type="button" data-add-suggest="' + esc(n) + '">' + esc(n) + '</button>';
-            }).join('');
+            var left = rec.filter(function (n) { return extra[type].tags.indexOf(n) < 0; });
+            sug.hidden = !left.length || full;
+            sug.innerHTML = left.length ? '<span class="cat-suggest-label">推荐</span>' + left.map(function (n) {
+                return '<button type="button" class="cat-suggest-chip" data-add-suggest="' + esc(n) + '">+ ' + esc(n) + '</button>';
+            }).join('') : '';
         }
     }
 

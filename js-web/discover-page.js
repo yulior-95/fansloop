@@ -116,12 +116,13 @@
         var coverMedia = (video && VP && VP.buildVideoCoverInner)
             ? VP.buildVideoCoverInner(p)
             : buildImageCoverInner(p, hero);
+        var masked = !!(prefs() && prefs().maskSensitive && prefs().maskSensitive(p));
         var tileClass = 'content-tile' +
             (hero ? ' content-tile--hero' : '') +
             (video ? ' content-tile--video' : '') +
             (p.h5Demo ? ' content-tile--h5-demo' : '') +
             (teaser ? ' content-tile--paid' : '') +
-            (prefs() && prefs().maskSensitive && prefs().maskSensitive(p) ? ' content-tile--sensitive' : '');
+            (masked ? ' content-tile--sensitive' : '');
 
         return (
             '<article class="' + tileClass + '" data-post-id="' + p.id + '" tabindex="0" role="button" aria-label="查看：' + T.esc(p.title) + '">' +
@@ -130,7 +131,9 @@
             (tags ? '<div class="ct-tags">' + tags + '</div>' : '') +
             '<div class="ct-meta' + (video ? ' ct-meta--video' : '') + '">' +
             '<div class="ct-title">' + T.esc(p.title) + '</div>' +
-            '<div class="ct-author">' + T.esc(p.author) + (p.handle ? ' · ' + T.esc(p.handle) : '') + '</div></div></div>' +
+            '<div class="ct-author">' + T.esc(p.author) + (p.handle ? ' · ' + T.esc(p.handle) : '') + '</div></div>' +
+            (masked ? '<div class="ct-sens-mask"><i class="fa-regular fa-eye-slash"></i><span>' + T.esc(t('disc_sensitive_mask', '敏感内容 · 点击查看')) + '</span></div>' : '') +
+            '</div>' +
             '<div class="ct-stats">' + stats + '</div></article>'
         );
     }
@@ -177,20 +180,36 @@
         if (!bar) return;
         var kind = currentKind();
         var lockSort = kind === 'channel' && (activeCat === 'new' || activeCat === 'live');
-        function opts(name, current, pairs) {
-            return '<label class="disc-filter">' + T.esc(name) +
+        function opts(name, label, current, pairs) {
+            return '<label class="disc-filter"><span>' + T.esc(label) + '</span>' +
                 '<select data-filter="' + name + '">' + pairs.map(function (pair) {
                     return '<option value="' + pair[0] + '"' + (pair[0] === current ? ' selected' : '') + '>' + T.esc(pair[1]) + '</option>';
                 }).join('') + '</select></label>';
         }
-        bar.innerHTML =
-            opts('format', activeFormat, [['all', '全部'], ['image', '图文'], ['video', '视频'], ['live', '直播']]) +
-            opts('pay', activePay, [['all', '全部'], ['free', '免费'], ['subscribe', '订阅专享'], ['ppv', '单篇付费']]) +
-            opts('sort', lockSort ? (activeCat === 'live' ? 'viewers' : 'new') : activeSort, [
+        // 新人、直播中按 §3.2 固定排序：控件置灰，只显示实际使用的那一种
+        var sortPairs = lockSort
+            ? (activeCat === 'live'
+                ? [['viewers', t('disc_sort_viewers', '观看人数')]]
+                : [['new', t('disc_sort_new', '最新')]])
+            : [
                 ['hot', t('disc_sort_hot', '热门')],
                 ['new', t('disc_sort_new', '最新')],
                 ['engaged', t('disc_sort_engaged', '互动最多')]
-            ]);
+            ];
+        bar.innerHTML =
+            opts('format', t('disc_f_format', '形式'), activeFormat, [
+                ['all', t('disc_sub_all', '全部')],
+                ['image', t('disc_fmt_image', '图文')],
+                ['video', t('disc_fmt_video', '视频')],
+                ['live', t('disc_fmt_live', '直播')]
+            ]) +
+            opts('pay', t('disc_f_pay', '付费'), activePay, [
+                ['all', t('disc_sub_all', '全部')],
+                ['free', t('disc_pay_free', '免费')],
+                ['subscribe', t('disc_pay_sub', '订阅专享')],
+                ['ppv', t('disc_pay_ppv', '单篇付费')]
+            ]) +
+            opts('sort', t('disc_f_sort', '排序'), lockSort ? sortPairs[0][0] : activeSort, sortPairs);
         var prefs = window.FL_CONTENT_PREFS && window.FL_CONTENT_PREFS.get ? window.FL_CONTENT_PREFS.get() : { showAdult: false };
         var policy = window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.get ? window.FL_CONTENT_POLICY.get() : { adultEnabled: true };
         var guest = A.isGuest && A.isGuest();
@@ -219,41 +238,66 @@
         });
         var creators = Object.keys(byHandle).sort(function (a, b) { return byHandle[b] - byHandle[a]; }).slice(0, 5);
         el.hidden = false;
+        var avOf = {};
+        list.forEach(function (p) { if (p.handle && p.av && !avOf[p.handle]) avOf[p.handle] = p.av; });
         el.innerHTML = '<div class="disc-cat-head"><span class="ico">' + (node.icon || '') + '</span>' +
-            '<div><strong>' + T.esc(TX.nodeName(node)) + '</strong>' +
+            '<div class="disc-cat-title"><strong>' + T.esc(TX.nodeName(node)) + '</strong>' +
             (node.desc ? '<p>' + T.esc(node.desc) + '</p>' : '') +
-            '<span class="count">' + list.length + '</span></div>' +
+            '<span class="count">' + T.esc(t('disc_post_count', '{n} 条内容').replace('{n}', list.length)) + '</span></div>' +
             '<div class="disc-cat-creators">' + creators.map(function (h) {
-                return '<a href="creator-profile.html">' + T.esc(h) + '</a>';
+                var av = avOf[h] ? img(avOf[h], 80) : '';
+                return '<a href="creator-profile.html?u=' + encodeURIComponent(h) + '" title="' + T.esc(h) + '" aria-label="' + T.esc(h) + '">' +
+                    (av ? '<img src="' + av + '" alt="">' : '<span>' + T.esc(h.replace(/^@/, '').charAt(0).toUpperCase()) + '</span>') + '</a>';
             }).join('') + '</div></div>';
     }
 
-    function emptyHtml(reason) {
-        if (reason === 'live') {
-            return '<div class="disc-empty"><i class="fa-regular fa-compass"></i><p>' + T.esc(t('disc_empty_live', '暂时没有人在直播 · 看看热门内容')) + '</p>' +
-                '<button type="button" class="disc-empty-go" data-go-hot>去看看热门</button></div>';
-        }
-        if (reason === 'adult') {
-            return '<div class="disc-empty"><i class="fa-regular fa-eye-slash"></i><p>' + T.esc(t('disc_empty_adult', '部分内容因 18+ 设置被隐藏')) + '</p>' +
-                '<a href="settings-privacy.html#adult">前往设置</a></div>';
-        }
-        if (reason === 'sensitive') {
-            return '<div class="disc-empty"><i class="fa-regular fa-eye-slash"></i><p>' + T.esc(t('disc_empty_sensitive', '部分内容因敏感内容过滤被隐藏')) + '</p>' +
-                '<a href="settings-privacy.html#sensitive">前往设置</a></div>';
-        }
-        return '<div class="disc-empty"><i class="fa-regular fa-compass"></i><p>' + T.esc(t('disc_empty_cat', '该分类暂无内容 · 去看看热门')) + '</p>' +
-            '<button type="button" class="disc-empty-go" data-go-hot>去看看热门</button></div>';
+    function emptyBox(icon, text, action) {
+        return '<div class="disc-empty"><i class="' + icon + '"></i><p>' + T.esc(text) + '</p>' + action + '</div>';
     }
 
+    function emptyHtml(reason) {
+        var goHot = function (label) {
+            return '<button type="button" class="disc-empty-go" data-go-hot>' + T.esc(label) + '</button>';
+        };
+        if (reason === 'live') {
+            return emptyBox('fa-regular fa-compass', t('disc_empty_live_text', '暂时没有人在直播'), goHot(t('disc_empty_live_go', '看看热门内容')));
+        }
+        if (reason === 'adult') {
+            return emptyBox('fa-regular fa-eye-slash', t('disc_empty_adult', '部分内容因 18+ 设置被隐藏'),
+                '<a class="disc-empty-go" href="settings-privacy.html#adult">' + T.esc(t('disc_go_settings', '前往设置')) + '</a>');
+        }
+        if (reason === 'sensitive') {
+            return emptyBox('fa-regular fa-eye-slash', t('disc_empty_sensitive', '部分内容因敏感内容过滤被隐藏'),
+                '<a class="disc-empty-go" href="settings-privacy.html#sensitive">' + T.esc(t('disc_go_settings', '前往设置')) + '</a>');
+        }
+        if (reason === 'filter') {
+            return emptyBox('fa-solid fa-filter', t('disc_empty_filter', '没有符合当前筛选的内容'),
+                '<button type="button" class="disc-empty-go" data-clear-filter>' + T.esc(t('disc_clear_filter', '清除筛选')) + '</button>');
+        }
+        return emptyBox('fa-regular fa-compass', t('disc_empty_cat_text', '该分类暂无内容'), goHot(t('disc_go_hot', '去看看热门')));
+    }
+
+    /** 先判断是不是 18+ / 敏感 / 形式付费筛选导致的空，再用「暂无内容」 */
     function emptyReason(visible) {
         if (visible.length) return '';
-        var rawOpts = { l2: activeSub, format: activeFormat, pay: activePay };
-        var raw = T.filterPosts(currentKind() === 'channel' ? null : activeCat, rawOpts);
-        if (currentKind() === 'channel' && activeCat === 'live') return 'live';
+        var isChannel = currentKind() === 'channel';
+        function rawOf(opts) {
+            var list = T.filterPosts(isChannel ? null : activeCat, opts);
+            if (isChannel && A.matchChannel) list = list.filter(function (p) { return A.matchChannel(activeCat, p); });
+            return list;
+        }
+        var raw = rawOf({ l2: activeSub, format: activeFormat, pay: activePay });
         var P = prefs();
-        if (P && raw.some(function (p) { return p.rating === 'adult' && P.hiddenByRating(p); }) &&
-            raw.every(function (p) { return P.hiddenByRating(p); })) return 'adult';
-        if (P && P.sensitiveLevel && P.sensitiveLevel() === 'strict' && raw.some(function (p) { return p.rating === 'sensitive'; })) return 'sensitive';
+        if (raw.length && P && P.hiddenByRating && raw.every(function (p) { return P.hiddenByRating(p); })) {
+            if (raw.some(function (p) { return p.rating === 'adult' && P.hiddenByRating(p); })) return 'adult';
+            return 'sensitive';
+        }
+        var filtered = (activeFormat && activeFormat !== 'all') || (activePay && activePay !== 'all');
+        if (filtered) {
+            var unfiltered = A.filterFeedForDiscover(activeCat, { l2: activeSub, sort: activeSort });
+            if (unfiltered.length) return 'filter';
+        }
+        if (isChannel && activeCat === 'live') return 'live';
         return 'empty';
     }
 
@@ -427,6 +471,14 @@
         }
         document.getElementById('discContentGrid').addEventListener('click', function (e) {
             if (e.target.closest('[data-go-hot]')) setCategory(HOT, '');
+            if (e.target.closest('[data-clear-filter]')) {
+                activeFormat = 'all';
+                activePay = 'all';
+                renderFilterBar();
+                renderPosts();
+                writeUrl();
+                return;
+            }
             var tile = e.target.closest('.content-tile--sensitive');
             if (tile && prefs() && prefs().unlockSensitive) {
                 e.preventDefault();

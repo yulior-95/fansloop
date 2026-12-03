@@ -528,6 +528,15 @@
 
     assertLegacy();
 
+    /** 规格 §3.3：这些一级在发布页的分级旁多一句说明（不是预选） */
+    var RATING_NOTE_L1 = ['asmr', 'relation'];
+    var RATING_NOTE = '这类内容常涉及敏感或成人主题，请按实际选择分级。';
+    function ratingNote(id) {
+        if (!id) return '';
+        var root = getNode(id) && getNode(id).level === 1 ? id : rootIdOf(id);
+        return RATING_NOTE_L1.indexOf(root) >= 0 ? RATING_NOTE : '';
+    }
+
     global.FL_CONTENT_TAXONOMY = {
         STORAGE_KEY: STORAGE_KEY,
         LEGACY_KEY: LEGACY_KEY,
@@ -555,6 +564,7 @@
         listLegacy: listLegacy,
         save: save,
         reset: reset,
-        onChange: onChange
+        onChange: onChange,
+        ratingNote: ratingNote
     };
 })(typeof window !== 'undefined' ? window : this);

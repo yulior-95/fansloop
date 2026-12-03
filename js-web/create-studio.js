@@ -310,6 +310,20 @@
 
         var label = kind === 'video' ? '视频' : '图文';
 
+        var CAT = window.FL_CreateCategory;
+        var rating = CAT && CAT.getRating ? CAT.getRating(kind) : 'all';
+        var note = rating === 'adult'
+            ? '18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。'
+            : rating === 'sensitive'
+                ? '敏感内容在发现页默认隐藏，用户放宽敏感过滤后才能看到。'
+                : '';
+        if (note) {
+            return (pricing.free ? label + '已免费发布。' : getPublishPricingMessageBase(kind, pricing, ppv, label)) + note;
+        }
+        return getPublishPricingMessageBase(kind, pricing, ppv, label);
+    }
+
+    function getPublishPricingMessageBase(kind, pricing, ppv, label) {
         if (pricing.free) return label + '已公开发布，所有人可在发现页查看完整内容。';
 
         if (pricing.sub && pricing.ppv) {
