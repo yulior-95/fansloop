@@ -68,6 +68,8 @@ td:last-child { min-width: 9em; }
         <li><a href="#profile">创作者分类</a></li>
         <li><a href="#admin">标签、审核、举报与全局参数</a></li>
         <li><a href="#live">开播必选分级和一级</a></li>
+        <li><a href="#edit">发布后修改、运营调整通知与申诉</a></li>
+        <li><a href="#topics">话题榜按分类</a></li>
         <li><a href="#compare">与上次对比一览</a></li>
         <li><a href="#verify">验收路径</a></li>
         <li><a href="#files">主要文件</a></li>
@@ -78,12 +80,12 @@ td:last-child { min-width: 9em; }
 <h2 id="intro">1. 说明与对比基准</h2>
 <ul>
     <li>对比 master <code>1fc92ce</code>。那时类目是三级树：用户端只看到 9 个抽象一级（热门、新鲜发现、创作者日常、粉丝互动、视觉美学等），二级只给运营归类，创作者发布必须选到三级；H5 发布页写死另一套中文树；内容没有分级字段。</li>
-    <li>口径以 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a> 为准。规格开头「分类功能升级与优化」里的 P0 项已实现，写在下面各节：敏感默认「标准」、停用只关入口、推荐单独计分与同作者打散、开播必选分级和一级、游客结尾卡片、创作者主页和话题详情按分级过滤、默认树繁体名。P1 项（发布后修改、举报写回发现页、运营改动通知与申诉、删除类目的连带处理、迁移冲突标记、发布页标签说明）尚未实现，本页不含它们。</li>
+    <li>口径以 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a> 为准。规格开头「分类功能升级与优化」里的 P0 项已实现，写在下面各节：敏感默认「标准」、停用只关入口、推荐单独计分与同作者打散、开播必选分级和一级、游客结尾卡片、创作者主页和话题详情按分级过滤、默认树繁体名。P1 项（发布后修改、举报写回发现页、运营改动通知与申诉、删除类目的连带处理、迁移冲突标记、发布页标签说明）和 P2 项（热门下的分类热榜、网格第 4 和第 10 位的新人帖、话题榜按分类筛选、18+ 人群筛选、发布页语言与地区、一级页按标签筛选）也已实现。规格里列出的内容，本页都已覆盖。</li>
     <li>类目数据存在 <code>fl_content_taxonomy_v2</code>，旧键只读，用于迁移。</li>
 </ul>
 
 <h2 id="overview">2. 本次主题</h2>
-<p>把发现页分类改成「4 个系统频道 + 12 个内容一级 + 二级」，二级是发布落点，Web、H5 和后台读同一棵树。围绕这棵树补齐：发现页筛选和空状态、发布时的分级与 AI 标记、敏感三档与 18+ 年龄确认、搜索结果页、创作者主分类和副分类、标签字典、审核和举报改分类、18+ 总开关，以及开播必选分级和一级。</p>
+<p>把发现页分类改成「4 个系统频道 + 12 个内容一级 + 二级」，二级是发布落点，Web、H5 和后台读同一棵树。围绕这棵树补齐：发现页筛选和空状态、发布时的分级与 AI 标记、敏感三档与 18+ 年龄确认、搜索结果页、创作者主分类和副分类、标签字典、审核和举报改分类、18+ 总开关，以及开播必选分级和一级。之后补上发布后改分类和分级、运营调整的通知与申诉、删除类目的连带处理，以及热门分类热榜、新人帖插位、话题榜按分类、人群筛选、语言与地区和按标签筛选。</p>
 
 <h2 id="tree">3. 类目树与后台类目管理 <span class="tag-mod">改</span></h2>
 <table>
@@ -95,6 +97,14 @@ td:last-child { min-width: 9em; }
         </tr>
         <tr>
             <td>频道和内容一级的上移、下移改动真实顺序，发现页频道栏跟着变。「恢复默认」弹窗写明恢复「频道、内容一级、二级」。删除仍有帖子的类目时，迁移目标可选兄弟二级、任一启用的一级或未归类，不列停用类目。</td>
+            <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 删除类目时，连带数据在同一个确认框里列出数量并一起处理：帖子和审核、发现页覆盖改到迁移目标（覆盖保留原值并记一条操作记录）；标签字典里关联到被删二级的标签，目标是二级时改关联过去，否则去掉关联；删一级时，主分类是它的创作者清空主分类、改回按已发帖推算，副分类里去掉它；指向它的开播一级和发布草稿清空，下次打开要求重选。没有帖子、覆盖和标签挂着时不要求选迁移目标。</td>
+            <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 从旧版树迁移时，多个改过名或停用过的旧节点落到同一个新节点，该节点标「迁移冲突」，悬停写明由哪些旧节点合并而来。搜索框旁加「只看迁移冲突」和数量。重新保存该节点后标记清除。没改过的旧节点不再算冲突。</td>
             <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
         </tr>
         <tr>
@@ -133,7 +143,23 @@ td:last-child { min-width: 9em; }
             <td><a href="../pages-web/discover.html?category=fitness&amp;format=live">Web 发现 · 健身运动 · 直播</a></td>
         </tr>
         <tr>
-            <td>详情显示「一级 / 二级」路径和标签。</td>
+            <td>详情显示「一级 / 二级」路径和标签。<span class="tag-new">新</span> 地址带 <code>?post=</code> 时直接打开该帖详情；当前用户按分级看不到的帖不打开。</td>
+            <td><a href="../pages-web/discover.html?post=p5">Web 发现 · 帖子详情</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 热门下出现「全部 + 内容一级」一行，作分类热榜：选一级后只看该一级的热门，地址带 <code>sub=</code>。该一级没有帖子时显示「该分类本周暂无热门」和「看全部热门」。H5 发现页同样。</td>
+            <td><a href="../pages-web/discover.html?sub=dance">Web 发现 · 热门 · 舞蹈</a> · <a href="../pages/discover.html?sub=dance">H5 发现 · 热门 · 舞蹈</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 推荐、热门的网格第 4 位和第 10 位放新人帖：从该位之后挑发布最新的新人帖挪上来，不重复；该位已是新人帖就不动，列表不够长的位跳过。用户把排序改成「最新」或「互动最多」时不插。H5 发现页同样。</td>
+            <td><a href="../pages-web/discover.html">Web 发现 · 热门</a> · <a href="../pages/discover.html">H5 发现</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 内容一级页在二级下面多一行「# 标签」，列出该一级最常用的 8 个标签与话题，单选，再点一次取消，地址带 <code>tag=</code>。切到别的一级时清空；筛空时显示「没有符合当前筛选的内容」，「清除筛选」一并清掉标签。H5 发现页同样。</td>
+            <td><a href="../pages-web/discover.html?category=lifestyle&amp;tag=咖啡">Web 发现 · 生活方式 · 咖啡</a> · <a href="../pages/discover.html?category=lifestyle&amp;tag=咖啡">H5 发现</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 后台打开「18+ 人群筛选」、允许 18+，且当前用户已开启 18+ 时，Web 筛选条多一个「人群」：全部 / 女性 / 男性 / 情侣 / 跨性别（取标签字典里启用的项），地址带 <code>aud=</code>。关掉 18+ 后这个筛选和参数一起消失。</td>
             <td><a href="../pages-web/discover.html">Web 发现</a></td>
         </tr>
         <tr>
@@ -154,6 +180,10 @@ td:last-child { min-width: 9em; }
         <tr>
             <td>H5 图文和视频不再写死另一套中文树，改由共用脚本按类目 id 从同一棵树选择，后台改名、停用后已选值跟着更新。底部弹层盖住发布栏，只有两列；第二列先提示「请先选择一级分类」，选到二级前「确认选择」置灰。分级说明与 Web 一致；AI 标记只在发布被拦时标红。标签输入做了转义，显示为胶囊。</td>
             <td><a href="../pages/create-post.html">H5 发布图文</a> · <a href="../pages/create-video.html">H5 发布视频</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> 标签区下面写明「标签用于搜索和推荐，选与作品相关的词。」。另加选填的「语言与地区」两个下拉（语言、地区），选项取标签字典的语言与地区，不计入 10 个标签。Web 与 H5 相同。</td>
+            <td><a href="../pages-web/create.html">Web 创建 · 图文动态</a> · <a href="../pages/create-post.html">H5 发布图文</a> · <a href="../pages/create-video.html">H5 发布视频</a></td>
         </tr>
     </tbody>
 </table>
@@ -187,11 +217,11 @@ td:last-child { min-width: 9em; }
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
         <tr>
-            <td>新增 Web 搜索结果页，带全站顶栏和侧栏，顶栏回填关键词。排序为相关（默认）、最新、热门。「综合」依次列创作者（前 3）、分类（前 4）、内容（前 8），各带「查看全部」。创作者进主页，分类和内容进对应发现页。空结果下面给热门分类（按当前可见帖子热度求和取前 4）和话题榜前 4 个话题。</td>
+            <td>新增 Web 搜索结果页，带全站顶栏和侧栏，顶栏回填关键词。排序为相关（默认）、最新、热门。「综合」依次列创作者（前 3）、分类（前 4）、内容（前 8），各带「查看全部」。创作者进主页，分类进对应发现页。<span class="tag-mod">改</span> 内容直接打开发现页的帖子详情：分类仍启用时地址带上分类，关掉详情回到该分类；分类已停用时也能看到这条帖，不再落到热门。空结果下面给热门分类（按当前可见帖子热度求和取前 4）和话题榜前 4 个话题。</td>
             <td><a href="../pages-web/search.html?q=京都">Web 搜索 · 京都</a></td>
         </tr>
         <tr>
-            <td>H5 搜索带关键词时显示综合、创作者、内容、分类四个页签，以及可横滑的内容一级 chips。结果行可点：创作者进 H5 主页，分类和内容进 H5 发现页。空结果与 Web 相同。没有关键词时仍是原来的搜索历史和推荐创作者。</td>
+            <td>H5 搜索带关键词时显示综合、创作者、内容、分类四个页签，以及可横滑的内容一级 chips。结果行可点：创作者进 H5 主页，分类进 H5 发现页，<span class="tag-mod">改</span> 内容进 H5 内容详情，返回回到搜索结果。空结果与 Web 相同。没有关键词时仍是原来的搜索历史和推荐创作者。</td>
             <td><a href="../pages/search.html?q=京都">H5 搜索 · 京都</a></td>
         </tr>
     </tbody>
@@ -234,11 +264,15 @@ td:last-child { min-width: 9em; }
             <td><a href="../admin-prototype/content-review.html">内容审核</a></td>
         </tr>
         <tr>
-            <td>待处理举报增加「重新分类」，打开和审核相同的编辑面板。举报单不带原分类，面板写明「原分类未记录」，一级、二级都要手动选。</td>
+            <td><span class="tag-new">新</span> 内容审核页下方加「分级复审」：创作者把发现页帖子的分级调低后进这里，列出帖子、创作者、当前分级、申请改为和申请时间。「通过」后用户端按新分级展示，「驳回」保持原分级。</td>
+            <td><a href="../admin-prototype/content-review.html">内容审核</a></td>
+        </tr>
+        <tr>
+            <td>待处理举报增加「重新分类」，打开和审核相同的编辑面板。举报单不带原分类，面板写明「原分类未记录」，一级、二级都要手动选。<span class="tag-new">新</span> 举报的是发现页帖子时（演示数据里 Neo 举报「胶片人像 · 午后窗光」分类或分级错误），面板带出原分类和分级；保存后发现页、搜索和创作者主页立即按新值展示，创作者收到调整通知，这两项锁定，创作者不能再改。分级被调高的记一次「标错分级」。</td>
             <td><a href="../admin-prototype/content-reports.html">举报记录</a></td>
         </tr>
         <tr>
-            <td>全局参数增加内容分级：18+ 总开关、游客可见分级（固定全年龄、不可改）、新人天数（1–365）、每帖标签上限（1–30）。改完点「保存」才写入，超出范围会提示。关掉总开关后，发现页不再显示 18+ 按钮，Web 和 H5 隐私设置里的「显示 18+ 内容」也消失，发现与搜索都看不到成人内容。</td>
+            <td>全局参数增加内容分级：18+ 总开关、游客可见分级（固定全年龄、不可改）、新人天数（1–365）、每帖标签上限（1–30）。改完点「保存」才写入，超出范围会提示。关掉总开关后，发现页不再显示 18+ 按钮，Web 和 H5 隐私设置里的「显示 18+ 内容」也消失，发现与搜索都看不到成人内容。<span class="tag-new">新</span> 加「18+ 人群筛选」开关，默认关；总开关关闭时置灰。标签字典的「18+ 人群」页写明筛选当前是否开启，使用次数按帖子的人群统计。</td>
             <td><a href="../admin-prototype/settings-global.html">全局参数</a></td>
         </tr>
     </tbody>
@@ -258,28 +292,57 @@ td:last-child { min-width: 9em; }
     </tbody>
 </table>
 
-<h2 id="compare">11. 与上次对比一览</h2>
+<h2 id="edit">11. 发布后修改、运营调整通知与申诉 <span class="tag-new">新</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>创作者在自己主页的作品卡片上点「更多」→「编辑分类与分级」，可改一级、二级（必须选到二级）和分级。调高分级保存后立即生效；调低分级要平台复审，复审通过前仍按原分级展示，卡片角上标「分级复审中」。平台调整过的项置灰，写明「该项已由平台调整，如有异议请在通知里申诉」。H5 我的主页同样，用底部弹层。</td>
+            <td><a href="../pages-web/profile.html">Web 我的主页</a> · <a href="../pages/profile.html">H5 我的</a></td>
+        </tr>
+        <tr>
+            <td>运营在举报里调整了发现页帖子的分类或分级后，创作者的通知中心「系统通知」里出现「分类调整」：写明作品名、原值和新值，带「申诉」按钮。申诉可填理由（选填），提交后提示「已提交，平台将在 3 个工作日内处理」，按钮变成「已申诉」。Web 与 H5 相同。</td>
+            <td><a href="../pages-web/notifications.html">Web 通知</a> · <a href="../pages/notifications.html">H5 通知</a></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="topics">12. 话题榜按分类 <span class="tag-new">新</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>每个上榜话题带一个内容一级，显示在统计后面，点击进发现页该一级。榜单上方加「全部 + 内容一级」单选，地址带 <code>l1=</code>；筛选时列出该分类全部上榜话题，「加载更多」隐藏；没有话题时显示「该分类暂无上榜话题」并链到发现页。话题详情的标题下显示「分类 · X」，点击进发现页。一级停用后不再显示。Web 与 H5 相同。</td>
+            <td><a href="../pages-web/topics.html?l1=music">Web 话题榜 · 音乐</a> · <a href="../pages/topics.html?l1=fitness">H5 话题榜 · 健身运动</a> · <a href="../pages-web/topic-detail.html">Web 话题详情</a> · <a href="../pages/topic-detail.html">H5 话题详情</a></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="compare">13. 与上次对比一览</h2>
 <table>
     <thead><tr><th>项</th><th>上次（master <code>1fc92ce</code>）</th><th>本次</th></tr></thead>
     <tbody>
         <tr><td>类目结构</td><td>三级树；用户只看 9 个抽象一级，含热门</td><td><span class="tag-mod">改</span> 4 个频道 + 12 个具体一级 + 二级</td></tr>
-        <tr><td>后台类目</td><td>一级 / 二级 / 三级三栏</td><td><span class="tag-mod">改</span> 频道 / 一级 / 二级；排序同步发现页；删除可迁到一级、二级或未归类；停用只关入口；繁体名</td></tr>
-        <tr><td>发现页</td><td>只有一级频道栏</td><td><span class="tag-mod">改</span> 二级 chips、形式 / 付费 / 排序筛选、分类头、按原因的空状态；推荐单独计分，同作者打散；游客结尾卡片</td></tr>
+        <tr><td>后台类目</td><td>一级 / 二级 / 三级三栏</td><td><span class="tag-mod">改</span> 频道 / 一级 / 二级；排序同步发现页；删除可迁到一级、二级或未归类，并在同一次确认里处理创作者分类、标签、覆盖、开播和草稿；迁移冲突标记与筛选；停用只关入口；繁体名</td></tr>
+        <tr><td>发现页</td><td>只有一级频道栏</td><td><span class="tag-mod">改</span> 二级 chips、形式 / 付费 / 排序筛选、分类头、按原因的空状态；推荐单独计分，同作者打散；游客结尾卡片；热门分类热榜；第 4、10 位新人帖；一级页按标签筛选；18+ 人群筛选；<code>?post=</code> 直接打开详情</td></tr>
         <tr><td>H5 发现</td><td>没有</td><td><span class="tag-new">新</span> H5 发现页，首页加「分类」入口</td></tr>
-        <tr><td>Web 发布</td><td>必须选到三级</td><td><span class="tag-mod">改</span> 选到二级，并选分级和 AI 标记</td></tr>
+        <tr><td>Web 发布</td><td>必须选到三级</td><td><span class="tag-mod">改</span> 选到二级，并选分级和 AI 标记；标签说明；选填语言与地区</td></tr>
         <tr><td>H5 发布</td><td>页面内写死另一套中文树</td><td><span class="tag-mod">改</span> 读同一棵树，两列弹层，分级和 AI 标记与 Web 一致</td></tr>
         <tr><td>分级</td><td>没有分级字段；隐私设置的敏感过滤只是静态选项</td><td><span class="tag-new">新</span> 全年龄 / 敏感 / 18+；敏感三档生效，默认「标准」；18+ 年龄确认；创作者主页和话题详情同样过滤</td></tr>
-        <tr><td>Web 搜索</td><td>没有结果页</td><td><span class="tag-new">新</span> 结果页，综合 / 创作者 / 内容 / 分类，排序相关 / 最新 / 热门</td></tr>
+        <tr><td>Web 搜索</td><td>没有结果页</td><td><span class="tag-new">新</span> 结果页，综合 / 创作者 / 内容 / 分类，排序相关 / 最新 / 热门；内容直接打开详情</td></tr>
         <tr><td>H5 搜索</td><td>只有搜索历史和推荐创作者</td><td><span class="tag-new">新</span> 带关键词时四个页签和一级 chips</td></tr>
         <tr><td>创作者分类</td><td>没有</td><td><span class="tag-new">新</span> 主分类 + 最多两个副分类，主页展示，可关闭「展示我」</td></tr>
         <tr><td>标签字典</td><td>没有</td><td><span class="tag-new">新</span> 新增（查重、禁用词）、停用、合并，并作用到发布页推荐</td></tr>
-        <tr><td>审核 / 举报</td><td>不能改分类</td><td><span class="tag-new">新</span> 改分类；待复核；举报「重新分类」</td></tr>
-        <tr><td>全局参数</td><td>没有内容分级</td><td><span class="tag-new">新</span> 18+ 总开关、新人天数、标签上限</td></tr>
+        <tr><td>审核 / 举报</td><td>不能改分类</td><td><span class="tag-new">新</span> 改分类；待复核；举报「重新分类」并写回发现页、通知创作者；分级复审</td></tr>
+        <tr><td>全局参数</td><td>没有内容分级</td><td><span class="tag-new">新</span> 18+ 总开关、18+ 人群筛选、新人天数、标签上限</td></tr>
         <tr><td>开播</td><td>不选分类</td><td><span class="tag-new">新</span> 必选分级和一级，二级选填；开播后进入发现页「直播中」和所选一级</td></tr>
+        <tr><td>发布后修改</td><td>不能改</td><td><span class="tag-new">新</span> 主页作品「编辑分类与分级」，调高立即生效，调低走复审</td></tr>
+        <tr><td>通知与申诉</td><td>没有</td><td><span class="tag-new">新</span> 运营调整后发「分类调整」系统通知，可申诉</td></tr>
+        <tr><td>话题榜</td><td>不带分类</td><td><span class="tag-new">新</span> 每个话题带一级，可按一级筛选，详情显示分类</td></tr>
     </tbody>
 </table>
 
-<h2 id="verify">12. 验收路径</h2>
+<h2 id="verify">14. 验收路径</h2>
 <ol>
     <li>Web <a href="../pages-web/discover.html">发现页</a>：频道栏第一项是推荐，默认停在热门。点「舞蹈」，出现二级 chips。点「直播中」，列表只剩正在直播的帖，排序框置灰并写「观看人数」。打开 <a href="../pages-web/discover.html?category=visual">category=visual</a>，地址变成 <code>category=style</code>。</li>
     <li><a href="../pages-web/discover.html?category=fitness&amp;format=live">发现 · 健身运动 · 形式直播</a>：居中显示「没有符合当前筛选的内容」，点「清除筛选」恢复列表。右上角语言切到 English，筛选条变成 Format / Access / Sort。</li>
@@ -299,17 +362,28 @@ td:last-child { min-width: 9em; }
     <li>后台 <a href="../admin-prototype/content-categories.html">平台内容类别管理</a> 停用「舞蹈」：确认框写明已有帖子仍会出现在推荐、热门和搜索里，点取消不停用。确认停用后，发现页频道栏没有舞蹈，<a href="../pages-web/discover.html?category=dance">category=dance</a> 落到热门，舞蹈的帖仍在热门里，详情的分类路径不能点；<a href="../pages/discover.html?category=dance">H5 发现</a> 同样。编辑「音乐」，「繁体名」是「音樂」；界面切到繁体中文，发现页频道栏显示繁体。</li>
     <li><a href="../pages-web/discover.html?guest=1">Web 发现 · 游客</a>：5 条之后是「登录查看更多内容」卡片，点「登录」打开登录弹窗。<a href="../pages/discover.html?guest=1">H5 发现 · 游客</a> 同样，按钮进入登录页。</li>
     <li>敏感保持「标准」、18+ 关闭，打开 Web <a href="../pages-web/creator-profile.html">创作者主页</a>：「私房写真 · 雨夜胶片」不出现，第 6 个作品盖着「敏感内容 · 点击查看」，点一下变清晰、不打开详情。打开 18+ 后「私房写真」出现并标「18+」；敏感改成「严格」后第 6 个作品消失。<a href="../pages/creator-profile.html?u=lensjourney">H5 创作者主页</a>、<a href="../pages-web/topic-detail.html">Web 话题详情</a>（Nora 的 ASMR 帖）和 <a href="../pages/topic-detail.html">H5 话题详情</a> 同样。</li>
+    <li>Web <a href="../pages-web/profile.html">我的主页</a> 第一个作品点「更多」→「编辑分类与分级」，把分级改成 18+ 保存：提示已生效，<a href="../pages-web/discover.html?category=lifestyle">发现 · 生活方式</a> 没开 18+ 时看不到这条。再改回全年龄：卡片标「分级复审中」，发现页仍按 18+。后台 <a href="../admin-prototype/content-review.html">内容审核</a> 的「分级复审」里点「通过」，发现页按全年龄展示。<a href="../pages/profile.html">H5 我的</a> 的作品同样能改，用底部弹层。</li>
+    <li>后台 <a href="../admin-prototype/content-reports.html">举报记录</a>（可先点「注入演示数据」）找到 Neo 对「胶片人像 · 午后窗光」的举报，点「重新分类」，面板带出原分类「写真时尚 / 人像写真」和全年龄；改成「艺术写真」和敏感保存。<a href="../pages-web/discover.html?category=style&amp;sub=style-art">发现 · 艺术写真</a> 里这条盖着敏感遮罩。<a href="../pages-web/notifications.html">Web 通知</a> 的系统通知里有「分类调整」，写明原值和新值；点「申诉」提交后按钮变成「已申诉」。回到我的主页编辑这条作品，分类和分级都置灰。</li>
+    <li>后台 <a href="../admin-prototype/content-categories.html">平台内容类别管理</a> 删除「写真时尚」：确认框列出帖子、审核和发现页覆盖、标签字典关联、创作者分类、开播一级和发布草稿各几条；迁到「二次元 / Cosplay」后，帖子、覆盖和标签「胶片」「OOTD」都改到 Cosplay，主分类是写真时尚的创作者改回按已发帖推算。之后点「恢复默认类目树」还原。</li>
+    <li>只有旧版类目树时（例如把旧树里「真人直播」「聊天互动」两个节点都改过名），打开类目页，聊天陪伴 / 闲聊 标「迁移冲突」，悬停写明由哪两个旧节点合并而来；勾「只看迁移冲突」只剩冲突节点。编辑并保存该节点后标记消失，数量减一。</li>
+    <li>Web <a href="../pages-web/create.html">创建 · 图文动态</a>：标签框上方写「标签用于搜索和推荐，选与作品相关的词。」，下面有「语言与地区」两个下拉，选项来自标签字典。<a href="../pages/create-post.html">H5 发布图文</a> 同样，说明各占一行。</li>
+    <li>后台停用「舞蹈」后，<a href="../pages-web/search.html?q=八拍&amp;tab=posts">Web 搜索「八拍」</a> 点「翻跳练习室」，直接打开这条帖的详情，不再落到热门。<a href="../pages/search.html?q=八拍&amp;tab=posts">H5 搜索</a> 点同一条进入内容详情，返回回到搜索结果。</li>
+    <li><a href="../pages-web/discover.html">发现 · 热门</a>：二级位置出现「全部 + 内容一级」，点「舞蹈」只剩舞蹈的帖，地址带 <code>sub=dance</code>；第 4 和第 10 张卡片是新人帖。打开 <a href="../pages-web/discover.html?category=lifestyle">生活方式</a>，二级下面有「# 标签」，点「咖啡」剩 4 条，地址带 <code>tag=</code>；再选「旅行」显示「没有符合当前筛选的内容」，「清除筛选」后标签也取消。<a href="../pages/discover.html?category=lifestyle">H5 发现</a> 同样。</li>
+    <li>后台 <a href="../admin-prototype/settings-global.html">全局参数</a> 勾选「18+ 人群筛选」并保存。<a href="../pages-web/discover.html">发现页</a> 没开 18+ 时筛选条没有「人群」；开 18+ 后出现，选「女性」只剩两条 18+ 帖，选「跨性别」显示筛选为空；关掉 18+ 后「人群」和地址里的 <code>aud</code> 一起消失。</li>
+    <li><a href="../pages-web/topics.html">Web 话题榜</a>：榜单上方有「全部 + 内容一级」，每行统计后面有分类。点「音乐」只剩雨夜小提琴、独立音乐人、黑胶收藏、古典吉他、地下 Live，「加载更多」隐藏；点「舞蹈」显示「该分类暂无上榜话题」。<a href="../pages-web/topic-detail.html">话题详情</a> 标题下有「分类 · 写真时尚」，点击进发现页。<a href="../pages/topics.html">H5 话题榜</a> 和 <a href="../pages/topic-detail.html">H5 话题详情</a> 同样。</li>
 </ol>
 
-<h2 id="files">13. 主要文件</h2>
+<h2 id="files">15. 主要文件</h2>
 <ul>
-    <li>类目与偏好数据：<code>js-web/content-taxonomy-store.js</code>、<code>js-web/content-tag-store.js</code>（新）、<code>js-web/content-prefs-store.js</code>（新）、<code>js-web/content-policy-store.js</code>（新）、<code>js-web/creator-taxonomy-store.js</code>（新），以及引用 <code>content-taxonomy-store.js</code> 的页面（版本号 v=4）</li>
-    <li>发现页：<code>pages-web/discover.html</code>、<code>js-web/discover-taxonomy.js</code>、<code>js-web/discover-access.js</code>、<code>js-web/discover-page.js</code>、<code>js-web/discover-detail.js</code>、<code>css-web/discover-v2.css</code>、<code>js-web/ui-i18n.js</code>、<code>pages/discover.html</code>（新）、<code>js/h5-discover-page.js</code>（新）、<code>pages/home.html</code>，以及只同步脚本版本号的 <code>pages-web/live-detail.html</code>、<code>pages-web/proto-discover-taxonomy.html</code></li>
-    <li>发布：<code>pages-web/create.html</code>、<code>js-web/create-category-select.js</code>、<code>css-web/create-category.css</code>、<code>js-web/create-studio.js</code>、<code>pages/create-post.html</code>、<code>pages/create-video.html</code>、<code>js/h5-create-category.js</code>（新）、<code>js/h5-create-tags.js</code></li>
+    <li>类目与偏好数据：<code>js-web/content-taxonomy-store.js</code>、<code>js-web/content-tag-store.js</code>（新）、<code>js-web/content-prefs-store.js</code>（新）、<code>js-web/content-policy-store.js</code>（新）、<code>js-web/creator-taxonomy-store.js</code>（新），以及引用 <code>content-taxonomy-store.js</code> 的页面（版本号 v=5）、引用 <code>discover-taxonomy.js</code> 的页面（v=17）</li>
+    <li>发现页：<code>pages-web/discover.html</code>、<code>js-web/discover-taxonomy.js</code>、<code>js-web/discover-access.js</code>、<code>js-web/discover-page.js</code>、<code>js-web/discover-detail.js</code>、<code>css-web/discover-v2.css</code>、<code>js-web/ui-i18n.js</code>、<code>pages/discover.html</code>（新）、<code>js/h5-discover-page.js</code>（新）、<code>pages/home.html</code>、<code>js-web/discover-detail.js</code>（<code>?post=</code> 分级校验），以及只同步脚本版本号的 <code>pages-web/live-detail.html</code>、<code>pages-web/proto-discover-taxonomy.html</code></li>
+    <li>发布：<code>pages-web/create.html</code>、<code>js-web/create-category-select.js</code>、<code>css-web/create-category.css</code>、<code>js-web/create-studio.js</code>、<code>pages/create-post.html</code>、<code>pages/create-video.html</code>、<code>js/h5-create-category.js</code>（新）、<code>js/h5-create-tags.js</code>、<code>js/h5-create-locale.js</code>（新，语言与地区）</li>
     <li>敏感与 18+：<code>pages-web/settings-privacy.html</code>、<code>pages/settings-privacy.html</code>、<code>js-web/settings-content-prefs.js</code>、<code>js-web/age-gate-modal.js</code>（新）、<code>js-web/content-rating-view.js</code>（新，主页和话题详情的分级过滤）、<code>pages-web/topic-detail.html</code>、<code>pages/topic-detail.html</code>、<code>js-web/creator-profile-page.js</code>、<code>js/creator-profile-h5.js</code></li>
     <li>搜索：<code>pages-web/search.html</code>（新）、<code>pages/search.html</code>、<code>js-web/search-results-core.js</code>（新）、<code>js-web/search-results-page.js</code></li>
     <li>创作者分类：<code>js-web/creator-taxonomy-badge.js</code>（新）、<code>js-web/settings-creator-taxonomy.js</code>、<code>pages-web/settings-account.html</code>、<code>pages-web/profile.html</code>、<code>pages-web/creator-profile.html</code>、<code>pages/profile.html</code>、<code>pages/creator-profile.html</code>、<code>js/h5-profile-taxonomy.js</code></li>
-    <li>后台：<code>admin-prototype/content-categories.html</code>、<code>admin-prototype/js/content-categories-page.js</code>、<code>admin-prototype/content-tags.html</code>（新）、<code>admin-prototype/content-review.html</code>、<code>admin-prototype/js/content-review-page.js</code>、<code>admin-prototype/content-reports.html</code>、<code>admin-prototype/js/content-reports-page.js</code>、<code>admin-prototype/js/content-reclassify.js</code>（新）、<code>admin-prototype/settings-global.html</code>、<code>admin-prototype/js/admin-pagination.js</code>、<code>admin-prototype/js/admin-nav.js</code></li>
+    <li>后台：<code>admin-prototype/content-categories.html</code>、<code>admin-prototype/js/content-categories-page.js</code>、<code>admin-prototype/content-tags.html</code>（新）、<code>admin-prototype/content-review.html</code>、<code>admin-prototype/js/content-review-page.js</code>、<code>admin-prototype/content-reports.html</code>、<code>admin-prototype/js/content-reports-page.js</code>、<code>admin-prototype/js/content-reclassify.js</code>（新）、<code>admin-prototype/settings-global.html</code>、<code>admin-prototype/js/admin-pagination.js</code>、<code>admin-prototype/js/admin-nav.js</code>、<code>admin-prototype/css/content-categories.css</code></li>
+    <li>发布后修改与通知：<code>js-web/post-category-overrides.js</code>（新，帖子覆盖、分级复审、通知与申诉）、<code>js-web/post-category-edit.js</code>（新，主页作品的编辑入口）、<code>js-web/content-ops-notices.js</code>（新）、<code>admin-prototype/js/content-rating-review.js</code>（新）、<code>admin-prototype/css/content-review.css</code>、<code>pages-web/notifications.html</code>、<code>pages/notifications.html</code></li>
+    <li>话题榜：<code>js-web/topic-category.js</code>（新）、<code>pages-web/topics.html</code>、<code>pages/topics.html</code>、<code>pages-web/topic-detail.html</code>、<code>pages/topic-detail.html</code></li>
     <li>开播：<code>js-web/live-category.js</code>（新）、<code>pages-web/create.html</code>、<code>js-web/create-studio.js</code>、<code>js-web/live-meta-store.js</code>、<code>pages-web/create-live-host.html</code>、<code>pages/live-host.html</code>、<code>js/h5-live-host-page.js</code></li>
     <li>规格：<code>docs/discover-taxonomy-spec.md</code>、本文</li>
 </ul>

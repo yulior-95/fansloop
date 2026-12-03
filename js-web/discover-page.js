@@ -11,6 +11,8 @@
     var HOT = (window.FL_CONTENT_TAXONOMY && window.FL_CONTENT_TAXONOMY.HOT_ID) || 'hot';
     var activeCat = HOT;
     var activeSub = '';
+    var activeTag = '';
+    var activeAud = '';
     var activeFormat = 'all';
     var activePay = 'all';
     var activeSort = 'hot';
@@ -154,13 +156,83 @@
             content.map(pill).join('');
         syncCatScrollFade();
         renderSubRow();
+        renderTagRow();
         renderFilterBar();
+    }
+
+    /** 热门频道下的分类热榜：activeSub 是一个启用的内容一级（规格 §6.1，P2） */
+    function isHotList() {
+        return activeCat === HOT;
+    }
+
+    /** 当前二级行对应的筛选参数：内容一级下是二级，热门下是一级 */
+    function subOpts() {
+        var o = isHotList() ? { l1: activeSub } : { l2: activeSub };
+        if (activeTag && currentKind() === 'content') o.tag = activeTag;
+        if (activeAud && audienceAllowed()) o.audience = activeAud;
+        return o;
+    }
+
+    /** 18+ 人群筛选只在后台打开 audience18Enabled、允许 18+、且当前用户能看 18+ 时出现（规格 §3.5，P2） */
+    function audienceAllowed() {
+        var pol = window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.get ? window.FL_CONTENT_POLICY.get() : {};
+        var P = prefs();
+        return pol.adultEnabled !== false && !!pol.audience18Enabled && !!(P && P.canSeeAdult && P.canSeeAdult());
+    }
+
+    function audienceOptions() {
+        var TG = window.FL_CONTENT_TAGS;
+        return TG && TG.getTags ? TG.getTags({ family: 'audience18' }).map(function (tg) { return tg.name; }) : [];
+    }
+
+    /** 一级页按标签筛选：该一级（用户能看到的帖子里）使用最多的 8 个标签与话题，单选（规格 §14 P2） */
+    function topTags() {
+        if (currentKind() !== 'content') return [];
+        var TG = window.FL_CONTENT_TAGS;
+        var count = {};
+        A.filterFeedForDiscover(activeCat, {}).forEach(function (p) {
+            T.labelsOf(p).forEach(function (name) {
+                if (TG && TG.isDisabled && TG.isDisabled(name)) return;
+                count[name] = (count[name] || 0) + 1;
+            });
+        });
+        return Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b); }).slice(0, 8);
+    }
+
+    function renderTagRow() {
+        var row = document.getElementById('discTagRow');
+        if (!row) return;
+        var tags = topTags();
+        if (activeTag && tags.indexOf(activeTag) < 0) tags.push(activeTag);
+        if (!tags.length) {
+            row.hidden = true;
+            row.innerHTML = '';
+            return;
+        }
+        row.hidden = false;
+        row.setAttribute('aria-label', t('disc_tag_filter', '按标签筛选'));
+        row.innerHTML = '<span class="disc-tag-label"><i class="fa-solid fa-hashtag"></i> ' + T.esc(t('disc_tag_label', '标签')) + '</span>' +
+            tags.map(function (name) {
+                return '<button type="button" class="sub-chip sub-chip--tag' + (name === activeTag ? ' active' : '') + '" data-tag="' + T.esc(name) + '" aria-pressed="' + (name === activeTag) + '">' +
+                    T.esc(name) + '</button>';
+            }).join('');
     }
 
     function renderSubRow() {
         var row = document.getElementById('discSubRow');
         if (!row) return;
         var TX = tx();
+        if (TX && isHotList()) {
+            row.hidden = false;
+            row.setAttribute('aria-label', t('disc_hot_board', '分类热榜'));
+            row.innerHTML = '<button type="button" class="sub-chip' + (activeSub ? '' : ' active') + '" data-sub="">' + T.esc(t('disc_sub_all', '全部')) + '</button>' +
+                TX.getContentL1().map(function (n) {
+                    return '<button type="button" class="sub-chip' + (n.id === activeSub ? ' active' : '') + '" data-sub="' + n.id + '">' +
+                        (n.icon ? '<span class="ico">' + n.icon + '</span> ' : '') + T.esc(TX.nodeName(n)) + '</button>';
+                }).join('');
+            return;
+        }
+        row.removeAttribute('aria-label');
         if (!TX || currentKind() !== 'content') {
             row.hidden = true;
             row.innerHTML = '';
@@ -210,6 +282,10 @@
                 ['ppv', t('disc_pay_ppv', '单篇付费')]
             ]) +
             opts('sort', t('disc_f_sort', '排序'), lockSort ? sortPairs[0][0] : activeSort, sortPairs);
+        if (audienceAllowed() && audienceOptions().length) {
+            bar.innerHTML += opts('audience', t('disc_f_audience', '人群'), activeAud || 'all',
+                [['all', t('disc_sub_all', '全部')]].concat(audienceOptions().map(function (n) { return [n, n]; })));
+        }
         var prefs = window.FL_CONTENT_PREFS && window.FL_CONTENT_PREFS.get ? window.FL_CONTENT_PREFS.get() : { showAdult: false };
         var policy = window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.get ? window.FL_CONTENT_POLICY.get() : { adultEnabled: true };
         var guest = A.isGuest && A.isGuest();
@@ -274,6 +350,10 @@
             return emptyBox('fa-solid fa-filter', t('disc_empty_filter', '没有符合当前筛选的内容'),
                 '<button type="button" class="disc-empty-go" data-clear-filter>' + T.esc(t('disc_clear_filter', '清除筛选')) + '</button>');
         }
+        if (reason === 'hot-board') {
+            return emptyBox('fa-solid fa-fire', t('disc_empty_hot_board', '该分类本周暂无热门'),
+                '<button type="button" class="disc-empty-go" data-sub-all>' + T.esc(t('disc_hot_board_all', '看全部热门')) + '</button>');
+        }
         return emptyBox('fa-regular fa-compass', t('disc_empty_cat_text', '该分类暂无内容'), goHot(t('disc_go_hot', '去看看热门')));
     }
 
@@ -286,17 +366,21 @@
             if (isChannel && A.matchChannel) list = list.filter(function (p) { return A.matchChannel(activeCat, p); });
             return list;
         }
-        var raw = rawOf({ l2: activeSub, format: activeFormat, pay: activePay });
+        var raw = rawOf(Object.assign(subOpts(), { format: activeFormat, pay: activePay }));
         var P = prefs();
         if (raw.length && P && P.hiddenByRating && raw.every(function (p) { return P.hiddenByRating(p); })) {
             if (raw.some(function (p) { return p.rating === 'adult' && P.hiddenByRating(p); })) return 'adult';
             return 'sensitive';
         }
-        var filtered = (activeFormat && activeFormat !== 'all') || (activePay && activePay !== 'all');
+        var filtered = (activeFormat && activeFormat !== 'all') || (activePay && activePay !== 'all') || !!subOpts().tag || !!subOpts().audience;
         if (filtered) {
-            var unfiltered = A.filterFeedForDiscover(activeCat, { l2: activeSub, sort: activeSort });
+            var base = subOpts();
+            delete base.tag;
+            delete base.audience;
+            var unfiltered = A.filterFeedForDiscover(activeCat, Object.assign(base, { sort: activeSort }));
             if (unfiltered.length) return 'filter';
         }
+        if (isHotList() && activeSub) return 'hot-board';
         if (isChannel && activeCat === 'live') return 'live';
         return 'empty';
     }
@@ -317,12 +401,11 @@
         if (!grid) return;
         if (VP && VP.closePip) VP.closePip();
 
-        var list = A.filterFeedForDiscover(activeCat, {
-            l2: activeSub,
+        var list = A.filterFeedForDiscover(activeCat, Object.assign(subOpts(), {
             format: activeFormat,
             pay: activePay,
             sort: activeSort
-        });
+        }));
         renderCatHeader(list);
 
         if (!list.length) {
@@ -339,6 +422,8 @@
         if (A.shouldDisperse && A.shouldDisperse(channelId, activeSort)) {
             rest = A.disperse([featured].concat(rest)).slice(1);
         }
+        // 首卡挪位后再放一次新人帖，保证落在网格第 4、10 位（规格 §14 P2）
+        if (A.insertNewcomers) rest = A.insertNewcomers([featured].concat(rest), channelId, activeSort).slice(1);
         var html = buildTileHtml(featured, { hero: true });
         rest.forEach(function (p) { html += buildTileHtml(p, { hero: false }); });
         // 游客最多 5 条，网格末尾接登录卡片（规格 §6.2 第 3 步）
@@ -368,6 +453,10 @@
         else params.delete('pay');
         if (activeSort && activeSort !== 'hot') params.set('sort', activeSort);
         else params.delete('sort');
+        if (activeTag && currentKind() === 'content') params.set('tag', activeTag);
+        else params.delete('tag');
+        if (activeAud && audienceAllowed()) params.set('aud', activeAud);
+        else params.delete('aud');
         var qs = params.toString();
         history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
     }
@@ -375,6 +464,7 @@
     function setCategory(id, sub) {
         activeCat = id || HOT;
         activeSub = sub || '';
+        activeTag = '';
         renderCatRow();
         renderPosts();
         writeUrl();
@@ -434,9 +524,17 @@
         activeCat = resolved.id;
         activeSub = params.get('sub') || resolved.sub || '';
         if (activeSub && tx() && tx().isOpen && !tx().isOpen(activeSub)) activeSub = '';
+        // 热门下的 sub 只能是启用的内容一级；其他频道没有二级行
+        if (activeSub && currentKind() === 'channel') {
+            var hotOk = activeCat === HOT && tx() && tx().getContentL1().some(function (n) { return n.id === activeSub; });
+            if (!hotOk) activeSub = '';
+        }
         activeFormat = params.get('format') || 'all';
         activePay = params.get('pay') || 'all';
         activeSort = params.get('sort') || 'hot';
+        activeTag = currentKind() === 'content' ? (params.get('tag') || '') : '';
+        activeAud = params.get('aud') || '';
+        if (activeAud && audienceOptions().indexOf(activeAud) < 0) activeAud = '';
         renderCatRow();
         renderPosts();
         bindCatRow();
@@ -461,6 +559,7 @@
                 if (key === 'format') activeFormat = sel.value;
                 if (key === 'pay') activePay = sel.value;
                 if (key === 'sort') activeSort = sel.value;
+                if (key === 'audience') activeAud = sel.value === 'all' ? '' : sel.value;
                 renderPosts();
                 writeUrl();
             });
@@ -475,19 +574,30 @@
                 if (P.get().showAdult) {
                     P.set({ showAdult: false });
                     renderFilterBar();
+                    renderTagRow();
                     renderPosts();
+                    writeUrl();
                     return;
                 }
                 if (window.FL_AGE_GATE) {
                     window.FL_AGE_GATE.requestEnable(function () {
                         renderFilterBar();
+                        renderTagRow();
                         renderPosts();
+                        writeUrl();
                     });
                 }
             });
         }
         document.getElementById('discContentGrid').addEventListener('click', function (e) {
             if (e.target.closest('[data-go-hot]')) setCategory(HOT, '');
+            if (e.target.closest('[data-sub-all]')) {
+                activeSub = '';
+                renderSubRow();
+                renderPosts();
+                writeUrl();
+                return;
+            }
             if (e.target.closest('[data-guest-login]')) {
                 if (window.FL_openInteractionModal) window.FL_openInteractionModal('modal-login-main.html');
                 return;
@@ -495,6 +605,9 @@
             if (e.target.closest('[data-clear-filter]')) {
                 activeFormat = 'all';
                 activePay = 'all';
+                activeTag = '';
+                activeAud = '';
+                renderTagRow();
                 renderFilterBar();
                 renderPosts();
                 writeUrl();
@@ -523,7 +636,22 @@
             renderCatRow();
             renderPosts();
         });
-        if (prefs()) prefs().onChange(function () { renderPosts(); });
+        if (prefs()) prefs().onChange(function () { renderFilterBar(); renderPosts(); });
+        if (window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.onChange) {
+            window.FL_CONTENT_POLICY.onChange(function () { renderFilterBar(); renderPosts(); writeUrl(); });
+        }
+        var tagRow = document.getElementById('discTagRow');
+        if (tagRow) {
+            tagRow.addEventListener('click', function (e) {
+                var chip = e.target.closest('[data-tag]');
+                if (!chip) return;
+                var name = chip.getAttribute('data-tag');
+                activeTag = activeTag === name ? '' : name;
+                renderTagRow();
+                renderPosts();
+                writeUrl();
+            });
+        }
     }
 
     if (document.readyState === 'loading') {

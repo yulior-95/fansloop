@@ -639,7 +639,11 @@
         if (!ensureDom()) return;
         bindGrid();
         var post = new URLSearchParams(location.search).get('post');
-        if (post && getPost(post) && stage.hidden) open(post);
+        // 深链只打开当前用户按分级能看到的帖子（规格 §6.2 第 2 步）
+        var P = global.FL_CONTENT_PREFS;
+        var hit = post && getPost(post);
+        if (hit && P && P.hiddenByRating && P.hiddenByRating(hit)) hit = null;
+        if (hit && stage.hidden) open(post);
     }
 
     api.open = open;

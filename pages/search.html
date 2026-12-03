@@ -332,9 +332,9 @@
 </script>
 <script src="../js-web/content-policy-store.js?v=1"></script>
 <script src="../js-web/content-prefs-store.js?v=2"></script>
-<script src="../js-web/content-taxonomy-store.js?v=4"></script>
+<script src="../js-web/content-taxonomy-store.js?v=5"></script>
 <script src="../js-web/creator-taxonomy-store.js?v=2"></script>
-<script src="../js-web/discover-taxonomy.js?v=14"></script>
+<script src="../js-web/discover-taxonomy.js?v=17"></script>
 <script src="../js/topics-leaderboard-catalog.js"></script>
 <script src="../js-web/search-results-core.js?v=3"></script>
 <script>
@@ -374,8 +374,10 @@
         }).join('') + '</div><div id="h5SrList"></div>';
     host.innerHTML = html;
     function postRow(p) {
-        var link = 'discover.html?category=' + encodeURIComponent(p.primaryCategory || '') + (p.categoryId ? '&sub=' + encodeURIComponent(p.categoryId) : '');
-        return '<a class="h5sr-row" href="' + link + '"><span>' + esc(p.title) + '</span><small>' + esc(p.author || '') + '</small></a>';
+        // 内容结果直接进帖子详情，不再借分类深链（分类停用时深链会落到热门）
+        var link = 'content-detail.html?id=' + encodeURIComponent(p.id) + '&type=' + encodeURIComponent(p.type === 'video' ? 'video' : 'post') +
+            '&title=' + encodeURIComponent(p.title || '') + '&from=' + encodeURIComponent('search.html' + location.search);
+        return '<a class="h5sr-row" data-post-id="' + esc(p.id) + '" href="' + link + '"><span>' + esc(p.title) + '</span><small>' + esc(p.author || '') + '</small></a>';
     }
     function creatorRow(c) {
         var root = c.primary && TX && TX.getNode(c.primary) && (!TX.isOpen || TX.isOpen(c.primary)) ? TX.getNode(c.primary).name : '';
@@ -416,6 +418,27 @@
     }
     paint();
     host.addEventListener('click', function (e) {
+        // 进详情前把这条帖子写进详情页读取的预览数据，避免显示上次打开的内容
+        var row = e.target.closest('[data-post-id]');
+        if (row) {
+            var T = window.FL_DISCOVER_TAXONOMY;
+            var post = T && T.getPost && T.getPost(row.getAttribute('data-post-id'));
+            if (post) {
+                try {
+                    sessionStorage.setItem('gf_content_detail', JSON.stringify({
+                        id: post.id,
+                        title: post.title,
+                        type: post.type,
+                        author: post.author,
+                        authorAv: post.av ? 'https://images.unsplash.com/' + post.av + '?w=80&h=80&fit=crop' : '',
+                        image: T.coverUrl ? T.coverUrl(post.cover, 1200, 800) : '',
+                        likes: post.likes != null ? String(post.likes) : '0',
+                        desc: post.desc || ('来自搜索结果的' + (post.type === 'video' ? '视频' : '图文') + '帖，支持查看完整内容、评论、点赞与打赏。')
+                    }));
+                } catch (err) { /* ignore */ }
+            }
+            return;
+        }
         var t = e.target.closest('[data-tab]');
         if (t) { go({ tab: t.getAttribute('data-tab') === 'all' ? '' : t.getAttribute('data-tab') }); return; }
         var c = e.target.closest('[data-l1]');

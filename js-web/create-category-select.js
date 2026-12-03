@@ -11,8 +11,8 @@
     var LS_PREFIX = 'fl_cr_category_';
     var picked = { image: null, video: null };
     var extra = {
-        image: { rating: 'all', aiLabel: '', tags: [], hashtags: [] },
-        video: { rating: 'all', aiLabel: '', tags: [], hashtags: [] }
+        image: { rating: 'all', aiLabel: '', tags: [], hashtags: [], lang: '', region: '' },
+        video: { rating: 'all', aiLabel: '', tags: [], hashtags: [], lang: '', region: '' }
     };
     var activeType = null;
     var draft = { l1: null, l2: null, l3: null };
@@ -206,6 +206,25 @@
         render();
     }
 
+    /** 发布页的语言与地区（规格 §3.5，P2）：选填，取标签库 locale 族里启用的项，不计入 10 个 */
+    function localeRow() {
+        var TG = global.FL_CONTENT_TAGS;
+        var all = TG && TG.getTags ? TG.getTags({ family: 'locale' }) : [];
+        var langs = all.filter(function (t) { return t.kind === 'lang'; });
+        var regions = all.filter(function (t) { return t.kind === 'region'; });
+        if (!langs.length && !regions.length) return '';
+        function sel(name, label, list) {
+            return '<select class="cat-locale-sel" data-locale="' + name + '" aria-label="' + label + '">' +
+                '<option value="">' + label + '（不限）</option>' +
+                list.map(function (t) { return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>'; }).join('') + '</select>';
+        }
+        return '<div class="cat-extra-row" data-field="locale">' +
+            '<span class="cat-extra-label"><i class="fa-solid fa-globe"></i> 语言与地区 <span class="cat-opt">选填</span></span>' +
+            '<div class="cat-locale">' + sel('lang', '语言', langs) + sel('region', '地区', regions) + '</div>' +
+            '<p class="cat-extra-note">帮平台推给对应语言和地区的观众，不计入标签数。</p>' +
+            '</div>';
+    }
+
     function radios(type, field, pairs, current) {
         return '<div class="cat-seg" role="radiogroup">' + pairs.map(function (pair) {
             return '<label class="cat-seg-opt"><input type="radio" name="cat-' + field + '-' + type + '" value="' + pair[0] + '"' +
@@ -244,10 +263,13 @@
             '</div>' +
             '<div class="cat-extra-row" data-field="tags">' +
             '<span class="cat-extra-label"><i class="fa-solid fa-hashtag"></i> 标签与话题 <span class="cat-extra-count" data-tag-count></span></span>' +
+            '<p class="cat-extra-note cat-tag-note">标签用于搜索和推荐，选与作品相关的词。</p>' +
             '<div class="cat-suggest" data-suggest></div>' +
             '<div class="tag-input" data-tag-wrap><span data-chosen class="cat-chosen"></span>' +
             '<input data-tag-input placeholder="输入标签，或 #话题 后回车" /></div>' +
-            '</div>';
+            '</div>' +
+            localeRow() +
+            '';
         anchor.parentNode.insertBefore(box, anchor.nextSibling);
         box.addEventListener('change', function (e) {
             var input = e.target;
@@ -259,6 +281,9 @@
             if (input.name === 'cat-ai-' + type) {
                 extra[type].aiLabel = input.value;
                 box.querySelector('[data-field="ai"]').classList.remove('is-invalid');
+            }
+            if (input.hasAttribute && input.hasAttribute('data-locale')) {
+                extra[type][input.getAttribute('data-locale')] = input.value;
             }
         });
         var tagInput = box.querySelector('[data-tag-input]');
@@ -444,6 +469,10 @@
         },
         getRating: function (type) { return (extra[type] && extra[type].rating) || 'all'; },
         getAiLabel: function (type) { return (extra[type] && extra[type].aiLabel) || ''; },
+        /** 语言与地区（选填，不计入标签上限）：{ lang, region }，值为标签名 */
+        getLocale: function (type) {
+            return { lang: (extra[type] && extra[type].lang) || '', region: (extra[type] && extra[type].region) || '' };
+        },
         set: function (type, leafId) {
             if (leafId && !TX.isAssignable(leafId) && TX.mapLegacyId) {
                 var mapped = TX.mapLegacyId(leafId);

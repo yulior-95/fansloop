@@ -24,9 +24,9 @@
   </div>
 </div>
 <script src="../js-web/content-policy-store.js"></script>
-<script src="../js-web/content-tag-store.js?v=2"></script>
-<script src="../js-web/content-taxonomy-store.js?v=4"></script>
-<script src="../js-web/discover-taxonomy.js?v=14"></script>
+<script src="../js-web/content-tag-store.js?v=3"></script>
+<script src="../js-web/content-taxonomy-store.js?v=5"></script>
+<script src="../js-web/discover-taxonomy.js?v=17"></script>
 <script src="js/admin-nav.js"></script>
 <script src="js/admin-modal.js"></script>
 <script>
@@ -47,7 +47,7 @@
     var T = window.FL_DISCOVER_TAXONOMY;
     if (!T || !T.posts) return 0;
     return (T.posts || []).filter(function (p) {
-      return (p.tags || []).indexOf(name) >= 0 || (p.hashtags || []).indexOf(name) >= 0;
+      return (p.tags || []).indexOf(name) >= 0 || (p.hashtags || []).indexOf(name) >= 0 || (p.audience || []).indexOf(name) >= 0;
     }).length;
   }
   function l2Names(ids) {
@@ -77,6 +77,12 @@
     }
     tools.innerHTML = '<input id="tagNewName" placeholder="新标签名" style="width:160px"> <button type="button" class="ant-btn ant-btn-primary" id="tagAdd">新增</button>' +
       '<select id="tagMergeFrom"></select> 合并进 <select id="tagMergeTo"></select> <button type="button" class="ant-btn" id="tagMerge">合并</button>';
+    if (tab === 'audience18') {
+      var pol = Policy.get();
+      var on = pol.adultEnabled !== false && pol.audience18Enabled;
+      tools.innerHTML += '<p style="margin:8px 0 0;font-size:12px;color:rgba(0,0,0,.55)">发现页人群筛选' + (on ? '<b style="color:#389e0d">已开启</b>' : '<b>未开启</b>') +
+        '，在<a href="settings-global.html">参数总览 › 内容分级</a>里切换。启用中的标签会作为筛选项，只对已开启 18+ 的成年用户出现。</p>';
+    }
     var rows = (data.tags || []).filter(function (t) { return t.family === tab; });
     var opts = rows.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('');
     document.getElementById('tagMergeFrom').innerHTML = opts;

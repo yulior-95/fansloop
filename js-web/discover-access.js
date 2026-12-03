@@ -189,6 +189,30 @@
         return rankPosts(arr);
     }
 
+    /**
+     * 推荐、热门的网格第 4 位和第 10 位放新人帖（规格 §14 P2）。
+     * 从该位之后挑发布最新的新人帖，从原位置挪走再插入，按 id 去重；该位已是新人帖就不动。
+     * 列表不够长的位跳过，新人帖不够时能插几条插几条。用户手动选了「最新」「互动最多」时不插。
+     */
+    function insertNewcomers(list, channelId, sortKey) {
+        if (channelId !== 'rec' && channelId !== 'hot') return list;
+        if (sortKey && sortKey !== 'hot') return list;
+        var out = list.slice();
+        var used = {};
+        [3, 9].forEach(function (slot) {
+            if (out.length <= slot) return;
+            if (matchChannel('new', out[slot])) { used[out[slot].id] = true; return; }
+            var cands = out.slice(slot + 1).filter(function (p) { return matchChannel('new', p) && !used[p.id]; });
+            if (!cands.length) return;
+            cands.sort(function (a, b) { return String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')); });
+            var pick = cands[0];
+            out.splice(out.indexOf(pick), 1);
+            out.splice(slot, 0, pick);
+            used[pick.id] = true;
+        });
+        return out;
+    }
+
     function filterFeedForDiscover(categoryId, opts) {
         var T = global.FL_DISCOVER_TAXONOMY;
         var P = global.FL_CONTENT_PREFS;
@@ -216,10 +240,11 @@
             });
             var guestList = sortFeed(list, channelId, opts.sort);
             if (shouldDisperse(channelId, opts.sort)) guestList = disperse(guestList);
-            return guestList.slice(0, 5);
+            return insertNewcomers(guestList, channelId, opts.sort).slice(0, 5);
         }
         var sorted = sortFeed(list, channelId, opts.sort);
-        return shouldDisperse(channelId, opts.sort) ? disperse(sorted) : sorted;
+        if (shouldDisperse(channelId, opts.sort)) sorted = disperse(sorted);
+        return insertNewcomers(sorted, channelId, opts.sort);
     }
 
     function payLabel(p) {
@@ -252,6 +277,7 @@
         recScore: recScore,
         disperse: disperse,
         shouldDisperse: shouldDisperse,
+        insertNewcomers: insertNewcomers,
         markSeen: markSeen,
         matchChannel: matchChannel,
         getSubscribedCreators: getSubscribedCreators

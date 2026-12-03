@@ -5,6 +5,7 @@
     var params = new URLSearchParams(location.search);
     var active = params.get('category') || TX.HOT_ID;
     var sub = params.get('sub') || '';
+    var tag = params.get('tag') || '';
     if (!TX.getNode(active) && TX.mapLegacyId) {
         var mapped = TX.mapLegacyId(active);
         if (mapped && mapped.l1) {
@@ -17,6 +18,13 @@
         if (!TX.isOpen(active)) { active = TX.HOT_ID; sub = ''; }
         if (sub && !TX.isOpen(sub)) sub = '';
     }
+    // 热门下的 sub 是分类热榜选中的内容一级；其他频道没有二级行（规格 §6.1，P2）
+    var hotBoard = active === TX.HOT_ID;
+    var node0 = TX.getNode(active);
+    if (sub && node0 && node0.kind === 'channel') {
+        var okL1 = hotBoard && TX.getContentL1().some(function (n) { return n.id === sub; });
+        if (!okL1) sub = '';
+    }
 
     function esc(s) {
         var d = document.createElement('div');
@@ -24,10 +32,11 @@
         return d.innerHTML;
     }
 
-    function go(cat, nextSub) {
+    function go(cat, nextSub, nextTag) {
         var p = new URLSearchParams();
         if (cat && cat !== TX.HOT_ID) p.set('category', cat);
         if (nextSub) p.set('sub', nextSub);
+        if (nextTag) p.set('tag', nextTag);
         location.href = 'discover.html' + (p.toString() ? '?' + p.toString() : '');
     }
 
@@ -42,21 +51,61 @@
 
     var subs = document.getElementById('h5Subs');
     var node = TX.getNode(active);
-    if (node && node.kind === 'content') {
+    if (hotBoard) {
+        subs.setAttribute('aria-label', '分类热榜');
+        subs.innerHTML = '<button type="button" class="' + (sub ? '' : 'on') + '" data-sub="">全部</button>' +
+            TX.getContentL1().map(function (n) {
+                return '<button type="button" class="' + (n.id === sub ? 'on' : '') + '" data-sub="' + n.id + '">' + (n.icon || '') + ' ' + esc(n.name) + '</button>';
+            }).join('');
+        subs.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-sub]');
+            if (btn) go(active, btn.getAttribute('data-sub'));
+        });
+    } else if (node && node.kind === 'content') {
         subs.innerHTML = '<button type="button" class="' + (sub ? '' : 'on') + '" data-sub="">全部</button>' +
             TX.getL2(active).map(function (n) {
                 return '<button type="button" class="' + (n.id === sub ? 'on' : '') + '" data-sub="' + n.id + '">' + esc(n.name) + '</button>';
             }).join('');
         subs.addEventListener('click', function (e) {
             var btn = e.target.closest('[data-sub]');
-            if (btn) go(active, btn.getAttribute('data-sub'));
+            if (btn) go(active, btn.getAttribute('data-sub'), tag);
         });
+
+        // 一级页按标签筛选：该一级使用最多的 8 个标签与话题，单选，深链 tag（规格 §14 P2）
+        var TG = window.FL_CONTENT_TAGS;
+        var count = {};
+        var T0 = window.FL_DISCOVER_TAXONOMY;
+        A.filterFeedForDiscover(active, {}).forEach(function (p) {
+            (T0 && T0.labelsOf ? T0.labelsOf(p) : (p.tags || [])).forEach(function (name) {
+                if (TG && TG.isDisabled && TG.isDisabled(name)) return;
+                count[name] = (count[name] || 0) + 1;
+            });
+        });
+        var top = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b); }).slice(0, 8);
+        if (tag && top.indexOf(tag) < 0) top.push(tag);
+        if (top.length) {
+            var tagRow = document.createElement('div');
+            tagRow.className = 'h5-subs h5-tags';
+            tagRow.setAttribute('aria-label', '按标签筛选');
+            tagRow.innerHTML = '<span class="h5-tags-lb"># 标签</span>' + top.map(function (name) {
+                return '<button type="button" class="' + (name === tag ? 'on' : '') + '" data-tag="' + esc(name) + '" aria-pressed="' + (name === tag) + '">' + esc(name) + '</button>';
+            }).join('');
+            subs.insertAdjacentElement('afterend', tagRow);
+            tagRow.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-tag]');
+                if (!btn) return;
+                var name = btn.getAttribute('data-tag');
+                go(active, sub, name === tag ? '' : name);
+            });
+        }
+    } else {
+        tag = '';
     }
 
-    var list = A.filterFeedForDiscover(active, { l2: sub });
+    var list = A.filterFeedForDiscover(active, hotBoard ? { l1: sub } : { l2: sub, tag: tag });
     var grid = document.getElementById('h5Grid');
     if (!list.length) {
-        grid.innerHTML = '<div class="h5-empty">该分类暂无内容</div>';
+        grid.innerHTML = '<div class="h5-empty">' + (hotBoard && sub ? '该分类本周暂无热门' : tag ? '没有符合当前筛选的内容' : '该分类暂无内容') + '</div>';
         return;
     }
     grid.innerHTML = '<div class="h5-grid">' + list.map(function (p) {

@@ -15,7 +15,25 @@
             { id: 't-kpop', name: 'K-pop', family: 'style', l2: ['dance-cover'], enabled: true },
             { id: 't-film', name: '胶片', family: 'style', l2: ['style-portrait'], enabled: true },
             { id: 't-ootd', name: 'OOTD', family: 'style', l2: ['style-outfit'], enabled: true },
-            { id: 't-cos', name: '漫展', family: 'style', l2: ['acg-cosplay'], enabled: true }
+            { id: 't-cos', name: '漫展', family: 'style', l2: ['acg-cosplay'], enabled: true },
+            // 18+ 人群（规格 §3.5，P2）：族默认关闭，后台打开 audience18Enabled 后才在发现页筛选里出现
+            { id: 'a18-female', name: '女性', family: 'audience18', l2: [], enabled: true },
+            { id: 'a18-male', name: '男性', family: 'audience18', l2: [], enabled: true },
+            { id: 'a18-couple', name: '情侣', family: 'audience18', l2: [], enabled: true },
+            { id: 'a18-trans', name: '跨性别', family: 'audience18', l2: [], enabled: true },
+            // 语言与地区（P2）：发布页选填，不计入标签上限
+            { id: 'lang-zh-cn', name: '简体中文', family: 'locale', kind: 'lang', l2: [], enabled: true },
+            { id: 'lang-zh-tw', name: '繁體中文', family: 'locale', kind: 'lang', l2: [], enabled: true },
+            { id: 'lang-en', name: 'English', family: 'locale', kind: 'lang', l2: [], enabled: true },
+            { id: 'lang-ja', name: '日本語', family: 'locale', kind: 'lang', l2: [], enabled: true },
+            { id: 'lang-ko', name: '한국어', family: 'locale', kind: 'lang', l2: [], enabled: true },
+            { id: 'region-cn', name: '中国大陆', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-hmt', name: '港澳台', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-jp', name: '日本', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-kr', name: '韩国', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-sea', name: '东南亚', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-na', name: '北美', family: 'locale', kind: 'region', l2: [], enabled: true },
+            { id: 'region-eu', name: '欧洲', family: 'locale', kind: 'region', l2: [], enabled: true }
         ],
         banned: ['博彩', '赌场', 'casino', '下注', '赌博'],
         /** 合并记录：被合并的标签名 → 目标标签名。类目树 recTags 里的旧名在推荐时按此改写 */
@@ -34,6 +52,12 @@
         if (!data.tags) data.tags = [];
         if (!data.banned) data.banned = [];
         if (!data.merged || typeof data.merged !== 'object') data.merged = {};
+        // 早先存下的词表没有 18+ 人群和语言地区：按 id 补上默认项（运营删过的不会再出现在默认里以外的地方）
+        var have = {};
+        data.tags.forEach(function (t) { have[t.id] = true; });
+        DEFAULTS.tags.forEach(function (t) {
+            if ((t.family === 'audience18' || t.family === 'locale') && !have[t.id]) data.tags.push(clone(t));
+        });
         return data;
     }
 

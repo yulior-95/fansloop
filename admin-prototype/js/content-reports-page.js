@@ -70,6 +70,20 @@
       reporter: '当前用户',
       handledAt: null,
       handledNote: ''
+    },
+    {
+      id: 'rpt-demo-5',
+      contentId: 'p57',
+      contentTitle: '胶片人像 · 午后窗光',
+      type: 'image',
+      reason: 'wrong_category',
+      reasonLabel: '分类或分级错误',
+      desc: '这组是私房风格人像，标成了全年龄，应该标敏感。',
+      at: Date.now() - 1e5,
+      status: 'pending',
+      reporter: 'Neo',
+      handledAt: null,
+      handledNote: ''
     }
   ];
 
@@ -317,9 +331,28 @@
     else if (act === 'reclass') {
       var row = findRow(id);
       if (row && window.FL_CONTENT_RECLASSIFY) {
+        // 举报对象是发现页帖子时（id 能在 POSTS 里找到），带上原分类，保存后写回发现页覆盖并通知创作者（规格 §12.3）
+        var D = window.FL_DISCOVER_TAXONOMY;
+        var O = window.FL_POST_OVERRIDES;
+        var post = D && D.getPost ? D.getPost(row.contentId) : null;
         window.FL_CONTENT_RECLASSIFY.open({
           id: row.contentId || row.id,
-          title: row.contentTitle || row.id
+          title: row.contentTitle || row.id,
+          primaryCategory: post ? post.primaryCategory : '',
+          categoryId: post ? (post.categoryId || '') : '',
+          rating: post ? (post.rating || 'all') : '',
+          note: post ? '这是发现页帖子：保存后发现页、搜索和创作者主页立即按新值展示，并给创作者发调整通知。' : '',
+          onSave: function (ovr) {
+            if (!post || !O) return;
+            var res = O.opsEdit(post.id, {
+              primaryCategory: ovr.primaryCategory,
+              categoryId: ovr.categoryId,
+              rating: ovr.rating
+            }, { source: 'report' });
+            if (M && M.toast && res && res.changes && res.changes.length) {
+              M.toast('已写回发现页，并通知创作者', 'success');
+            }
+          }
         });
       }
     }

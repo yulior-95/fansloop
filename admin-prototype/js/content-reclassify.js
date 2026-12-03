@@ -42,6 +42,7 @@
             : '未记录（举报单没有带分类，请按内容实际选择）';
         var body = '<div style="display:grid;gap:10px">' +
             '<div style="font-size:12px;color:rgba(0,0,0,.45)">原分类：' + origin + '</div>' +
+            (opts.note ? '<div style="font-size:12px;color:#1677ff">' + esc(opts.note) + '</div>' : '') +
             (prev ? '<div style="font-size:12px;color:rgba(0,0,0,.45)">已有覆盖：' + esc(prev.operator || '运营') + ' · ' + esc(String(prev.at || '').replace('T', ' ').slice(0, 16)) + '</div>' : '') +
             '<label>一级 <select class="ant-input" id="rcL1"><option value="">请选择一级</option>' + TX.getContentL1().map(function (n) {
                 return '<option value="' + esc(n.id) + '"' + (n.id === l1 ? ' selected' : '') + '>' + esc(TX.nodeName(n)) + '</option>';
@@ -79,15 +80,19 @@
                             return;
                         }
                         all = read();
+                        var before = (prev && prev.before) || {
+                            primaryCategory: opts.primaryCategory || '',
+                            categoryId: opts.categoryId || '',
+                            rating: opts.rating || ''
+                        };
+                        var RANK = { all: 0, sensitive: 1, adult: 2 };
                         all[opts.id] = {
                             primaryCategory: nextL1,
                             categoryId: nextL2,
                             rating: nextRating,
-                            before: (prev && prev.before) || {
-                                primaryCategory: opts.primaryCategory || '',
-                                categoryId: opts.categoryId || '',
-                                rating: opts.rating || ''
-                            },
+                            before: before,
+                            // 标错分级：运营把分级调高了（创作者标低了），供风控统计（规格 §12.3）
+                            mislabel: !!(before.rating && RANK[nextRating] > RANK[before.rating]) || !!(prev && prev.mislabel),
                             operator: '运营',
                             at: new Date().toISOString()
                         };

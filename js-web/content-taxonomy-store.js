@@ -257,6 +257,9 @@
         };
         if (node.locked) out.locked = true;
         if (node.migrateConflict) out.migrateConflict = true;
+        if (Array.isArray(node.migrateFrom) && node.migrateFrom.length) {
+            out.migrateFrom = node.migrateFrom.map(function (f) { return { id: String(f.id), name: String(f.name || '') }; });
+        }
         if (level === 1 || kind === 'channel' || kind === 'holding') {
             out.icon = node.icon || '📁';
             out.default_rating = node.default_rating || 'all';
@@ -321,11 +324,17 @@
                     var mapped = mapLegacyId(n.id);
                     var targetId = mapped.l2 || mapped.l1;
                     var target = findIn(base, targetId);
-                    if (target) {
-                        if (n.name && n.name !== names[n.id]) target.name = n.name;
-                        if (n.enabled === false) target.enabled = false;
-                        if (seen[target.id]) target.migrateConflict = true;
-                        seen[target.id] = true;
+                    // 只有 v1 里改过名或停用的旧节点才写到新节点；多个改过的旧节点落到同一个新节点即冲突（§4.4）
+                    var renamed = !!(n.name && n.name !== names[n.id]);
+                    var disabled = n.enabled === false;
+                    if (target && (renamed || disabled)) {
+                        if (renamed) target.name = n.name;
+                        if (disabled) target.enabled = false;
+                        (seen[target.id] = seen[target.id] || []).push({ id: n.id, name: n.name || names[n.id] });
+                        if (seen[target.id].length > 1) {
+                            target.migrateConflict = true;
+                            target.migrateFrom = seen[target.id].slice();
+                        }
                     }
                 } else {
                     var hold = findIn(base, 'uncategorized');

@@ -58,10 +58,24 @@
             });
         });
         var html = '';
+        /**
+         * 内容结果直接打开发现页详情（?post=）。分类仍启用时带上分类，关掉详情回到该分类；
+         * 分类已停用时不带，关掉详情回到热门，但用户先看到的是这条帖子本身（规格 §3.1：停用只关入口）。
+         */
+        function postHref(p) {
+            var q = new URLSearchParams();
+            var open = function (id) { return id && (!TX.isOpen || TX.isOpen(id)); };
+            if (open(p.primaryCategory) && p.primaryCategory !== 'uncategorized') {
+                q.set('category', p.primaryCategory);
+                if (open(p.categoryId)) q.set('sub', p.categoryId);
+            }
+            q.set('post', p.id);
+            return 'discover.html?' + q.toString();
+        }
         function postsHtml(rows) {
             if (!rows.length) return '<div class="sr-empty">该类型暂无结果</div>';
             return rows.map(function (p) {
-                return '<div class="sr-card"><a href="discover.html?category=' + esc(p.primaryCategory || '') + '&sub=' + esc(p.categoryId || '') + '">' + esc(p.title) + '</a><div>' + esc(p.author) + ' ' + esc(p.handle || '') + '</div></div>';
+                return '<div class="sr-card"><a href="' + esc(postHref(p)) + '">' + esc(p.title) + '</a><div>' + esc(p.author) + ' ' + esc(p.handle || '') + '</div></div>';
             }).join('');
         }
         function creatorsHtml(rows) {

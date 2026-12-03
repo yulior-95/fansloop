@@ -61,9 +61,10 @@
     var data = P.get();
     box.innerHTML =
       '<div class="sg-card sg-policy-card" style="grid-column:1/-1;cursor:default">' +
-        '<div class="sg-card-head"><div class="sg-card-ic purple"><i class="fa-solid fa-shield-halved"></i></div><div><h3>内容分级</h3><p>18+ 总开关、游客可见范围、新人频道天数、每帖标签上限。用户端 Web 与 H5 共用。</p></div></div>' +
+        '<div class="sg-card-head"><div class="sg-card-ic purple"><i class="fa-solid fa-shield-halved"></i></div><div><h3>内容分级</h3><p>18+ 总开关与人群筛选、游客可见范围、新人频道天数、每帖标签上限。用户端 Web 与 H5 共用。</p></div></div>' +
         '<div class="sg-policy-grid">' +
           '<label class="sg-policy-item"><span class="lb">18+ 总开关</span><span class="ctl"><input type="checkbox" id="sgAdult"' + (data.adultEnabled !== false ? ' checked' : '') + '> 允许 18+ 内容</span><span class="hint">关闭后用户端不显示 18+ 开关，成人内容不可见</span></label>' +
+          '<label class="sg-policy-item"><span class="lb">18+ 人群筛选</span><span class="ctl"><input type="checkbox" id="sgAud"' + (data.audience18Enabled ? ' checked' : '') + (data.adultEnabled === false ? ' disabled' : '') + '> 发现页显示人群筛选</span><span class="hint">' + (data.adultEnabled === false ? '18+ 总开关关闭时不生效' : '只对已开启 18+ 的成年用户出现，选项在标签字典「18+ 人群」里维护') + '</span></label>' +
           '<label class="sg-policy-item"><span class="lb">游客可见分级</span><span class="ctl"><input class="ant-input" value="全年龄" disabled></span><span class="hint">固定全年龄，不可改</span></label>' +
           '<label class="sg-policy-item"><span class="lb">新人天数</span><span class="ctl"><input class="ant-input" id="sgNewDays" type="number" min="1" max="365" value="' + (data.newCreatorDays || 30) + '"></span><span class="hint">入驻不超过该天数进「新人」频道，1–365</span></label>' +
           '<label class="sg-policy-item"><span class="lb">每帖标签上限</span><span class="ctl"><input class="ant-input" id="sgTagMax" type="number" min="1" max="30" value="' + (data.tagMax || 10) + '"></span><span class="hint">风格标签与话题合计，1–30</span></label>' +
@@ -79,6 +80,7 @@
     if (!(max >= 1 && max <= 30)) { toast('每帖标签上限须在 1–30 之间', 'warning'); return; }
     P.set({
       adultEnabled: document.getElementById('sgAdult').checked,
+      audience18Enabled: document.getElementById('sgAud').checked,
       newCreatorDays: days,
       tagMax: max
     });

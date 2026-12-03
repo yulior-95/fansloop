@@ -476,6 +476,44 @@
                 creatorDiscoverable: false, tags: ['胶片'], publishedAt: '2026-11-28',
                 likes: 9999
             })
+        ].concat(lunaWorks());
+    }
+
+    /**
+     * 「我」（Luna 🌙，@lunamoon）主页作品卡对应的发现页帖子。
+     * 作品卡写 data-post-id，在自己主页「编辑分类与分级」改的就是这几条（规格 §7.2）。
+     */
+    function lunaWorks() {
+        var me = {
+            author: 'Luna 🌙', handle: '@lunamoon', creatorId: 'c_luna',
+            av: 'photo-1494790108377-be9c29b29330',
+            likes: 2400, comments: 312, views: '18k',
+            rating: 'all', aiLabel: 'none', creatorJoinedDays: 620, tags: []
+        };
+        var video = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
+        return [
+            Object.assign({}, me, {
+                id: 'p55', title: '富士山脚下晨雾 · 4K 航拍', cover: 'luna-fuji-mist',
+                categoryId: 'ls-travel', primaryCategory: 'lifestyle', type: 'image',
+                hashtags: ['富士山', '旅行摄影'], publishedAt: '2026-11-23'
+            }),
+            Object.assign({}, me, {
+                id: 'p56', title: '东京拉面深夜档 · 纪实短片', cover: 'luna-ramen',
+                categoryId: 'ls-food', primaryCategory: 'lifestyle', type: 'video',
+                duration: '3:20', durationSec: 200, videoSrc: video,
+                likes: 1800, comments: 240, hashtags: ['东京'], publishedAt: '2026-11-19'
+            }),
+            Object.assign({}, me, {
+                id: 'p57', title: '胶片人像 · 午后窗光', cover: 'luna-window',
+                categoryId: 'style-portrait', primaryCategory: 'style', type: 'image',
+                likes: 1500, comments: 166, tags: ['胶片'], publishedAt: '2026-11-21'
+            }),
+            Object.assign({}, me, {
+                id: 'p58', title: '城市夜色 · 延时短片', cover: 'luna-night',
+                categoryId: 'ls-vlog', primaryCategory: 'lifestyle', type: 'video',
+                duration: '1:05', durationSec: 65, videoSrc: video,
+                likes: 1200, comments: 98, hashtags: ['Vlog'], publishedAt: '2026-11-17'
+            })
         ];
     }
 
@@ -484,8 +522,10 @@
         p9: { creatorJoinedDays: 8, publishedAt: '2026-11-26' },
         p13: { rating: 'sensitive' },
         p15: { rating: 'sensitive' },
-        p16: { rating: 'adult' },
-        p22: { rating: 'adult', aiLabel: 'generated' },
+        p16: { rating: 'adult', audience: ['女性'] },
+        p22: { rating: 'adult', aiLabel: 'generated', audience: ['男性'] },
+        p32: { audience: ['女性'] },
+        p45: { audience: ['情侣'] },
         p26: { creatorJoinedDays: 6, publishedAt: '2026-11-27' }
     };
 
@@ -518,6 +558,21 @@
         } catch (e) {
             return null;
         }
+    }
+
+    /** 不带任何覆盖的原帖（样本 + SAMPLE_META），给覆盖记录写原值用 */
+    function basePost(id) {
+        var p = POSTS.filter(function (x) { return x.id === id; })[0];
+        if (!p) {
+            var live = localLivePost();
+            p = live && live.id === id ? live : null;
+        }
+        return p ? Object.assign({
+            rating: 'all',
+            aiLabel: 'none',
+            publishedAt: '2026-11-01',
+            creatorJoinedDays: 200
+        }, p, SAMPLE_META[p.id] || {}) : null;
     }
 
     function posts() {
@@ -562,6 +617,16 @@
         return 'free';
     }
 
+    /** 帖子的标签与话题（去重，话题不带 #） */
+    function labelsOf(p) {
+        var out = [];
+        (p.tags || []).concat(p.hashtags || []).forEach(function (n) {
+            var name = String(n || '').replace(/^#\s*/, '').trim();
+            if (name && out.indexOf(name) < 0) out.push(name);
+        });
+        return out;
+    }
+
     function filterPosts(categoryId, opts) {
         opts = opts || {};
         var list = posts();
@@ -571,6 +636,12 @@
             list = list.filter(function (p) { return p.primaryCategory === categoryId; });
             if (opts.l2) list = list.filter(function (p) { return p.categoryId === opts.l2; });
         }
+        // 热门频道下的分类热榜：按内容一级收窄（规格 §6.1，P2）
+        if (opts.l1) list = list.filter(function (p) { return p.primaryCategory === opts.l1; });
+        // 一级页按标签筛选（单选，P2）：标签与话题合在一起匹配，和发布页的「标签与话题」一致
+        if (opts.tag) list = list.filter(function (p) { return labelsOf(p).indexOf(opts.tag) >= 0; });
+        // 18+ 人群筛选（audience18Enabled，P2）
+        if (opts.audience) list = list.filter(function (p) { return (p.audience || []).indexOf(opts.audience) >= 0; });
         if (opts.format && opts.format !== 'all') {
             list = list.filter(function (p) { return p.type === opts.format; });
         }
@@ -631,6 +702,8 @@
     global.FL_DISCOVER_TAXONOMY = {
         get categories() { return getCategories(); },
         get posts() { return posts(); },
+        basePost: basePost,
+        getPost: function (id) { return posts().filter(function (p) { return p.id === id; })[0] || null; },
         hashtagMap: HASHTAG_MAP,
         payOf: payOf,
         /** 删除类目前把演示帖迁走：目标可以是内容二级、内容一级或未归类，不能是频道。合并进已有覆盖，不冲掉标签合并写入的 tags */
@@ -687,6 +760,7 @@
         resolveContentCategory: resolveContentCategory,
         suggestHashtags: suggestHashtags,
         coverUrl: coverUrl,
+        labelsOf: labelsOf,
         esc: esc
     };
 })(window);

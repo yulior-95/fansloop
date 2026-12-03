@@ -13,6 +13,7 @@
   var tree = TX.getTree();
   var selected = { l1: null, l2: null, l3: null };
   var keyword = '';
+  var conflictOnly = false;
 
   function persist(msg) {
     tree = TX.save(tree);
@@ -94,6 +95,7 @@
   }
 
   function matches(node) {
+    if (conflictOnly && !node.migrateConflict) return false;
     if (!keyword) return true;
     var kw = keyword.toLowerCase();
     return node.name.toLowerCase().indexOf(kw) >= 0 || node.id.toLowerCase().indexOf(kw) >= 0;
@@ -123,6 +125,13 @@
       '<span class="cc-item-main"><span class="cc-item-name">' + esc(node.name) + '</span>' +
       '<br><span class="cc-item-id">' + esc(node.id) + '</span></span>';
     if (node.system) html += '<span class="cc-item-lock">系统</span>';
+    if (node.migrateConflict) {
+      var from = (node.migrateFrom || []).map(function (f) { return f.name ? f.name + '（' + f.id + '）' : f.id; });
+      var tip = from.length
+        ? '迁移时由 ' + from.join('、') + ' 合并而来，按旧树顺序后者覆盖前者。核对名称和启用状态后重新保存即可清除标记'
+        : '迁移时由多个旧节点合并而来。核对后重新保存即可清除标记';
+      html += '<span class="cc-item-conflict" title="' + esc(tip) + '">迁移冲突</span>';
+    }
     html +=
       '<span class="cc-item-ops">' +
       '<button type="button" class="cc-op-btn" data-cc-move="-1" title="上移"' + (index === 0 ? ' disabled' : '') + '><i class="fa-solid fa-arrow-up"></i></button>' +
@@ -149,7 +158,7 @@
     }
     var visible = list.filter(level === 3 ? matches : branchMatches);
     if (!visible.length) {
-      el.innerHTML = emptyHtml('fa-regular fa-folder-open', keyword ? '没有匹配的类目' : '暂无类目，点击右上角「新增」');
+      el.innerHTML = emptyHtml('fa-regular fa-folder-open', conflictOnly ? '没有迁移冲突的类目' : keyword ? '没有匹配的类目' : '暂无类目，点击右上角「新增」');
       return;
     }
     el.innerHTML = visible
@@ -201,7 +210,20 @@
     if (selected.l3 && findIndex(grand, selected.l3) < 0) selected.l3 = null;
   }
 
+  function countConflicts() {
+    var n = 0;
+    (function walk(nodes) {
+      (nodes || []).forEach(function (x) {
+        if (x.migrateConflict) n++;
+        walk(x.children);
+      });
+    })(tree);
+    return n;
+  }
+
   function render() {
+    var countEl = document.getElementById('ccConflictCount');
+    if (countEl) countEl.textContent = '（' + countConflicts() + '）';
     normalizeSelection();
     renderCrumb();
     renderColumn('ccColL1', 1);
@@ -311,6 +333,9 @@
             if (role === 'l1' && document.getElementById('ccFormRating')) {
               node.default_rating = document.getElementById('ccFormRating').value;
             }
+            // 运营核对并重新保存后，迁移冲突标记清除（规格 §12.1）
+            delete node.migrateConflict;
+            delete node.migrateFrom;
             }
             M.close();
             persist((isNew ? '已新增' : '已保存') + levelName + '类目「' + name + '」');
@@ -335,11 +360,141 @@
     }).length;
   }
 
-  function confirmDelete(level, node, list) {
-    var posts = (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.posts) || [];
-    var used = posts.filter(function (p) {
-      return p.categoryId === node.id || p.primaryCategory === node.id;
+  /** 被删节点及其所有后代的 id（删一级时连同它下面的二级） */
+  function subtreeIds(node) {
+    var ids = {};
+    (function walk(n) {
+      ids[n.id] = true;
+      (n.children || []).forEach(walk);
+    })(node);
+    return ids;
+  }
+
+  /** 迁移目标 id → 帖子要写的 { primaryCategory, categoryId }，和 reassignCategory 同一套规则 */
+  function targetFields(toId) {
+    var path = toId && TX.getPath(toId);
+    if (path && path.length === 2) return { primaryCategory: path[0].id, categoryId: toId };
+    if (path && path.length === 1 && toId !== 'uncategorized') return { primaryCategory: toId, categoryId: null };
+    return { primaryCategory: 'uncategorized', categoryId: null };
+  }
+
+  function readJson(store, key, fallback) {
+    try {
+      var raw = store.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJson(store, key, val) {
+    try { store.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ }
+  }
+
+  var CREATOR_KEY = 'fl_creator_taxonomy_v1';
+  var REVIEW_KEY = 'fl_content_review_overrides_v1';
+  var DRAFT_PREFIX = 'fl_cr_category_';
+  var LIVE_L1_KEY = 'fl_live_l1_v1';
+  var LIVE_META_KEY = 'fl_live_meta_v1';
+
+  /**
+   * 删除的连带处理（规格 §12.1）：先算各项数量给确认框，确认后 apply(targetId) 一次改完。
+   * 创作者分类只在删一级时涉及；标签关联只看二级；覆盖、开播和草稿看整棵子树。
+   */
+  function deleteCascade(level, node) {
+    var ids = subtreeIds(node);
+    var deletingL1 = level === 2;
+    var hit = function (rec) { return rec && (ids[rec.primaryCategory] || ids[rec.categoryId]); };
+
+    var creators = readJson(localStorage, CREATOR_KEY, {});
+    var creatorKeys = deletingL1 ? Object.keys(creators).filter(function (h) {
+      var c = creators[h] || {};
+      return c.primary === node.id || (c.secondary || []).indexOf(node.id) >= 0;
+    }) : [];
+
+    var TAGS = window.FL_CONTENT_TAGS;
+    var tagData = TAGS ? TAGS.read() : { tags: [] };
+    var tagHits = (tagData.tags || []).filter(function (t) {
+      return (t.l2 || []).some(function (id) { return ids[id]; });
     });
+
+    var review = readJson(localStorage, REVIEW_KEY, {});
+    var reviewKeys = Object.keys(review).filter(function (k) { return hit(review[k]); });
+    var O = window.FL_POST_OVERRIDES;
+    var discover = O ? O.read() : {};
+    var discoverKeys = Object.keys(discover).filter(function (k) { return hit(discover[k]); });
+
+    var draftKeys = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(DRAFT_PREFIX) === 0 && ids[localStorage.getItem(k)]) draftKeys.push(k);
+    }
+    var liveL1 = sessionStorage.getItem(LIVE_L1_KEY);
+    var liveMeta = readJson(sessionStorage, LIVE_META_KEY, null);
+    var liveHit = !!(ids[liveL1] || (liveMeta && (ids[liveMeta.l1] || ids[liveMeta.l2])));
+
+    var posts = (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.posts) || [];
+    var usedPosts = posts.filter(function (p) { return ids[p.categoryId] || ids[p.primaryCategory]; });
+
+    return {
+      posts: usedPosts.length,
+      creators: creatorKeys.length,
+      tags: tagHits.length,
+      overrides: reviewKeys.length + discoverKeys.length,
+      drafts: draftKeys.length + (liveHit ? 1 : 0),
+      /** 帖子、覆盖或标签需要落到某个目标上时，确认框必须选迁移目标 */
+      needsTarget: usedPosts.length > 0 || reviewKeys.length + discoverKeys.length > 0 || tagHits.length > 0,
+      apply: function (toId) {
+        var next = targetFields(toId);
+        var at = new Date().toISOString();
+        var targetIsL2 = !!next.categoryId;
+
+        creatorKeys.forEach(function (h) {
+          var c = creators[h];
+          if (c.primary === node.id) {
+            c.primary = '';
+            c.auto = true;
+          }
+          c.secondary = (c.secondary || []).filter(function (id) { return id !== node.id; });
+        });
+        if (creatorKeys.length) writeJson(localStorage, CREATOR_KEY, creators);
+
+        tagHits.forEach(function (t) {
+          var kept = (t.l2 || []).filter(function (id) { return !ids[id]; });
+          if (targetIsL2 && kept.indexOf(next.categoryId) < 0) kept.push(next.categoryId);
+          t.l2 = kept;
+        });
+        if (tagHits.length && TAGS) TAGS.save(tagData);
+
+        reviewKeys.forEach(function (k) {
+          var rec = review[k];
+          rec.history = (rec.history || []).concat([{
+            by: 'ops', source: 'delete', at: at,
+            before: { primaryCategory: rec.primaryCategory, categoryId: rec.categoryId },
+            after: { primaryCategory: next.primaryCategory, categoryId: next.categoryId || '' }
+          }]);
+          rec.primaryCategory = next.primaryCategory;
+          rec.categoryId = next.categoryId || '';
+        });
+        if (reviewKeys.length) writeJson(localStorage, REVIEW_KEY, review);
+        // 发现页覆盖逐个子树节点改，remapCategory 会保留原值并写操作记录
+        if (O && discoverKeys.length) Object.keys(ids).forEach(function (id) { O.remapCategory(id, next); });
+        // 剩下没有覆盖记录的演示帖按目标改写
+        if (usedPosts.length && window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.reassignCategory) {
+          Object.keys(ids).forEach(function (id) { window.FL_DISCOVER_TAXONOMY.reassignCategory(id, toId); });
+        }
+
+        draftKeys.forEach(function (k) { localStorage.removeItem(k); });
+        if (liveHit) {
+          sessionStorage.removeItem(LIVE_L1_KEY);
+          sessionStorage.removeItem(LIVE_META_KEY);
+        }
+      }
+    };
+  }
+
+  function confirmDelete(level, node, list) {
+    var cascade = deleteCascade(level, node);
     // 迁移目标：启用中的内容一级（落到该一级的「全部」）和启用中的二级，外加未归类。
     // 删一级时排除它自己和它下面的二级；删二级时排除它自己，同一一级下的兄弟二级和父一级都可选。
     var deletingL1 = level === 2;
@@ -352,35 +507,47 @@
         targetOpts.push({ id: l2.id, label: l1.name + ' / ' + l2.name });
       });
     });
-    var targetHtml = used.length
+    var targetHtml = cascade.needsTarget
       ? '<div class="cc-form-row"><label>迁移到</label><select class="ant-input" id="ccMoveTarget">' +
         targetOpts.map(function (item) {
           return '<option value="' + esc(item.id) + '">' + esc(item.label) + '</option>';
         }).join('') +
         '<option value="uncategorized">未归类</option></select></div>'
       : '';
+    var rows = [
+      ['帖子', cascade.posts, '改到迁移目标'],
+      ['审核覆盖和发现页覆盖', cascade.overrides, '改到迁移目标，保留原值和操作记录'],
+      ['标签字典关联', cascade.tags, '目标是二级时改关联到目标，否则去掉关联']
+    ];
+    if (deletingL1) rows.push(['创作者分类', cascade.creators, '主分类清空并按已发帖重新推算，副分类里去掉该一级']);
+    rows.push(['开播一级和发布草稿', cascade.drafts, '清空，下次打开时要求重选']);
+    var listHtml = '<table class="cc-cascade"><tbody>' + rows.map(function (r) {
+      return '<tr' + (r[1] ? '' : ' class="is-zero"') + '><td>' + r[0] + '</td><td class="num">' + r[1] + '</td><td>' + (r[1] ? r[2] : '无需处理') + '</td></tr>';
+    }).join('') + '</tbody></table>';
     M.open({
       title: '删除类目',
-      width: 440,
+      width: 520,
       body:
-        '<p style="margin:0 0 8px;font-size:14px">确认删除「<b>' + esc(node.name) + '</b>」？</p>' +
-        (used.length
-          ? '<p style="margin:0 0 8px;font-size:13px">有 ' + used.length + ' 条演示内容正在使用该类目，请先选择迁移目标。</p>' + targetHtml
-          : '<p style="margin:0;color:rgba(0,0,0,.45);font-size:12px">当前没有演示内容挂在这个类目上。</p>'),
+        '<p style="margin:0 0 8px;font-size:14px">确认删除「<b>' + esc(node.name) + '</b>」' +
+        (deletingL1 && (node.children || []).length ? '及其下 ' + node.children.length + ' 个二级' : '') + '？以下数据会在本次确认里一起处理：</p>' +
+        listHtml +
+        (cascade.needsTarget ? targetHtml : '<p style="margin:8px 0 0;color:rgba(0,0,0,.45);font-size:12px">没有帖子、覆盖或标签挂在这个类目上，无需选择迁移目标。</p>'),
       footer: [
         { text: '取消', onClick: M.close },
         {
           text: '确认删除',
           danger: true,
           onClick: function () {
-            if (used.length && window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.reassignCategory) {
+            var targetId = null;
+            if (cascade.needsTarget) {
               var target = document.getElementById('ccMoveTarget');
               if (!target || !target.value) {
                 M.toast('请选择迁移目标', 'warning');
                 return;
               }
-              window.FL_DISCOVER_TAXONOMY.reassignCategory(node.id, target.value);
+              targetId = target.value;
             }
+            cascade.apply(targetId);
             if (!removeFromTree(node.id)) {
               M.toast('删除失败', 'warning');
               return;
@@ -389,7 +556,7 @@
             if (level === 2) selected.l1 = null;
             if (level === 3) selected.l2 = null;
             M.close();
-            persist('已删除类目「' + node.name + '」');
+            persist('已删除类目「' + node.name + '」，连带数据已一并处理');
           }
         }
       ]
@@ -520,6 +687,14 @@
       ]
     });
   });
+
+  var conflictEl = document.getElementById('ccConflictOnly');
+  if (conflictEl) {
+    conflictEl.addEventListener('change', function () {
+      conflictOnly = conflictEl.checked;
+      render();
+    });
+  }
 
   var searchEl = document.getElementById('ccSearch');
   if (searchEl) {
