@@ -80,6 +80,14 @@
       label: "活动类型",
       desc: "积分活动类型 Schema 与扩展字段",
       api: "GET/PUT /api/v1/admin/points-activity-types"
+    },
+    {
+      key: "fan-club-config",
+      href: "fan-club-config.html",
+      icon: "fa-fan",
+      label: "粉丝团等级",
+      desc: "粉丝团亲密值阈值、互动加分与每日上限",
+      api: "PUT /api/v1/admin/fan-club-config"
     }
   ];
 
@@ -164,6 +172,7 @@
     {
       title: "内容与运营",
       items: [
+        { key: "fan-club-config", href: "fan-club-config.html", icon: "fa-fan", label: "粉丝团配置" },
         { key: "content-categories", href: "content-categories.html", icon: "fa-sitemap", label: "平台内容类别管理" },
         { key: "content-review", href: "content-review.html", icon: "fa-eye", label: "内容审核" },
         { key: "content-reports", href: "content-reports.html", icon: "fa-flag", label: "举报记录" },
@@ -417,7 +426,7 @@
 
   inject("js/admin-auth.js", window.AdminAuth);
   inject("js/admin-todos.js?v=3", window.AdminTodos);
-  inject("js/admin-pagination.js", window.AdminPager);
+  inject("js/admin-pagination.js?v=20261203off", window.AdminPager);
   inject("js/admin-date-picker.js", window.AdminDatePicker);
   inject("js/admin-form-controls.js", window.AdminFormControls);
   inject("js/admin-filter-toolbar.js", window.AdminFilterToolbar);

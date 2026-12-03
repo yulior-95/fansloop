@@ -12,7 +12,7 @@
 <script>try{if(localStorage.getItem('fl_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed-pre')}catch(e){}</script>
 <style>
 .live-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 22vw, 440px); gap: clamp(16px, 1.4vw, 28px); align-items: start; }
-@media (max-width: 1280px) { .live-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .live-grid { grid-template-columns: 1fr; } }
 
 /* 视频播放器 */
 .live-player {
@@ -167,7 +167,11 @@
     border-radius: var(--r-lg);
     padding: 16px 18px;
     margin-top: 14px;
-    display: flex; align-items: center; gap: 14px;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 14px;
+    position: relative;
 }
 .creator-strip .av-ring {
     flex-shrink: 0;
@@ -175,8 +179,9 @@
 }
 .creator-strip .info {
     cursor: pointer;
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    padding-right: 0;
 }
 .creator-strip .av-ring.fl-av-is-live {
     position: relative;
@@ -198,8 +203,37 @@
     white-space: nowrap;
     border: 2px solid var(--bg-card);
 }
-.creator-strip .info .nm { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-.creator-strip .info .meta { font-size: 12px; color: var(--t-tertiary); margin-top: 4px; display: flex; gap: 14px; align-items: center; }
+.creator-strip .info .nm {
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 38px;
+    padding-right: 372px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.creator-strip .info .meta {
+    font-size: 12px;
+    color: var(--t-tertiary);
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.creator-strip .info .meta > span {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
 .creator-strip .info .meta .badge-mini {
     padding: 2px 7px;
     border-radius: 4px;
@@ -207,8 +241,30 @@
     color: #C084FC;
     font-size: 10px;
     font-weight: 700;
+    white-space: nowrap;
 }
-.creator-strip .actions { display: flex; gap: 8px; }
+.creator-strip .actions {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 2;
+}
+.creator-strip .actions .btn,
+.creator-strip .actions .fc-join-btn {
+    height: 38px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.creator-strip .actions .fc-join-btn {
+    padding: 0 14px;
+    font-size: 13px;
+    border-radius: 10px;
+}
 
 /* tabs */
 .live-tabs {
@@ -373,12 +429,13 @@
     outline: none;
 }
 .chat-input input::placeholder { color: var(--t-quaternary); }
-.chat-input button {
+.chat-input > button {
     width: 36px; height: 36px;
     border-radius: 50%;
     color: var(--t-secondary);
     background: var(--bg-input);
     font-size: 12px;
+    flex-shrink: 0;
 }
 .chat-input .gift-btn {
     background: linear-gradient(135deg, #FBBF24, #F59E0B);
@@ -447,6 +504,8 @@
 <link rel="stylesheet" href="../css-web/obs-cohost-pk.css">
 <link rel="stylesheet" href="../css-web/live-pip-placeholder.css">
 <link rel="stylesheet" href="../css-web/live-detail-extra.css">
+<link rel="stylesheet" href="../css/live-send-mode.css?v=20261203mode2">
+<link rel="stylesheet" href="../css/fan-club.css?v=20261203fc11">
 <link rel="stylesheet" href="../css-web/live-player-volume.css">
 <link rel="stylesheet" href="../css-web/content-report.css">
 <link rel="stylesheet" href="../css/ad-system.css?v=20261128exact1">
@@ -871,7 +930,13 @@
                     <div class="chat-input">
                         <div class="emoji-pop" id="chatEmojiPop"></div>
                         <button type="button" id="btnChatEmoji"><i class="fa-regular fa-face-smile"></i></button>
-                        <input id="chatInput" placeholder="说点什么…" />
+                        <div class="live-send-wrap" data-live-send-wrap>
+                            <button type="button" class="live-send-mode" data-live-send-mode aria-label="切换发言或弹幕">
+                                <span class="seg" data-seg="chat">发言</span>
+                                <span class="seg" data-seg="danmu">弹幕</span>
+                            </button>
+                            <input id="chatInput" data-live-send-input placeholder="说点什么…" />
+                        </div>
                         <button type="button" class="gift-btn" id="chatGiftBtn"><i class="fa-solid fa-gift"></i></button>
                         <button type="button" id="btnChatSend" style="background: var(--brand-grad); color: #fff"><i class="fa-solid fa-paper-plane"></i></button>
                     </div>
@@ -1053,6 +1118,7 @@
 })();
 </script>
 <script src="../js-web/live-wallet-store.js"></script>
+<script src="../js-web/pay-password-store.js"></script>
 <script src="../js-web/live-meta-store.js"></script>
 <script src="../js-web/live-view-host.js"></script>
 <script>
@@ -1087,6 +1153,9 @@
 <script src="../js/ad-system-api.js?v=20261128liveui"></script>
 <script src="../js/ad-system-display-live.js?v=20261128close3"></script>
 <script src="../js-web/live-feed-demo-catalog.js"></script>
+<script src="../js/live-send-mode.js"></script>
+<script src="../js/fan-club-store.js"></script>
+<script src="../js/fan-club-ui.js?v=20261203fc11"></script>
 <script src="../js-web/live-detail.js"></script>
 <script src="../js-web/live-detail-cohost.js"></script>
 <script src="../js-web/live-detail-accessibility.js"></script>

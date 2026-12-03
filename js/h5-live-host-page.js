@@ -699,6 +699,7 @@
             if (action === 'chat') openSheet('lhChatSheet');
             else if (action === 'cohost') openSheet('lhCohostSheet');
             else if (action === 'admin') openSheet('lhAdminSheet');
+            else if (action === 'fanclub') openSheet('lhFanClubSheet');
             else if (action === 'share') openSheet('lhShareSheet');
         });
     });

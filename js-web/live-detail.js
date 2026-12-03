@@ -98,6 +98,10 @@
         if (window.LiveViewHost && window.LiveViewHost.applyFromUrl) {
             window.LiveViewHost.applyFromUrl();
         }
+        if (window.FLFanClub && window.LiveViewHost && LiveViewHost.getCurrent) {
+            FLFanClub.setHost(LiveViewHost.getCurrent().slug);
+            FLFanClub.boot();
+        }
     }
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", reapplyLiveHost);
@@ -283,6 +287,7 @@
                 try { navigator.clipboard.writeText(inp.value); } catch (e) {}
             }
             toast("链接已复制");
+            if (window.FLFanClub) FLFanClub.notifyShare();
         });
     }
 
@@ -381,6 +386,7 @@
             toast("已送出 " + selectedGift.name + " · " + selectedGift.price + " USDT");
             spawnGiftFly("你", "送出 " + selectedGift.emoji + " " + selectedGift.name);
             appendChat("你", "送出 " + selectedGift.emoji + " " + selectedGift.name + " · " + selectedGift.price + " USDT", { filter: "gift", gift: true });
+            if (window.FLFanClub) FLFanClub.notifyGift(selectedGift.price, selectedGift.name);
         });
     }
 
@@ -671,6 +677,7 @@
                 cheerLabel.textContent = cheerCount >= 1000 ? "喝彩 " + (cheerCount / 1000).toFixed(1) + "K" : "喝彩 " + cheerCount;
             }
             spawnLikeBurst(btnCheer);
+            if (window.FLFanClub) FLFanClub.notifyCheer();
         });
     }
 
@@ -682,6 +689,22 @@
         ["Ken", "送出 🎉 荧光棒 ×10"],
         ["Mika", "送出 👑 皇冠"]
     ];
+    function spawnChatDanmu(user, text) {
+        if (!danmakuLayer || danmakuLayer.classList.contains("is-hidden")) return;
+        var el = document.createElement("div");
+        el.className = "danmaku-item chat";
+        el.textContent = user + "：" + text;
+        if (window.FLFanClub && (user === "你" || user === "我")) FLFanClub.applyDanmuStyle(el);
+        if (dmAreaMode === "top") el.style.top = 8 + Math.random() * 22 + "%";
+        else if (dmAreaMode === "bottom") el.style.top = 66 + Math.random() * 22 + "%";
+        else el.style.top = 12 + Math.random() * 62 + "%";
+        el.style.animationDuration = 8 + Math.random() * 5 + "s";
+        danmakuLayer.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 16000);
+        while (danmakuLayer.children.length > 24) {
+            danmakuLayer.removeChild(danmakuLayer.firstChild);
+        }
+    }
     function spawnGiftFly(user, text) {
         if (!danmakuLayer || danmakuLayer.classList.contains("is-hidden")) return;
         var el = document.createElement("div");
@@ -736,6 +759,10 @@
                 b.style.pointerEvents = "none";
                 b.style.opacity = "0.45";
             }
+        });
+        document.querySelectorAll("[data-fc-join]").forEach(function (b) {
+            b.style.pointerEvents = "none";
+            b.style.opacity = "0.45";
         });
         toast("直播已结束");
     }
@@ -872,9 +899,13 @@
             : "https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80";
         var textClass = sensitive ? "text m-masked" : "text";
         var textTitle = sensitive ? ' title="原文已脱敏"' : "";
+        var nm = user;
+        if (opts.self && window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
+            nm = FLFanClub.lightboardHtml(FLFanClub.snap().level) + user;
+        }
         wrap.innerHTML =
             '<div class="av" style="background-image:url(\'' + av + '\')"></div>' +
-            '<div class="body"><span class="nm">' + user + '</span><span class="' + textClass + '"' + textTitle + '>' + displayText + "</span></div>";
+            '<div class="body"><span class="nm">' + nm + '</span><span class="' + textClass + '"' + textTitle + '>' + displayText + "</span></div>";
         chatBody.appendChild(wrap);
         chatBody.scrollTop = chatBody.scrollHeight;
     }
@@ -885,13 +916,20 @@
             var t = (chatInput.value || "").trim();
             if (!t) return;
             chatInput.value = "";
-            appendChat("你", t, { self: true });
+            if (window.FLLiveSendMode && FLLiveSendMode.isDanmu()) {
+                spawnChatDanmu("你", t);
+                if (window.FLFanClub) FLFanClub.notifyDanmu();
+            } else {
+                appendChat("你", t, { self: true });
+                if (window.FLFanClub) FLFanClub.notifyChat();
+            }
         }
         btnSend.addEventListener("click", sendChat);
         chatInput.addEventListener("keydown", function (e) {
             if (e.key === "Enter") sendChat();
         });
     }
+    if (window.FLLiveSendMode) FLLiveSendMode.bind(document);
 
     /* 申请上麦 · 方案 A：NovaPlay 开坐席，夜雨听弦 / solo_web 关；与 live-detail-cohost 规则一致 */
     (function initApplyMic() {

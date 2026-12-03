@@ -182,6 +182,7 @@
   function shouldSkipAutoPager(tbody) {
     if (!tbody) return true;
     if (tbody.getAttribute("data-pager") === "js") return true;
+    if (tbody.getAttribute("data-pager") === "off") return true;
     if (tbody.getAttribute("data-pager-bound")) return true;
     if (tbody.closest(".fl-modal, .fl-modal-body, #admin-fl-modal-root")) return true;
     return false;

@@ -8,6 +8,8 @@
 <title>首页</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
+<link rel="stylesheet" href="../css/live-send-mode.css?v=20261203mode2">
+<link rel="stylesheet" href="../css/fan-club.css?v=20261203fc11">
 <link rel="stylesheet" href="../css-web/content-report.css">
 <link rel="stylesheet" href="../css-web/live-player-volume.css">
 <link rel="stylesheet" href="../css/h5-content-report.css">
@@ -994,11 +996,15 @@ body.h5-search-open .top-nav {
 .live-room-overlay {
     position: absolute;
     inset: 0;
-    z-index: 140;
+    z-index: 260;
     background: #000;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     transition: opacity .2s ease;
+}
+.live-room-overlay:not(.show) {
+    z-index: -1;
 }
 .live-room-overlay:not(.show),
 .live-room-overlay:not(.show) * {
@@ -1006,7 +1012,9 @@ body.h5-search-open .top-nav {
 }
 .live-room-overlay.show {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
+    overflow: hidden;
 }
 .live-room-player {
     position: absolute;
@@ -1044,6 +1052,7 @@ body.h5-search-open .top-nav {
     height: 100%;
     object-fit: cover;
     display: block;
+    pointer-events: none;
     -webkit-touch-callout: none;
     user-select: none;
 }
@@ -1218,11 +1227,14 @@ body.h5-search-open .top-nav {
     top: calc(var(--status-bar-height) + 10px);
     left: 10px;
     right: 10px;
+    height: 36px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: nowrap;
     gap: 6px;
-    z-index: 10;
+    z-index: 40;
+    isolation: isolate;
 }
 .live-host-chip {
     display: flex;
@@ -1326,7 +1338,9 @@ body.h5-search-open .top-nav {
 .live-top-actions {
     display: flex;
     align-items: center;
+    align-self: center;
     flex-shrink: 0;
+    height: 26px;
     gap: 4px;
 }
 .live-rank-avatars {
@@ -1383,12 +1397,29 @@ body.h5-search-open .top-nav {
 }
 .live-top-left {
     display: flex;
+    flex-direction: row;
     align-items: center;
     flex-wrap: nowrap;
     gap: 5px;
     min-width: 0;
     flex: 1 1 auto;
     overflow: hidden;
+}
+.live-top-left-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+.fc-join-slot {
+    position: absolute;
+    left: 46px;
+    top: calc(var(--status-bar-height) + 52px);
+    z-index: 41;
+    pointer-events: auto;
 }
 .live-back-btn {
     flex-shrink: 0;
@@ -1596,26 +1627,64 @@ body.h5-search-open .top-nav {
     position: absolute;
     left: 12px;
     right: 12px;
-    bottom: 4px;
-    z-index: 10;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    pointer-events: none;
+    pointer-events: auto;
 }
 .live-chat-foot > * { pointer-events: auto; }
+.live-chat-compose .live-compose-ic-btn[hidden],
+.live-chat-emoji-pop[hidden] {
+    display: none !important;
+}
 .live-chat-foot .live-mic-stack {
     position: relative;
     left: auto;
     right: auto;
     bottom: auto;
 }
+.live-chat-emoji-pop {
+    position: absolute;
+    left: 0;
+    right: 72px;
+    bottom: 44px;
+    display: none;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(12, 12, 18, 0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    z-index: 12;
+}
+.live-chat-emoji-pop.open { display: grid; }
+.live-chat-emoji-pop button {
+    height: 32px;
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 8px;
+}
+.live-chat-emoji-pop button:active { background: rgba(255,255,255,0.08); }
+.live-chat-compose .live-compose-ic-btn--send {
+    border-color: rgba(167,139,250,0.55);
+    background: linear-gradient(145deg, rgba(124,58,237,0.72), rgba(59,130,246,0.45));
+    color: #fff;
+}
+.live-chat-compose .live-compose-ic-btn.is-pending {
+    opacity: 0.55;
+    pointer-events: none;
+}
 .live-chat-stream {
     position: relative;
     left: auto;
     right: auto;
     bottom: auto;
-    max-height: min(100px, 22vh);
+    max-height: min(168px, 28vh);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -1624,6 +1693,9 @@ body.h5-search-open .top-nav {
     flex-direction: column;
     gap: 6px;
     flex-shrink: 0;
+    scroll-behavior: smooth;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 100%);
 }
 .live-chat-stream::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .live-chat-msg {
@@ -1635,6 +1707,22 @@ body.h5-search-open .top-nav {
     border: 1px solid rgba(255,255,255,0.08);
     font-size: 11px;
     color: #fff;
+    will-change: transform, opacity;
+}
+@keyframes live-chat-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+.live-chat-msg.live-chat-in {
+    animation: live-chat-in 0.32s ease-out;
+}
+.live-chat-msg.live-chat-gift {
+    border-color: rgba(251, 191, 36, 0.38);
+    background: rgba(80, 50, 0, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+    .live-chat-msg.live-chat-in { animation: none; }
+    .live-chat-stream { scroll-behavior: auto; }
 }
 .live-chat-msg b { color: #c4b5fd; margin-right: 4px; }
 .live-chat-msg b.live-chat-user {
@@ -1973,6 +2061,19 @@ body.h5-search-open .top-nav {
     box-shadow: 0 -12px 30px rgba(0,0,0,0.45);
 }
 .live-modal-sheet.show { transform: translateY(0); }
+#liveFanClubSheet {
+    z-index: 90;
+}
+#liveFanClubSheet:not(.show) {
+    pointer-events: none !important;
+    visibility: hidden;
+}
+#liveFanClubSheet.show {
+    transform: translateY(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 90;
+}
 .live-more-sheet { z-index: 19; max-height: 52%; min-height: 200px; }
 .live-more-sheet.is-report { max-height: 82%; }
 .live-more-sheet.is-report .live-more-main { display: none; }
@@ -2712,6 +2813,7 @@ body.h5-search-open .top-nav {
                 <button type="button" class="live-vctrl" id="liveBtnGear" title="弹幕与无障碍设置"><i class="fa-solid fa-gear"></i></button>
             </div>
         </div>
+        <div class="fc-join-slot" id="fcJoinSlot" data-fc-join-slot></div>
         <div class="live-subtitle" id="liveSubtitle">[字幕] 主播正在介绍本场直播内容…</div>
         <div class="live-mic-leave-ovl" id="liveMicLeaveOvl" hidden>
             <div class="live-mic-leave-card">
@@ -2729,9 +2831,20 @@ body.h5-search-open .top-nav {
                     <i class="fa-solid fa-circle-xmark"></i> 主播拒绝了你的上麦申请
                 </div>
             </div>
+            <div class="live-gift-combo" id="liveGiftCombo" aria-hidden="true"></div>
             <div class="live-chat-stream" id="liveChatStream"></div>
             <div class="live-chat-compose">
-                <input id="liveChatInput" placeholder="聊两句..." />
+                <div class="live-chat-emoji-pop" id="liveChatEmojiPop" hidden></div>
+                <button type="button" class="live-compose-ic-btn" id="liveChatEmojiBtn" title="表情" aria-label="表情"><i class="fa-regular fa-face-smile"></i></button>
+                <div class="live-send-wrap" data-live-send-wrap>
+                    <button type="button" class="live-send-mode" data-live-send-mode aria-label="切换发言或弹幕">
+                        <span class="seg" data-seg="chat">发言</span>
+                        <span class="seg" data-seg="danmu">弹幕</span>
+                    </button>
+                    <input id="liveChatInput" type="text" data-live-send-input placeholder="说点什么…" maxlength="120" enterkeyhint="send" autocomplete="off" />
+                </div>
+                <button type="button" class="live-compose-ic-btn live-compose-ic-btn--send" id="liveChatSendBtn" title="发送" aria-label="发送"><i class="fa-solid fa-paper-plane"></i></button>
+                <button type="button" class="live-compose-ic-btn" id="liveBtnApplyMic" title="申请上麦" aria-label="申请上麦" hidden><i class="fa-solid fa-microphone"></i></button>
                 <div class="live-compose-mic-acts" id="liveMicComposeActs" hidden>
                     <button type="button" class="live-compose-ic-btn" id="liveMicMuteBtn" title="静音" aria-label="静音"><i class="fa-solid fa-microphone"></i></button>
                     <button type="button" class="live-compose-ic-btn live-compose-ic-btn--leave" id="liveMicLeaveBtn" title="下麦" aria-label="下麦"><i class="fa-solid fa-right-from-bracket"></i></button>
@@ -2931,6 +3044,92 @@ body.h5-search-open .top-nav {
             </div>
         </div>
     </div>
+    <div class="live-modal-sheet" id="liveFanClubSheet" aria-hidden="true">
+        <div class="lms-head">
+            <div class="t" id="fcJoinTitle">加入粉丝团</div>
+            <button type="button" class="lms-close" id="fcJoinCancel" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="lms-body fc-sheet-body" id="fcJoinMain">
+            <div class="fc-sheet-hero">
+                <div class="fc-sheet-mark" aria-hidden="true"><i class="fa-solid fa-fan"></i></div>
+                <div>
+                    <div class="fc-sheet-kicker" id="fcJoinKicker">FAN CLUB</div>
+                    <p class="fc-sheet-lead" id="fcJoinLead"></p>
+                </div>
+            </div>
+            <div class="fc-fee-card" id="fcJoinFeeCard">
+                <div class="fc-fee-label" id="fcJoinFeeLabel">入团费用</div>
+                <div class="fc-price" id="fcJoinPrice"></div>
+                <div class="fc-fee-hint" id="fcJoinFeeHint"></div>
+                <div class="fc-level-track" id="fcJoinLevelTrack" hidden>
+                    <div class="fc-level-fill" id="fcJoinLevelFill"></div>
+                </div>
+            </div>
+            <div class="fc-priv-head" id="fcJoinPrivHead">入团即享</div>
+            <ul class="fc-priv">
+                <li>
+                    <span class="fc-priv-ic" data-ic="badge" aria-hidden="true"><i class="fa-solid fa-id-badge"></i></span>
+                    <span><b>粉丝灯牌</b><em>公屏发言时，昵称旁展示等级 ICON</em></span>
+                </li>
+                <li>
+                    <span class="fc-priv-ic" data-ic="fx" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <span><b>身份特效</b><em>升级解锁弹幕样式、进场特效与礼物效果</em></span>
+                </li>
+                <li>
+                    <span class="fc-priv-ic" data-ic="heart" aria-hidden="true"><i class="fa-solid fa-heart"></i></span>
+                    <span><b>亲密升级</b><em>看播、发言、送礼累计亲密值，每日有上限</em></span>
+                </li>
+            </ul>
+            <div class="fc-rules" id="fcJoinRules">
+                <div class="fc-priv-head">如何获得亲密值</div>
+                <p class="fc-rules-lead">入团后，以下行为会给<strong>当前主播</strong>累计亲密值；达到阈值即可升级。后台可调整分值与上限。</p>
+                <ul class="fc-rules-list" id="fcJoinRulesList"></ul>
+                <p class="fc-rules-foot">未入团前的互动不计。关注、订阅、上麦、举报不计。每日上限按自然日重置，亲密值不跨主播。</p>
+            </div>
+            <div class="fc-wallet" id="fcJoinBal"></div>
+            <button type="button" class="fc-sheet-cta" id="fcJoinOk">确认加入</button>
+        </div>
+        <div class="lms-body fc-pay-step" id="fcPayRecharge">
+            <div class="fc-pay-warn"><i class="fa-solid fa-circle-exclamation"></i><span id="fcPayNeedText">余额不足，请先充值后再加入粉丝团。</span></div>
+            <div class="fc-pay-rows">
+                <div class="row"><span>当前余额</span><b id="fcPayBalNow">—</b></div>
+                <div class="row"><span>入团费用</span><b id="fcPayDue">—</b></div>
+                <div class="row need"><span>还需充值</span><b id="fcPayGap">—</b></div>
+            </div>
+            <div class="fc-pay-amts" id="fcPayAmts">
+                <button type="button" data-fc-amt="50">50 USDT</button>
+                <button type="button" data-fc-amt="100" class="on">100 USDT</button>
+                <button type="button" data-fc-amt="200">200 USDT</button>
+            </div>
+            <div class="fc-pay-actions">
+                <button type="button" class="ghost" id="fcPayRechargeBack">返回</button>
+                <button type="button" class="fc-sheet-cta" id="fcPayRechargeOk" style="margin:0;flex:1.4">确认充值</button>
+            </div>
+            <button type="button" class="fc-pay-link" id="fcPayGoWallet">前往充值页</button>
+        </div>
+        <div class="lms-body fc-pay-step" id="fcPayPwd">
+            <div class="fc-pay-rows">
+                <div class="row"><span>支付项目</span><b>粉丝团入团</b></div>
+                <div class="row"><span>支付金额</span><b id="fcPwdAmt">—</b></div>
+                <div class="row"><span>扣款后余额</span><b id="fcPwdAfter">—</b></div>
+            </div>
+            <div class="fc-pwd-stage">
+                <h4>请输入支付密码</h4>
+                <p>6 位资金密码 · 与登录密码不同</p>
+            </div>
+            <div class="fc-pwd-dots" id="fcPwdDots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="fc-pwd-pad" id="fcPwdPad">
+                <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+                <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+                <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+                <button type="button" data-action="clear"><i class="fa-solid fa-delete-left"></i></button>
+                <button type="button" data-digit="0">0</button>
+                <button type="button" data-action="submit"><i class="fa-solid fa-check"></i></button>
+            </div>
+            <p class="fc-pwd-hint">演示密码 <b style="color:#c4b5fd">123456</b></p>
+            <button type="button" class="ghost" id="fcPayPwdBack" style="height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer">返回</button>
+        </div>
+    </div>
 </div>
 
 <div class="home-indicator"></div>
@@ -2944,6 +3143,11 @@ body.h5-search-open .top-nav {
 <script src="../js/h5-global-search.js"></script>
 <script src="../js-web/live-player-volume.js"></script>
 <script src="../js-web/live-feed-demo-catalog.js?v=20261007"></script>
+<script src="../js/live-send-mode.js"></script>
+<script src="../js-web/live-wallet-store.js"></script>
+<script src="../js-web/pay-password-store.js"></script>
+<script src="../js/fan-club-store.js?v=20261203fc5"></script>
+<script src="../js/fan-club-ui.js?v=20261203fc11"></script>
 <script>
 (function () {
     function esc(s) {
@@ -3163,7 +3367,7 @@ body.h5-search-open .top-nav {
             : '';
         var pageCls = 'feed-page' + (isPreview ? ' feed-page--live-preview' : '');
         return '' +
-            '<section class="' + pageCls + '" data-feed-index="' + i + '" style="transform:translateY(' + (i * 100) + '%)">' +
+            '<section class="' + pageCls + '" data-feed-index="' + i + '" data-feed-id="' + esc(f.id || '') + '" style="transform:translateY(' + (i * 100) + '%)">' +
                 '<div class="' + videoCls + '" ' + (canEnterLive ? 'data-action="enter-live"' : '') + '>' +
                     coverInner +
                     '<div class="gradient-overlay-top"></div>' +
@@ -3291,7 +3495,26 @@ body.h5-search-open .top-nav {
     var dmAreaButtons = Array.prototype.slice.call(document.querySelectorAll('[data-dm-area]'));
     var liveSubtitle = document.getElementById('liveSubtitle');
     var liveChatStream = document.getElementById('liveChatStream');
+    var liveChatSimTimer = null;
+    var LIVE_CHAT_FAKE_USERS = [
+        { name: 'Mila', lv: 2 }, { name: 'NeoMaster', lv: 8 }, { name: 'Aria', lv: 5 },
+        { name: 'Echo', lv: 1 }, { name: 'Maya', lv: 4 }, { name: 'WhaleX', lv: 10 },
+        { name: 'Luna', lv: 6 }, { name: 'BlockTrader', lv: 9 }, { name: 'Fan_88', lv: 3 },
+        { name: '星河', lv: 7 }, { name: '阿K', lv: 1 }, { name: 'Vivi', lv: 5 },
+        { name: 'Ryan', lv: 0 }, { name: '可可', lv: 8 }, { name: '小鱼', lv: 6 }, { name: 'Nova', lv: 9 }
+    ];
+    var LIVE_CHAT_FAKE_GIFTS = ['玫瑰 ×1', '钻石 ×1', '火箭 ×1', '小心心 ×9', '啤酒 ×1', '蛋糕 ×1'];
+    var LIVE_CHAT_FAKE_TEXTS = [
+        '来了来了！', '666', '好听！', '这段绝了', '点一首', '主播晚上好', '已关注',
+        '哈哈哈哈', '声音好治愈', '前排占座', '求连麦', '太会了', '再来一段',
+        '氛围拉满', '晚安主播', '刷到了', '家人们冲', '这波稳', '爱了爱了',
+        '弹幕走起', '钢琴绝了', '现场感好强', '已打赏 5 USDT', '订阅冲'
+    ];
     var liveChatInput = document.getElementById('liveChatInput');
+    var liveChatSendBtn = document.getElementById('liveChatSendBtn');
+    var liveChatEmojiBtn = document.getElementById('liveChatEmojiBtn');
+    var liveChatEmojiPop = document.getElementById('liveChatEmojiPop');
+    var liveBtnApplyMic = document.getElementById('liveBtnApplyMic');
     var liveGiftBtn = document.getElementById('liveGiftBtn');
     var liveBtnShare = document.getElementById('liveBtnShare');
     var liveLikeBurstLayer = document.getElementById('liveLikeBurstLayer');
@@ -3494,6 +3717,23 @@ body.h5-search-open .top-nav {
                 liveMicComposeActs.setAttribute('hidden', '');
             }
         }
+        syncLiveApplyMicBtn();
+    }
+    function liveAudienceMicEnabled() {
+        return !!(activeLiveFeed && activeLiveFeed.liveHref && activeLiveFeed.audienceMic && !h5LiveHostCohostActive());
+    }
+    function syncLiveApplyMicBtn() {
+        if (!liveBtnApplyMic) return;
+        var show = liveAudienceMicEnabled() && liveMicState !== 'on';
+        if (show) {
+            liveBtnApplyMic.hidden = false;
+            liveBtnApplyMic.removeAttribute('hidden');
+        } else {
+            liveBtnApplyMic.hidden = true;
+            liveBtnApplyMic.setAttribute('hidden', '');
+        }
+        liveBtnApplyMic.classList.toggle('is-pending', liveMicState === 'pending');
+        liveBtnApplyMic.title = liveMicState === 'pending' ? '等待主播同意' : '申请上麦';
     }
     function hideLiveMicLeaveOvl() {
         if (liveMicLeaveOvl) {
@@ -3517,12 +3757,14 @@ body.h5-search-open .top-nav {
         liveMicState = 'pending';
         clearLiveMicSlotPending();
         if (pendingSlot) pendingSlot.classList.add('is-pending');
+        syncLiveApplyMicBtn();
         showToast('已发送上麦申请，等待主播同意');
         clearTimeout(liveMicPendingTimer);
         liveMicPendingTimer = setTimeout(function () {
             clearLiveMicSlotPending();
             if (liveMicOutcome() === 'reject') {
                 liveMicState = 'idle';
+                syncLiveApplyMicBtn();
                 liveMicShowReject();
             } else {
                 liveMicEnterOn();
@@ -3556,6 +3798,7 @@ body.h5-search-open .top-nav {
     function syncLiveMicVisibility() {
         if (!activeLiveFeed || !activeLiveFeed.liveHref) {
             if (liveAudienceSlots) liveAudienceSlots.hidden = true;
+            syncLiveApplyMicBtn();
             return;
         }
         var audienceMicRoom = !!activeLiveFeed.audienceMic;
@@ -3567,6 +3810,7 @@ body.h5-search-open .top-nav {
             if (!audienceMicRoom && liveMicState !== 'idle') {
                 resetLiveMicUi();
             }
+            syncLiveApplyMicBtn();
             return;
         }
         ensureLiveAudienceSlotsDom();
@@ -3574,18 +3818,81 @@ body.h5-search-open .top-nav {
             liveAudienceSlots.hidden = false;
             liveAudienceSlots.removeAttribute('hidden');
         }
+        syncLiveApplyMicBtn();
     }
     function liveMicFirstEmptySlot() {
         if (!liveAudienceSlots) return null;
         return liveAudienceSlots.querySelector('.obs-audience-slot.empty');
     }
     function appendLiveSystemChat(text) {
+        appendLiveChat('系统', text);
+    }
+    function pinLiveChatStream() {
         if (!liveChatStream) return;
-        var div = document.createElement('div');
-        div.className = 'live-chat-msg live-chat-sys';
-        div.innerHTML = '<b>系统:</b>' + esc(text || '');
-        liveChatStream.appendChild(div);
         liveChatStream.scrollTop = liveChatStream.scrollHeight;
+    }
+    function trimLiveChatStream() {
+        if (!liveChatStream) return;
+        while (liveChatStream.children.length > 36) {
+            liveChatStream.removeChild(liveChatStream.firstChild);
+        }
+    }
+    function stopLiveChatSim() {
+        if (liveChatSimTimer) {
+            clearTimeout(liveChatSimTimer);
+            liveChatSimTimer = null;
+        }
+    }
+    function fakeFanLevel(n) {
+        if (!n || !window.FLFanClub || !FLFanClub.levelByNumber) return null;
+        return FLFanClub.levelByNumber(n);
+    }
+    function pickLiveChatFake() {
+        var roll = Math.random();
+        var user = LIVE_CHAT_FAKE_USERS[Math.floor(Math.random() * LIVE_CHAT_FAKE_USERS.length)];
+        var lv = fakeFanLevel(user.lv);
+        if (roll < 0.12) {
+            return { type: 'join', name: user.name };
+        }
+        if (roll < 0.3) {
+            return {
+                type: 'gift',
+                name: user.name,
+                gift: LIVE_CHAT_FAKE_GIFTS[Math.floor(Math.random() * LIVE_CHAT_FAKE_GIFTS.length)],
+                lv: lv
+            };
+        }
+        return {
+            type: 'chat',
+            name: user.name,
+            text: LIVE_CHAT_FAKE_TEXTS[Math.floor(Math.random() * LIVE_CHAT_FAKE_TEXTS.length)],
+            lv: lv
+        };
+    }
+    function tickLiveChatSim() {
+        liveChatSimTimer = null;
+        if (!liveRoomOverlay || !liveRoomOverlay.classList.contains('show')) return;
+        if (document.visibilityState === 'hidden') {
+            liveChatSimTimer = setTimeout(tickLiveChatSim, 1200);
+            return;
+        }
+        var one = pickLiveChatFake();
+        if (one.type === 'gift') {
+            if (window.FLFanClub && FLFanClub.pushGiftBanner) {
+                FLFanClub.pushGiftBanner({ name: one.name, gift: one.gift, levelObj: one.lv });
+            }
+        } else if (one.type === 'join') {
+            appendLiveChat('系统', one.name + ' 进入直播间');
+        } else {
+            appendLiveChat(one.name, one.text, '', one.lv);
+        }
+        var burst = Math.random() < 0.22;
+        var delay = burst ? (160 + Math.random() * 220) : (520 + Math.random() * 1100);
+        liveChatSimTimer = setTimeout(tickLiveChatSim, delay);
+    }
+    function startLiveChatSim() {
+        stopLiveChatSim();
+        liveChatSimTimer = setTimeout(tickLiveChatSim, 380);
     }
     function liveMicShowReject() {
         showToast('主播拒绝您的申请');
@@ -3603,6 +3910,7 @@ body.h5-search-open .top-nav {
         if (!slot) {
             showToast('观众席位已满');
             liveMicState = 'idle';
+            syncLiveApplyMicBtn();
             return;
         }
         liveMicState = 'on';
@@ -3643,6 +3951,8 @@ body.h5-search-open .top-nav {
         }
     }
     function closeLiveRoom() {
+        stopLiveChatSim();
+        if (window.FLFanClub && FLFanClub.clearGiftBanners) FLFanClub.clearGiftBanners();
         stopDanmu();
         if (liveSettingsPop) liveSettingsPop.classList.remove('show');
         closeLiveToolSheet();
@@ -3669,6 +3979,7 @@ body.h5-search-open .top-nav {
         }
         if (liveRoomCover) liveRoomCover.style.opacity = '';
         if (liveRoomOverlay) liveRoomOverlay.classList.remove('show');
+        document.body.classList.remove('live-room-open');
     }
     function renderLiveCohostPkHud(item) {
         if (!liveRoomPlayer || !liveCohostStage || !item || !item.cohostPk) return;
@@ -3790,6 +4101,7 @@ body.h5-search-open .top-nav {
         var lang = dmLangSelect ? dmLangSelect.value : '简体中文';
         line.textContent = liveTranslateOn ? (text + ' · ' + lang) : text;
         layer.appendChild(line);
+        if (window.FLFanClub && String(text).indexOf('我') === 0) FLFanClub.applyDanmuStyle(line);
         setTimeout(function () { line.remove(); }, Math.ceil(dur * 1000) + 200);
     }
     function startDanmu(item) {
@@ -3818,12 +4130,19 @@ body.h5-search-open .top-nav {
         }
         return '@' + n.toLowerCase().replace(/\s+/g, '_');
     }
-    function liveChatNameLabel(name) {
+    function liveChatNameLabel(name, levelObj) {
         name = (name || '观众').trim();
         if (name === '系统') {
             return '<b>' + esc(name) + ':</b>';
         }
+        var board = '';
+        var lv = levelObj;
+        if (!lv && (name === '我' || name === '你') && window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
+            lv = FLFanClub.snap().level;
+        }
+        if (lv && window.FLFanClub && FLFanClub.lightboardHtml) board = FLFanClub.lightboardHtml(lv);
         return (
+            board +
             '<b class="live-chat-user" role="link" tabindex="0" title="查看用户主页" data-live-chat-user="' +
             esc(name) + '">' + esc(name) + ':</b>'
         );
@@ -3857,19 +4176,53 @@ body.h5-search-open .top-nav {
     }
     function renderLiveChat(item) {
         if (!liveChatStream) return;
-        var base = (item && item.comments ? item.comments : []).slice(0, 4);
-        liveChatStream.innerHTML = base.map(function (m) {
+        var welcome = '<div class="live-chat-msg live-chat-sys"><b>系统:</b>欢迎进入直播间，请文明发言</div>';
+        var base = (item && item.comments ? item.comments : []).slice(0, 6);
+        if (!base.length) {
+            base = [
+                { name: (item && item.creator) ? String(item.creator).replace(/^@/, '') : '主播', text: '欢迎来到直播间，点歌走弹幕～' },
+                { name: 'Fan_01', text: '来了来了！' },
+                { name: 'Mila', text: '声音好治愈' }
+            ];
+        }
+        liveChatStream.innerHTML = welcome + base.map(function (m) {
             return '<div class="live-chat-msg">' + liveChatNameLabel(m.name || '观众') + esc(m.text || '') + '</div>';
         }).join('');
-        liveChatStream.scrollTop = liveChatStream.scrollHeight;
+        pinLiveChatStream();
     }
-    function appendLiveChat(name, text) {
+    function appendLiveChat(name, text, extraClass, levelObj) {
         if (!liveChatStream) return;
         var div = document.createElement('div');
-        div.className = 'live-chat-msg';
-        div.innerHTML = liveChatNameLabel(name || '我') + esc(text || '');
+        div.className = 'live-chat-msg live-chat-in' + (name === '系统' ? ' live-chat-sys' : '') + (extraClass ? ' ' + extraClass : '');
+        div.innerHTML = liveChatNameLabel(name || '我', levelObj) + esc(text || '');
         liveChatStream.appendChild(div);
-        liveChatStream.scrollTop = liveChatStream.scrollHeight;
+        trimLiveChatStream();
+        pinLiveChatStream();
+    }
+    function closeLiveChatEmojiPop() {
+        if (!liveChatEmojiPop) return;
+        liveChatEmojiPop.classList.remove('open');
+        liveChatEmojiPop.setAttribute('hidden', '');
+    }
+    function sendLiveChat() {
+        if (!liveChatInput) return;
+        var txt = (liveChatInput.value || '').trim();
+        if (!txt) {
+            showToast('先说点什么再发送');
+            liveChatInput.focus();
+            return;
+        }
+        var asDanmu = window.FLLiveSendMode && FLLiveSendMode.isDanmu();
+        if (asDanmu) {
+            pushDanmu('我：' + txt);
+            showToast('弹幕已发送');
+            if (window.FLFanClub) FLFanClub.notifyDanmu();
+        } else {
+            appendLiveChat('我', txt);
+            if (window.FLFanClub) FLFanClub.notifyChat();
+        }
+        liveChatInput.value = '';
+        closeLiveChatEmojiPop();
     }
     function parseLiveCheerBase(likeStr) {
         if (!likeStr) return 2800;
@@ -3916,13 +4269,15 @@ body.h5-search-open .top-nav {
         var st = getLiveState(activeLiveFeed);
         st.cheerCount = (st.cheerCount || 2800) + 1;
         spawnLiveCheerBurst(clientX, clientY);
+        if (window.FLFanClub) FLFanClub.notifyCheer();
     }
     function isLiveInteractiveTarget(el) {
         if (!el || !el.closest) return false;
         return !!el.closest(
             'button, input, select, textarea, a, ' +
             '.live-tool-sheet, .live-modal-sheet, .live-settings-sheet, .live-more-sheet, .live-top-actions, ' +
-            '.live-rank-avatars, .live-host-mini, .live-chat-foot, ' +
+            '.live-rank-avatars, .live-host-mini, .live-chat-foot, .live-chat-emoji-pop, .live-send-mode, .live-send-wrap, ' +
+            '.fc-join-btn, .fc-join-slot, .fc-modal-ovl, [data-fc-join], [data-fc-join-slot], ' +
             '.live-audience-slots, .live-mic-leave-ovl'
         );
     }
@@ -3964,12 +4319,14 @@ body.h5-search-open .top-nav {
             (liveShareSheet && liveShareSheet.classList.contains('show')) ||
             (liveGiftSheet && liveGiftSheet.classList.contains('show')) ||
             (liveSettingsPop && liveSettingsPop.classList.contains('show')) ||
-            (liveToolSheet && liveToolSheet.classList.contains('show'));
+            (liveToolSheet && liveToolSheet.classList.contains('show')) ||
+            (document.getElementById('liveFanClubSheet') && document.getElementById('liveFanClubSheet').classList.contains('show'));
         if (liveRoomSheetBackdrop) {
             liveRoomSheetBackdrop.classList.toggle('show', !!on);
             liveRoomSheetBackdrop.setAttribute('aria-hidden', on ? 'false' : 'true');
         }
     }
+    window.syncLiveRoomSheetBackdrop = syncLiveRoomSheetBackdrop;
     function closeLiveMoreSheet() {
         if (liveMoreSheet) {
             liveMoreSheet.classList.remove('show');
@@ -4040,6 +4397,11 @@ body.h5-search-open .top-nav {
         closeLiveMoreSheet();
         if (liveShareSheet) liveShareSheet.classList.remove('show');
         if (liveGiftSheet) liveGiftSheet.classList.remove('show');
+        var fcSheet = document.getElementById('liveFanClubSheet');
+        if (fcSheet) {
+            fcSheet.classList.remove('show');
+            fcSheet.setAttribute('aria-hidden', 'true');
+        }
         syncLiveRoomSheetBackdrop();
     }
     function openLiveSettingsSheet() {
@@ -4204,6 +4566,7 @@ body.h5-search-open .top-nav {
         renderCohostStage(activeLiveFeed);
         syncLiveMicVisibility();
         liveRoomOverlay.classList.add('show');
+        document.body.classList.add('live-room-open');
         liveMuted = false;
         if (liveVolApi && liveVolApi.setState) liveVolApi.setState({ level: 80, muted: false });
         liveTranslateOn = true;
@@ -4227,7 +4590,15 @@ body.h5-search-open .top-nav {
         });
         syncDanmuAreaLayers();
         renderLiveChat(activeLiveFeed);
+        startLiveChatSim();
         startDanmu(activeLiveFeed);
+        try {
+            if (window.FLFanClub) {
+                FLFanClub.setHost(activeLiveFeed.hostSlug || activeLiveFeed.creator || activeLiveFeed.hostName);
+                FLFanClub.refresh && FLFanClub.refresh();
+                FLFanClub.playEntrance && FLFanClub.playEntrance(false);
+            }
+        } catch (err) { /* 粉丝团不得挡住进房 */ }
     }
     function openSheet(kind) {
         if (overlay) overlay.classList.add('show');
@@ -4498,12 +4869,26 @@ body.h5-search-open .top-nav {
             e.stopPropagation();
             return;
         }
-        var actionEl = e.target.closest('[data-action]');
-        if (!actionEl) return;
         var section = e.target.closest('.feed-page');
-        if (!section) return;
-        var feedIndex = Number(section.getAttribute('data-feed-index') || 0);
-        var item = currentFeeds()[feedIndex];
+        if (!section || section.classList.contains('ad-feed-card')) return;
+        var actionEl = e.target.closest('[data-action]');
+        var enterVideo = e.target.closest('.feed-video.clickable');
+        if (!actionEl && enterVideo) {
+            actionEl = enterVideo;
+            if (!actionEl.getAttribute('data-action')) actionEl.setAttribute('data-action', 'enter-live');
+        }
+        if (!actionEl) return;
+        var item = null;
+        var feedId = section.getAttribute('data-feed-id');
+        if (feedId) {
+            currentFeeds().some(function (f) {
+                if (f && f.id === feedId) { item = f; return true; }
+            });
+        }
+        if (!item) {
+            var feedIndex = Number(section.getAttribute('data-feed-index') || 0);
+            item = currentFeeds()[feedIndex];
+        }
         if (!item) return;
         var state = item.__state || (item.__state = { followed: false, liked: false, saved: false, titleExpanded: false });
         var action = actionEl.getAttribute('data-action');
@@ -5194,12 +5579,14 @@ body.h5-search-open .top-nav {
                 line: 'LINE'
             };
             showToast((map[type] || '分享') + '成功');
+            if (window.FLFanClub) FLFanClub.notifyShare();
             if (liveShareSheet) liveShareSheet.classList.remove('show');
         });
     }
     if (liveShareCopyBtn) {
         liveShareCopyBtn.addEventListener('click', function () {
             showToast('链接已复制');
+            if (window.FLFanClub) FLFanClub.notifyShare();
         });
     }
     if (liveGiftGrid) {
@@ -5213,8 +5600,12 @@ body.h5-search-open .top-nav {
     }
     if (liveGiftSendNow) {
         liveGiftSendNow.addEventListener('click', function () {
-            appendLiveChat('系统', '你送出了 ' + selectedGift.name + ' x1');
+            if (window.FLFanClub && FLFanClub.pushGiftBanner) {
+                var meLv = FLFanClub.snap && FLFanClub.snap() ? FLFanClub.snap().level : null;
+                FLFanClub.pushGiftBanner({ name: '我', gift: selectedGift.name, levelObj: meLv });
+            }
             if (!dmGiftBlocked) pushDanmu('我送出' + selectedGift.name + ' x1');
+            if (window.FLFanClub) FLFanClub.notifyGift(parseFloat(selectedGift.price) || 0, selectedGift.name);
             if (liveGiftNotice) liveGiftNotice.textContent = '你刚刚送出 ' + selectedGift.name + ' 礼物！';
             showToast('已送出 ' + selectedGift.name);
         });
@@ -5226,11 +5617,58 @@ body.h5-search-open .top-nav {
         liveChatInput.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            var txt = (liveChatInput.value || '').trim();
-            if (!txt) return;
-            appendLiveChat('我', txt);
-            liveChatInput.value = '';
-            showToast('发送成功');
+            sendLiveChat();
+        });
+    }
+    if (liveChatSendBtn) {
+        liveChatSendBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            sendLiveChat();
+        });
+    }
+    if (window.FLLiveSendMode) FLLiveSendMode.bind(document);
+    (function initLiveChatEmoji() {
+        var emojis = ['😀', '😂', '🔥', '❤️', '👏', '🎉', '💯', '✨', '💜', '🙏', '😎', '🎁', '🚀', '👍'];
+        if (liveChatEmojiPop) {
+            liveChatEmojiPop.innerHTML = emojis.map(function (e) {
+                return '<button type="button" data-emoji="' + e + '">' + e + '</button>';
+            }).join('');
+        }
+        if (liveChatEmojiBtn && liveChatEmojiPop) {
+            liveChatEmojiBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var open = !liveChatEmojiPop.classList.contains('open');
+                if (open) {
+                    liveChatEmojiPop.classList.add('open');
+                    liveChatEmojiPop.removeAttribute('hidden');
+                } else {
+                    closeLiveChatEmojiPop();
+                }
+            });
+            liveChatEmojiPop.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var b = e.target.closest('button[data-emoji]');
+                if (!b || !liveChatInput) return;
+                liveChatInput.value += b.getAttribute('data-emoji') || '';
+                liveChatInput.focus();
+                closeLiveChatEmojiPop();
+            });
+            document.addEventListener('click', function (e) {
+                if (!liveChatEmojiPop.classList.contains('open')) return;
+                if (e.target && e.target.closest && e.target.closest('#liveChatEmojiPop, #liveChatEmojiBtn')) return;
+                closeLiveChatEmojiPop();
+            });
+        }
+    })();
+    if (liveBtnApplyMic) {
+        liveBtnApplyMic.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (!liveAudienceMicEnabled()) {
+                showToast('本场未开启观众上麦');
+                return;
+            }
+            liveMicApplyRequest(liveMicFirstEmptySlot());
+            syncLiveApplyMicBtn();
         });
     }
     if (liveChatStream) {
@@ -5253,6 +5691,37 @@ body.h5-search-open .top-nav {
         liveGiftBtn.addEventListener('click', function () {
             openLiveGiftSheet();
         });
+    }
+    function openLiveFanClubSheet() {
+        closeLiveToolSheet();
+        closeLiveSettingsSheet();
+        if (liveShareSheet) liveShareSheet.classList.remove('show');
+        if (liveGiftSheet) liveGiftSheet.classList.remove('show');
+        if (window.FLFanClub && typeof FLFanClub.openJoinModal === 'function') {
+            FLFanClub.openJoinModal();
+            return;
+        }
+        var sheet = document.getElementById('liveFanClubSheet');
+        if (sheet) {
+            if (liveRoomOverlay && sheet.parentNode !== liveRoomOverlay) liveRoomOverlay.appendChild(sheet);
+            sheet.classList.add('show');
+            sheet.setAttribute('aria-hidden', 'false');
+        }
+        syncLiveRoomSheetBackdrop();
+    }
+    var fcJoinSlotEl = document.getElementById('fcJoinSlot');
+    if (fcJoinSlotEl) {
+        fcJoinSlotEl.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openLiveFanClubSheet();
+        }, true);
+    }
+    if (liveRoomOverlay) {
+        liveRoomOverlay.addEventListener('click', function (e) {
+            if (!e.target.closest('[data-fc-join], .fc-join-slot')) return;
+            e.stopPropagation();
+            openLiveFanClubSheet();
+        }, true);
     }
     var liveTapLastAt = 0;
     var liveTapLastX = 0;

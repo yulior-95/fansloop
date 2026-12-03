@@ -214,6 +214,10 @@
         }
         applyHostUI();
         var slug = getHost().slug || "";
+        if (window.FLFanClub) {
+            FLFanClub.setHost(slug);
+            FLFanClub.boot();
+        }
         applyAbLiveFeatures(slug);
         if (
             window.LiveDetailCohost &&
@@ -436,6 +440,7 @@
             var lbl = btnCheer.querySelector(".lbl");
             if (lbl) lbl.textContent = formatCheer(cheerCount);
             spawnLikeBurst(btnCheer);
+            if (window.FLFanClub) FLFanClub.notifyCheer();
         });
     }
 
@@ -490,6 +495,8 @@
             toast("已送出 " + name + " · " + price);
             spawnGiftFly("你", label);
             appendGiftChat("你", "送出 " + label + " · " + price);
+            var n = parseFloat(String(price).replace(/[^\d.]/g, "")) || 0;
+            if (window.FLFanClub) FLFanClub.notifyGift(n, name);
         }, 280);
     }
 
@@ -516,6 +523,24 @@
         });
     }
 
+    function spawnChatDanmu(user, text) {
+        var layer = qs("ldAbGiftFly");
+        if (!layer || dmHidden) return;
+        var el = document.createElement("div");
+        el.className = "fly chat";
+        el.textContent = user + "：" + text;
+        if (window.FLFanClub) FLFanClub.applyDanmuStyle(el);
+        if (dmAreaMode === "top") el.style.top = 8 + Math.random() * 22 + "%";
+        else if (dmAreaMode === "bottom") el.style.top = 66 + Math.random() * 22 + "%";
+        else el.style.top = 12 + Math.random() * 62 + "%";
+        el.style.fontSize = dmFontSize + "px";
+        el.style.opacity = String(dmOpacity);
+        layer.appendChild(el);
+        el.addEventListener("animationend", function () {
+            el.remove();
+        });
+        while (layer.children.length > 18) layer.removeChild(layer.firstChild);
+    }
     function spawnGiftFly(user, text) {
         var layer = qs("ldAbGiftFly");
         var player = qs("ldAbPlayer");
@@ -813,6 +838,7 @@
 
     /* 分享 */
     function openShare() {
+        if (window.FLFanClub) FLFanClub.notifyShare();
         if (window.FL_openInteractionModal) {
             window.FL_openInteractionModal("share-modal.html");
             return;
@@ -826,7 +852,7 @@
     var hostChip = qs("ldAbHostChip");
     if (hostChip) {
         hostChip.addEventListener("click", function (e) {
-            if (e.target.closest("#ldAbBtnFollow")) return;
+            if (e.target.closest("#ldAbBtnFollow") || e.target.closest("[data-fc-join]")) return;
             openLiveHostProfile();
         });
     }
@@ -1169,9 +1195,13 @@
         if (!chatBody) return;
         var row = document.createElement("div");
         row.className = "ld-ab-msg";
+        var nm = "Luna 🌙";
+        if (window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
+            nm = FLFanClub.lightboardHtml(FLFanClub.snap().level) + nm;
+        }
         row.innerHTML =
             '<div class="av" style="background-image:url(\'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80\')"></div>' +
-            '<div class="body"><span class="nm">Luna 🌙</span><span class="text"></span></div>';
+            '<div class="body"><span class="nm">' + nm + '</span><span class="text"></span></div>';
         row.querySelector(".text").textContent = text;
         decorateChatUserNm(row.querySelector(".nm"));
         chatBody.appendChild(row);
@@ -1183,11 +1213,18 @@
         if (!chatInput) return;
         var v = chatInput.value.trim();
         if (!v) return;
-        appendChat(v);
+        if (window.FLLiveSendMode && FLLiveSendMode.isDanmu()) {
+            spawnChatDanmu("Luna 🌙", v);
+            if (window.FLFanClub) FLFanClub.notifyDanmu();
+        } else {
+            appendChat(v);
+            if (window.FLFanClub) FLFanClub.notifyChat();
+        }
         chatInput.value = "";
     }
 
     if (btnSend) btnSend.addEventListener("click", sendChat);
+    if (window.FLLiveSendMode) FLLiveSendMode.bind(document);
     if (chatInput) {
         chatInput.addEventListener("keydown", function (e) {
             if (e.key === "Enter" && !e.shiftKey) {
