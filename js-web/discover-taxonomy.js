@@ -509,8 +509,22 @@
         }
     }
 
+    /** 本机刚开播的一场直播（js-web/live-category.js 写入，结束直播时删除） */
+    function localLivePost() {
+        try {
+            var raw = localStorage.getItem('fl_discover_local_live_v1');
+            var p = raw ? JSON.parse(raw) : null;
+            return p && p.id && p.primaryCategory ? p : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function posts() {
-        return POSTS.map(presentPost);
+        var list = POSTS.map(presentPost);
+        var live = localLivePost();
+        if (live) list.unshift(presentPost(live));
+        return list;
     }
 
     /** 原型封面：用 cover / coverAlt 字段作稳定 seed（picsum），避免 Unsplash 直链 404 */

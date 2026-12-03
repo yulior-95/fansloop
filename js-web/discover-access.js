@@ -3,6 +3,7 @@
  */
 (function (global) {
     var SUBS_KEY = 'fl_disc_mock_subs';
+    var SEEN_KEY = 'fl_discover_seen_v1';
 
     function isGuest() {
         var qs = new URLSearchParams(location.search);
@@ -90,6 +91,81 @@
         return true;
     }
 
+    /** 当前用户与作者有关注或订阅关系（演示数据按 creatorId 或 handle 记） */
+    function hasRelation(p) {
+        var subs = getSubscribedCreators();
+        return !!((p.creatorId && subs.indexOf(p.creatorId) >= 0) || (p.handle && subs.indexOf(p.handle) >= 0));
+    }
+
+    function daysSince(dateStr) {
+        var t = Date.parse(dateStr || '');
+        if (!t) return 0;
+        return Math.max(0, (Date.now() - t) / 86400000);
+    }
+
+    /** 规格 §3.2：recScore = hotScore × 付费系数 × 关系系数 × 新鲜度（7 天减半） */
+    function recScore(p) {
+        return hotScore(p) *
+            (needsTeaser(p) ? 0.55 : 1) *
+            (hasRelation(p) ? 1.4 : 1) *
+            Math.pow(0.5, daysSince(p.publishedAt) / 7);
+    }
+
+    function readSeen() {
+        try {
+            var raw = sessionStorage.getItem(SEEN_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    /** 打开详情时记下：本次会话里推荐频道把它排到末尾 */
+    function markSeen(id) {
+        if (!id) return;
+        try {
+            var list = readSeen();
+            if (list.indexOf(id) < 0) list.push(id);
+            sessionStorage.setItem(SEEN_KEY, JSON.stringify(list));
+        } catch (e) { /* ignore */ }
+    }
+
+    function authorKey(p) {
+        return String(p.handle || p.creatorId || p.author || '').replace(/^@/, '').toLowerCase();
+    }
+
+    /**
+     * 规格 §6.2 第 7 步：同一作者不相邻，任意连续 12 条里同一作者最多 2 条。
+     * 按排序结果依次放入，冲突的往后顺延到第一个不冲突的位置；放不下的接在末尾。
+     */
+    function disperse(list) {
+        var queue = list.slice();
+        var out = [];
+        function fits(p) {
+            var key = authorKey(p);
+            if (!key) return true;
+            if (out.length && authorKey(out[out.length - 1]) === key) return false;
+            var recent = out.slice(-11);
+            return recent.filter(function (x) { return authorKey(x) === key; }).length < 2;
+        }
+        while (queue.length) {
+            var idx = -1;
+            for (var i = 0; i < queue.length; i++) {
+                if (fits(queue[i])) { idx = i; break; }
+            }
+            if (idx < 0) return out.concat(queue);
+            out.push(queue.splice(idx, 1)[0]);
+        }
+        return out;
+    }
+
+    /** 推荐、热门、新人打散；直播中、内容一级、手动选了「最新」「互动最多」时不打散 */
+    function shouldDisperse(channelId, sortKey) {
+        if (channelId === 'new') return true;
+        if (channelId !== 'rec' && channelId !== 'hot') return false;
+        return !sortKey || sortKey === 'hot';
+    }
+
     function sortFeed(list, channelId, sortKey) {
         var arr = list.slice();
         if (channelId === 'live') {
@@ -104,14 +180,11 @@
             return arr.sort(function (a, b) { return engagedScore(b) - engagedScore(a); });
         }
         if (channelId === 'rec') {
-            var subs = getSubscribedCreators();
-            return arr.sort(function (a, b) {
-                var sa = hotScore(a) * (a.creatorId && subs.indexOf(a.creatorId) >= 0 ? 1.4 : 1);
-                var sb = hotScore(b) * (b.creatorId && subs.indexOf(b.creatorId) >= 0 ? 1.4 : 1);
-                if (needsTeaser(a)) sa *= 0.55;
-                if (needsTeaser(b)) sb *= 0.55;
-                return sb - sa;
-            });
+            var seen = readSeen();
+            arr.sort(function (a, b) { return recScore(b) - recScore(a); });
+            // 本次会话打开过详情的排到末尾，彼此之间仍按 recScore
+            return arr.filter(function (p) { return seen.indexOf(p.id) < 0; })
+                .concat(arr.filter(function (p) { return seen.indexOf(p.id) >= 0; }));
         }
         return rankPosts(arr);
     }
@@ -141,9 +214,12 @@
             list = list.filter(function (p) {
                 return (p.rating || 'all') === 'all' && T.payOf(p) === 'free';
             });
-            return sortFeed(list, channelId, opts.sort).slice(0, 5);
+            var guestList = sortFeed(list, channelId, opts.sort);
+            if (shouldDisperse(channelId, opts.sort)) guestList = disperse(guestList);
+            return guestList.slice(0, 5);
         }
-        return sortFeed(list, channelId, opts.sort);
+        var sorted = sortFeed(list, channelId, opts.sort);
+        return shouldDisperse(channelId, opts.sort) ? disperse(sorted) : sorted;
     }
 
     function payLabel(p) {
@@ -173,6 +249,10 @@
         hotScore: hotScore,
         rankPosts: rankPosts,
         sortFeed: sortFeed,
+        recScore: recScore,
+        disperse: disperse,
+        shouldDisperse: shouldDisperse,
+        markSeen: markSeen,
         matchChannel: matchChannel,
         getSubscribedCreators: getSubscribedCreators
     };

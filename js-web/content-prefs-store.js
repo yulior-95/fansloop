@@ -1,5 +1,7 @@
 /**
  * 用户内容偏好。与后台策略 fl_content_policy_v1 分开。
+ * 敏感默认档是 standard：没有 sensitiveChosenAt（用户没在设置页点选过）的一律按 standard，
+ * 包括早先自动写入默认 strict 的本地数据。只有设置页点选时才写 sensitiveChosenAt。
  */
 (function (global) {
     var KEY = 'fl_content_prefs_v1';
@@ -11,13 +13,17 @@
     }
 
     function defaults() {
-        return { showAdult: false, ageConfirmedAt: null, sensitiveLevel: 'strict' };
+        return { showAdult: false, ageConfirmedAt: null, sensitiveLevel: 'standard', sensitiveChosenAt: null };
     }
 
     function read() {
         try {
             var raw = localStorage.getItem(KEY);
-            if (raw) return Object.assign(defaults(), JSON.parse(raw));
+            if (raw) {
+                var data = Object.assign(defaults(), JSON.parse(raw));
+                if (!data.sensitiveChosenAt) data.sensitiveLevel = 'standard';
+                return data;
+            }
         } catch (e) { /* ignore */ }
         return defaults();
     }
@@ -46,7 +52,7 @@
     }
 
     function sensitiveLevel() {
-        return read().sensitiveLevel || 'strict';
+        return read().sensitiveLevel || 'standard';
     }
 
     function unlocked(postId) {
@@ -88,6 +94,12 @@
         get: read,
         set: function (partial) {
             var next = Object.assign(read(), partial || {});
+            write(next);
+            return next;
+        },
+        /** 设置页点选敏感档：同时记下 sensitiveChosenAt */
+        chooseSensitive: function (level) {
+            var next = Object.assign(read(), { sensitiveLevel: level, sensitiveChosenAt: new Date().toISOString() });
             write(next);
             return next;
         },

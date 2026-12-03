@@ -67,7 +67,8 @@
         function creatorsHtml(rows) {
             if (!rows.length) return '<div class="sr-empty">该类型暂无结果</div>';
             return rows.map(function (c) {
-                var root = c.primary && TX ? TX.nodeName(c.primary) : '';
+                // 停用的一级不在创作者行出现（规格 §3.1）
+                var root = c.primary && TX && (!TX.isOpen || TX.isOpen(c.primary)) ? TX.nodeName(c.primary) : '';
                 return '<div class="sr-card"><a href="creator-profile.html?u=' + encodeURIComponent(c.handle) + '">' + esc(c.author) + '</a> <span class="sr-sub">' + esc(c.handle) + (root ? ' · ' + esc(root) : '') + '</span></div>';
             }).join('');
         }

@@ -19,7 +19,8 @@
         var handle = opts.handle || (C.currentHandle && C.currentHandle());
         var data = C.resolve ? C.resolve(handle) : (C.get(handle) || {});
         var ids = [data.primary].concat(data.secondary || []).filter(function (id, i, arr) {
-            return id && TX.getNode(id) && arr.indexOf(id) === i;
+            // 停用的一级不在主页分类行出现（规格 §3.1）
+            return id && TX.getNode(id) && (!TX.isOpen || TX.isOpen(id)) && arr.indexOf(id) === i;
         });
         var base = opts.discoverHref || 'discover.html';
         if (ids.length) {

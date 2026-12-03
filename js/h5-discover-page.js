@@ -12,6 +12,11 @@
             sub = mapped.l2 || '';
         }
     }
+    // 停用的节点只关入口：深链落到热门（规格 §3.1）
+    if (TX.isOpen) {
+        if (!TX.isOpen(active)) { active = TX.HOT_ID; sub = ''; }
+        if (sub && !TX.isOpen(sub)) sub = '';
+    }
 
     function esc(s) {
         var d = document.createElement('div');
@@ -56,5 +61,9 @@
     }
     grid.innerHTML = '<div class="h5-grid">' + list.map(function (p) {
         return '<div class="h5-card"><div class="cover"></div><div class="t">' + esc(p.title) + '</div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+        // 游客最多 5 条，末尾接登录卡片（规格 §6.2 第 3 步）
+        (A.isGuest && A.isGuest()
+            ? '<div class="h5-guest-end"><p>登录查看更多内容</p><a class="h5-guest-btn" href="login.html">登录</a></div>'
+            : '');
 })();

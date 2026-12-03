@@ -220,6 +220,8 @@
       '<input class="ant-input" id="ccFormName" maxlength="12" placeholder="如：舞蹈" value="' + esc(current.name) + '"></div>' +
       '<div class="cc-form-row"><label>英文名</label>' +
       '<input class="ant-input" id="ccFormEn" maxlength="40" value="' + esc((current.name_i18n && current.name_i18n.en) || '') + '"></div>' +
+      '<div class="cc-form-row"><label>繁体名（选填）</label>' +
+      '<input class="ant-input" id="ccFormTw" maxlength="12" placeholder="不填时繁体界面显示简体名" value="' + esc((current.name_i18n && current.name_i18n['zh-TW']) || '') + '"></div>' +
       '<div class="cc-form-row"><label>类目标识（英文 id）</label>' +
       '<input class="ant-input" id="ccFormId" placeholder="留空则按名称自动生成" value="' + esc(current.id) + '"' + (isNew ? '' : ' disabled') + '>' +
       '<p class="cc-form-tip">' + (isNew ? '创建后不可修改，内容归类以此为准。' : '已被内容引用，创建后不可修改。') + '</p></div>';
@@ -242,7 +244,9 @@
     body +=
       '<div class="cc-form-row"><label>状态</label>' +
       '<label style="font-size:13px"><input type="checkbox" id="ccFormEnabled"' + (current.enabled !== false ? ' checked' : '') + '> 启用' +
-      (level === 1 ? '（停用后发现页 Tab 与搜索筛选不再展示）' : '（停用后创作者不可选择）') +
+      (role === 'channel'
+        ? '（停用后发现页不再显示该频道）'
+        : '（停用后发现页和发布页不再有这个入口，已发布帖子仍出现在推荐、热门和搜索里）') +
       '</label></div>';
 
     var pickedIcon = current.icon;
@@ -280,7 +284,7 @@
             if (isNew) {
               var rawId = String(document.getElementById('ccFormId').value || '').trim();
               var id = uniqueId(rawId ? slugify(rawId, level) : slugify(name, level));
-              var created = { id: id, name: name, enabled: enabled, name_i18n: { en: (document.getElementById('ccFormEn') || {}).value || '' } };
+              var created = { id: id, name: name, enabled: enabled, name_i18n: formI18n() };
               if (role === 'l1') {
                 created.icon = pickedIcon;
                 created.kind = 'content';
@@ -301,8 +305,8 @@
             } else {
             node.name = name;
             node.enabled = enabled;
-            node.name_i18n = node.name_i18n || {};
-            node.name_i18n.en = (document.getElementById('ccFormEn') || {}).value || '';
+            node.name_i18n = Object.assign(node.name_i18n || {}, formI18n());
+            if (!node.name_i18n['zh-TW']) delete node.name_i18n['zh-TW'];
             if (role === 'l1' || role === 'channel') node.icon = pickedIcon;
             if (role === 'l1' && document.getElementById('ccFormRating')) {
               node.default_rating = document.getElementById('ccFormRating').value;
@@ -314,6 +318,21 @@
         }
       ]
     });
+  }
+
+  function formI18n() {
+    var out = { en: String((document.getElementById('ccFormEn') || {}).value || '').trim() };
+    var tw = String((document.getElementById('ccFormTw') || {}).value || '').trim();
+    if (tw) out['zh-TW'] = tw;
+    return out;
+  }
+
+  /** 挂在该节点（一级或其下二级）上的演示帖数 */
+  function postsUsing(node) {
+    var posts = (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.posts) || [];
+    return posts.filter(function (p) {
+      return p.categoryId === node.id || p.primaryCategory === node.id;
+    }).length;
   }
 
   function confirmDelete(level, node, list) {
@@ -390,6 +409,15 @@
     if (toggle) {
     if (node.id === TX.HOT_ID || node.locked) {
         M.toast('热门为系统频道，不可停用', 'warning');
+        return;
+      }
+      if (node.enabled !== false && node.kind !== 'channel') {
+        // 规格 §3.1 / §12.1：停用只关入口，已发布帖子照常出现在频道和搜索里
+        M.confirm('停用后发现页和发布页不再有「' + node.name + '」这个入口，已有 ' + postsUsing(node) +
+          ' 条帖子仍会出现在推荐、热门和搜索里。确认停用？', function () {
+          node.enabled = false;
+          persist('「' + node.name + '」已停用');
+        });
         return;
       }
       node.enabled = node.enabled === false;

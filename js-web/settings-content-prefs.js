@@ -31,7 +31,9 @@
     document.addEventListener('click', function (e) {
         var levelBtn = e.target.closest('[data-sensitive]');
         if (levelBtn) {
-            P.set({ sensitiveLevel: levelBtn.getAttribute('data-sensitive') });
+            var level = levelBtn.getAttribute('data-sensitive');
+            if (P.chooseSensitive) P.chooseSensitive(level);
+            else P.set({ sensitiveLevel: level });
             paint();
             return;
         }

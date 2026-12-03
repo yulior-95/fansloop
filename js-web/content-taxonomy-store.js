@@ -110,19 +110,42 @@
         'growth-skill': L('learn', 'learn-skill')
     };
 
+    /** 默认树的繁体名（规格 §3.3）。运营新建的节点繁体名选填，没填时 nodeName 回落到简体 */
+    var ZH_TW = {
+        '推荐': '推薦', '热门': '熱門', '新人': '新人', '直播中': '直播中', '未归类': '未歸類',
+        '写真时尚': '寫真時尚', '二次元': '二次元', '舞蹈': '舞蹈', '音乐': '音樂', '健身运动': '健身運動',
+        '游戏': '遊戲', '聊天陪伴': '聊天陪伴', '沉浸陪伴': '沉浸陪伴', '剧情喜剧': '劇情喜劇',
+        '生活方式': '生活方式', '情感关系': '情感關係', '知识播客': '知識播客',
+        '人像写真': '人像寫真', '艺术写真': '藝術寫真', '穿搭美妆': '穿搭美妝', 'Cosplay': 'Cosplay',
+        '角色装扮': '角色裝扮', '插画动漫': '插畫動漫', '虚拟形象': '虛擬形象',
+        '翻跳': '翻跳', '编舞': '編舞', '舞蹈教学': '舞蹈教學',
+        '演奏': '演奏', '演唱': '演唱', '音乐教学': '音樂教學',
+        '健身训练': '健身訓練', '瑜伽': '瑜伽', '体育': '體育',
+        '游戏直播': '遊戲直播', '攻略': '攻略', '桌游': '桌遊',
+        '闲聊': '閒聊', '连麦': '連麥', '一对一': '一對一', '问答': '問答',
+        'ASMR': 'ASMR', '助眠陪伴': '助眠陪伴', '第一视角': '第一視角',
+        '短剧': '短劇', '搞笑': '搞笑', '角色剧情': '角色劇情',
+        '日常 Vlog': '日常 Vlog', '旅行': '旅行', '美食': '美食', '幕后': '幕後',
+        '情侣日常': '情侶日常', '情感故事': '情感故事', '情感知识': '情感知識',
+        '技能教程': '技能教程', '播客': '播客', '个人成长': '個人成長'
+    };
+    function i18nOf(name, en) {
+        return { en: en, 'zh-TW': ZH_TW[name] || name };
+    }
+
     function l2(id, name, en, recTags) {
-        return { id: id, name: name, name_i18n: { en: en }, enabled: true, recTags: recTags || [] };
+        return { id: id, name: name, name_i18n: i18nOf(name, en), enabled: true, recTags: recTags || [] };
     }
     function contentL1(id, name, en, icon, children) {
         return {
-            id: id, name: name, name_i18n: { en: en }, kind: 'content', icon: icon,
+            id: id, name: name, name_i18n: i18nOf(name, en), kind: 'content', icon: icon,
             enabled: true, system: false, default_rating: 'all', desc: '', align: '',
             children: children
         };
     }
     function channel(id, name, en, icon, systemHot) {
         return {
-            id: id, name: name, name_i18n: { en: en }, kind: 'channel', icon: icon,
+            id: id, name: name, name_i18n: i18nOf(name, en), kind: 'channel', icon: icon,
             enabled: true, system: true, locked: !!systemHot, children: []
         };
     }
@@ -196,7 +219,7 @@
             l2('learn-growth', '个人成长', 'Self Growth', ['副业'])
         ]),
         {
-            id: 'uncategorized', name: '未归类', name_i18n: { en: 'Uncategorized' },
+            id: 'uncategorized', name: '未归类', name_i18n: i18nOf('未归类', 'Uncategorized'),
             kind: 'holding', icon: '📥', enabled: true, system: true, children: []
         }
     ];
@@ -325,9 +348,37 @@
         } catch (e) { /* ignore */ }
     }
 
+    /**
+     * 早先存下的树没有繁体名：给仍用默认中文名的默认节点补上 zh-TW。
+     * 运营改过名的节点不补，免得繁体和简体对不上。
+     */
+    function fillDefaultTw(tree) {
+        var byId = {};
+        (function index(list) {
+            list.forEach(function (n) { byId[n.id] = n; index(n.children || []); });
+        })(DEFAULT_TREE_V2);
+        var changed = false;
+        (function fill(list) {
+            list.forEach(function (n) {
+                var def = byId[n.id];
+                n.name_i18n = n.name_i18n || {};
+                if (def && def.name === n.name && !n.name_i18n['zh-TW'] && def.name_i18n && def.name_i18n['zh-TW']) {
+                    n.name_i18n['zh-TW'] = def.name_i18n['zh-TW'];
+                    changed = true;
+                }
+                fill(n.children || []);
+            });
+        })(tree);
+        return changed;
+    }
+
     function load() {
         var v2 = readRaw(STORAGE_KEY);
-        if (v2) return normalizeTree(v2);
+        if (v2) {
+            var stored = normalizeTree(v2);
+            if (stored && fillDefaultTw(stored)) writeCache(stored);
+            return stored;
+        }
         var v1 = readRaw(LEGACY_KEY);
         var tree = v1 ? migrateFromV1(v1) : normalizeTree(clone(DEFAULT_TREE_V2));
         writeCache(tree);
@@ -486,12 +537,22 @@
         });
     }
 
+    /** 用户端能不能进这个节点：节点和它的上级都启用，且不是未归类。停用只关入口（规格 §3.1） */
+    function isOpen(id) {
+        var path = getPath(id);
+        if (!path) return false;
+        if (path[0].kind === 'holding') return false;
+        return path.every(function (n) { return n.enabled !== false; });
+    }
+
+    /** 搜索类目：不出现停用的节点（及停用一级下的二级） */
     function searchNodes(keyword) {
         var kw = String(keyword || '').trim().toLowerCase();
         if (!kw) return [];
         var out = [];
         walk(function (node, path) {
             if (node.kind === 'holding') return;
+            if (path.some(function (n) { return n.enabled === false; })) return;
             if (nameHit(node, kw)) out.push({ node: node, path: path });
         });
         return out;
@@ -556,6 +617,7 @@
         getLeaves: getLeaves,
         isLeaf: isLeaf,
         isAssignable: isAssignable,
+        isOpen: isOpen,
         rootIdOf: rootIdOf,
         nodeName: nodeName,
         mapLegacyId: mapLegacyId,

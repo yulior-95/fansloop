@@ -334,8 +334,18 @@
         grid.className = 'disc-mosaic';
         var featured = pickFeatured(list);
         var rest = list.filter(function (p) { return p.id !== featured.id; });
+        // 首卡挪到最前后再打散一次，保证同一作者不相邻（规格 §6.2 第 7 步）
+        var channelId = currentKind() === 'channel' ? activeCat : null;
+        if (A.shouldDisperse && A.shouldDisperse(channelId, activeSort)) {
+            rest = A.disperse([featured].concat(rest)).slice(1);
+        }
         var html = buildTileHtml(featured, { hero: true });
         rest.forEach(function (p) { html += buildTileHtml(p, { hero: false }); });
+        // 游客最多 5 条，网格末尾接登录卡片（规格 §6.2 第 3 步）
+        if (A.isGuest && A.isGuest()) {
+            html += '<div class="disc-guest-end"><i class="fa-solid fa-lock-open"></i><p>' + T.esc(t('disc_guest_more', '登录查看更多内容')) + '</p>' +
+                '<button type="button" class="disc-empty-go" data-guest-login>' + T.esc(t('disc_guest_login', '登录')) + '</button></div>';
+        }
         grid.innerHTML = html;
 
         if (VP && VP.refreshFromGrid) VP.refreshFromGrid();
@@ -396,6 +406,12 @@
         if (!raw) return { id: HOT, sub: '' };
         if (TX && TX.getNode(raw)) {
             var node = TX.getNode(raw);
+            // 停用的节点只关入口：深链落到热门；停用的二级落到它的一级（规格 §3.1）
+            if (TX.isOpen && !TX.isOpen(raw)) {
+                var root = TX.rootIdOf(raw);
+                if (node.kind === 'content' && TX.isLeaf(raw) && root && TX.isOpen(root)) return { id: root, sub: '' };
+                return { id: HOT, sub: '' };
+            }
             if (node.kind === 'content' && TX.isLeaf(raw)) {
                 return { id: TX.rootIdOf(raw), sub: raw };
             }
@@ -417,6 +433,7 @@
         var resolved = resolveInitialCategory(params.get('category'));
         activeCat = resolved.id;
         activeSub = params.get('sub') || resolved.sub || '';
+        if (activeSub && tx() && tx().isOpen && !tx().isOpen(activeSub)) activeSub = '';
         activeFormat = params.get('format') || 'all';
         activePay = params.get('pay') || 'all';
         activeSort = params.get('sort') || 'hot';
@@ -471,6 +488,10 @@
         }
         document.getElementById('discContentGrid').addEventListener('click', function (e) {
             if (e.target.closest('[data-go-hot]')) setCategory(HOT, '');
+            if (e.target.closest('[data-guest-login]')) {
+                if (window.FL_openInteractionModal) window.FL_openInteractionModal('modal-login-main.html');
+                return;
+            }
             if (e.target.closest('[data-clear-filter]')) {
                 activeFormat = 'all';
                 activePay = 'all';
@@ -492,7 +513,8 @@
         setTimeout(syncCatScrollFade, 80);
         if (window.FL_CONTENT_TAXONOMY) {
             window.FL_CONTENT_TAXONOMY.onChange(function () {
-                if (!T.getCategoryById(activeCat)) activeCat = HOT;
+                if (!T.getCategoryById(activeCat)) { activeCat = HOT; activeSub = ''; }
+                if (activeSub && window.FL_CONTENT_TAXONOMY.isOpen && !window.FL_CONTENT_TAXONOMY.isOpen(activeSub)) activeSub = '';
                 renderCatRow();
                 renderPosts();
             });

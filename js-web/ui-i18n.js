@@ -322,6 +322,8 @@
         disc_sort_viewers: L('观看人数', '觀看人數', 'Viewers', 'Zuschauer'),
         disc_post_count: L('{n} 条内容', '{n} 則內容', '{n} posts', '{n} Beiträge'),
         disc_sensitive_mask: L('敏感内容 · 点击查看', '敏感內容 · 點擊查看', 'Sensitive content · Tap to view', 'Sensibler Inhalt · Zum Anzeigen tippen'),
+        disc_guest_more: L('登录查看更多内容', '登入查看更多內容', 'Log in to see more', 'Anmelden, um mehr zu sehen'),
+        disc_guest_login: L('登录', '登入', 'Log in', 'Anmelden'),
         ag_title: L('年龄确认', '年齡確認', 'Age confirmation', 'Altersbestätigung'),
         ag_desc: L('18+ 内容仅限已满 18 周岁的用户查看。这是原型里的自我声明，不是证件校验。', '18+ 內容僅限已滿 18 周歲的用戶查看。這是原型裡的自我聲明，不是證件校驗。', '18+ posts are for adults. This prototype only asks you to confirm.', '18+-Inhalte sind für Erwachsene. Dieser Prototyp bestätigt das nur selbst.'),
         ag_birth_year: L('出生年份', '出生年份', 'Birth year', 'Geburtsjahr'),

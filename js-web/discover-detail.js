@@ -152,9 +152,15 @@
         if (window.FL_CONTENT_TAXONOMY && p.categoryId) {
             var label = window.FL_CONTENT_TAXONOMY.getPathLabel(p.categoryId);
             if (label) {
-                var root = window.FL_CONTENT_TAXONOMY.rootIdOf(p.categoryId);
-                html += '<a class="tg" href="discover.html?category=' + encodeURIComponent(root || '') +
-                    '&sub=' + encodeURIComponent(p.categoryId) + '">' + esc(label) + '</a>';
+                var TXd = window.FL_CONTENT_TAXONOMY;
+                var root = TXd.rootIdOf(p.categoryId);
+                // 停用的类目只显示名称，不可点击（规格 §6.3）
+                if (TXd.isOpen && !TXd.isOpen(p.categoryId)) {
+                    html += '<span class="tg tg-cat-off">' + esc(label) + '</span>';
+                } else {
+                    html += '<a class="tg" href="discover.html?category=' + encodeURIComponent(root || '') +
+                        '&sub=' + encodeURIComponent(p.categoryId) + '">' + esc(label) + '</a>';
+                }
             }
         }
         (p.tags || []).forEach(function (tag) {
@@ -529,6 +535,7 @@
     function open(id) {
         var p = getPost(id);
         if (!p) return;
+        if (global.FL_DISCOVER_ACCESS && global.FL_DISCOVER_ACCESS.markSeen) global.FL_DISCOVER_ACCESS.markSeen(p.id);
         if (global.FL_ContentReport && global.FL_ContentReport.isReported(p.id)) {
             toast('该内容已举报，不再展示');
             return;

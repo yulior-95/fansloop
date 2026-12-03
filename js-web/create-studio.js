@@ -1291,8 +1291,14 @@
                 openSuccess('直播预告已作为图文动态发布到 Feed，计划开播时间 ' + label + '，请注意开播时间。');
                 showToast('直播预告已发布（图文）');
             } else {
+                // 规格 §7.1：开播必选分级和内容一级
+                if (window.FL_LIVE_CATEGORY && !window.FL_LIVE_CATEGORY.validate(showToast)) return;
+                var liveMeta = null;
                 if (window.LiveMetaStore && window.LiveMetaStore.saveFromCreateForm) {
-                    window.LiveMetaStore.saveFromCreateForm();
+                    liveMeta = window.LiveMetaStore.saveFromCreateForm();
+                }
+                if (window.FL_LIVE_CATEGORY) {
+                    window.FL_LIVE_CATEGORY.publishLivePost(liveMeta && liveMeta.title ? { title: liveMeta.title } : null);
                 }
                 location.href = 'create-live-host.html';
             }
