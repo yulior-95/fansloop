@@ -3,7 +3,8 @@
  * 数据：FL_POST_OVERRIDES.readNotices()（fl_content_ops_notices_v1），运营在举报记录里「重新分类」发现页帖子时写入。
  * 每条显示原值、新值和「申诉」按钮；申诉只提交一条记录（fl_content_appeals_v1）并提示处理时限。
  *
- * 必须在 notifications-filter.js 之前加载：筛选脚本启动时收集 .nf-item，插在它之前才能计入未读和「系统通知」。
+ * 归在「内容审核」tab（与线上测试环境通知中心的分类一致），不放「系统通知」。
+ * 必须在 notifications-filter.js 之前加载：筛选脚本启动时收集 .nf-item，插在它之前才能计入未读和「内容审核」计数。
  */
 (function (global) {
     var O = global.FL_POST_OVERRIDES;
@@ -60,11 +61,11 @@
         var diff = (n.changes || []).map(function (c) {
             return '<span>' + (c.field === 'rating' ? '分级' : '分类') + '：<s>' + esc(c.before) + '</s> → <b>' + esc(c.after) + '</b></span>';
         }).join('');
-        return '<div class="nf-ic t-system"><i class="fa-solid fa-scale-balanced"></i></div>' +
+        return '<div class="nf-ic t-review" aria-hidden="true"><i class="fa-solid fa-scale-balanced"></i></div>' +
             '<div class="nf-body">' +
             '<div class="nf-text"><b>分类调整</b> ' + esc(n.text) + '</div>' +
             '<div class="nf-ops-diff">' + diff + '</div>' +
-            '<div class="nf-meta"><span><i class="fa-regular fa-clock"></i> ' + esc(ago(n.at)) + '</span><span class="dot"></span><span>系统通知</span><span class="dot"></span><span>内容分类调整</span></div>' +
+            '<div class="nf-meta"><span><i class="fa-regular fa-clock"></i> ' + esc(ago(n.at)) + '</span><span class="dot"></span><span>内容审核</span><span class="dot"></span><span>内容分类调整</span></div>' +
             '<div class="nf-ops-acts"><button type="button" class="nf-ops-btn" data-ops-appeal="' + esc(n.id) + '"' + (n.appealed ? ' disabled' : '') + '>' +
             (n.appealed ? '已申诉' : '申诉') + '</button></div>' +
             '</div>';
@@ -80,7 +81,7 @@
             if (!el) {
                 el = document.createElement('div');
                 el.className = 'nf-item' + (n.read ? '' : ' unread');
-                el.setAttribute('data-nf-type', 'system');
+                el.setAttribute('data-nf-type', 'review');
                 el.setAttribute('data-ops-notice', n.id);
                 el.setAttribute('data-actor-role', 'platform');
                 if (anchor) anchor.insertAdjacentElement('afterend', el);

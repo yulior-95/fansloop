@@ -12,102 +12,122 @@
 
     function leaf(id, name) { return { id: id, name: name }; }
 
-    /** v1 默认树，只用于迁移和断言，不作为 getTree() 的结果 */
+    /**
+     * v1 默认树，只用于迁移和断言，不作为 getTree() 的结果。
+     * id 与线上测试环境后台「平台内容类别」一致（2026-12-03 对照 admin-test 读取）。
+     */
     var LEGACY_TREE = [
         { id: 'hot', name: '热门', icon: '🔥', system: true, enabled: true, children: [
-            { id: 'hot-rec', name: '热门推荐', enabled: true, children: [leaf('hot-today', '今日热门'), leaf('hot-viral', '爆款视频'), leaf('hot-engaged', '高互动内容')] },
-            { id: 'hot-fresh', name: '新鲜发现', enabled: true, children: [leaf('fresh-creator', '新创作者'), leaf('fresh-latest', '最新发布')] }
+            { id: 'hot-recommend', name: '热门推荐', enabled: true, children: [leaf('hot-today', '今日热门'), leaf('hot-viral', '爆款视频'), leaf('hot-engagement', '高互动内容')] },
+            { id: 'hot-fresh', name: '新鲜发现', enabled: true, children: [leaf('new-creators', '新创作者'), leaf('latest-posts', '最新发布')] }
         ]},
         { id: 'daily', name: '创作者日常', icon: '☕', enabled: true, children: [
-            { id: 'daily-life', name: '创作者生活', enabled: true, children: [leaf('daily-share', '日常分享'), leaf('daily-behind', '幕后花絮'), leaf('daily-story', '个人故事')] },
-            { id: 'daily-fans', name: '粉丝互动', enabled: true, children: [leaf('fans-qa', '问答互动'), leaf('fans-welfare', '粉丝福利'), leaf('fans-member', '会员内容')] }
+            { id: 'daily-life', name: '创作者生活', enabled: true, children: [leaf('daily-share', '日常分享'), leaf('behind-scenes', '幕后花絮'), leaf('personal-story', '个人故事')] },
+            { id: 'fan-interact', name: '粉丝互动', enabled: true, children: [leaf('qa-interaction', '问答互动'), leaf('fan-benefits', '粉丝福利'), leaf('member-content', '会员内容')] }
         ]},
         { id: 'visual', name: '视觉美学', icon: '🎨', enabled: true, children: [
             { id: 'visual-photo', name: '写真摄影', enabled: true, children: [leaf('photo-art', '艺术写真'), leaf('photo-portrait', '人像摄影'), leaf('photo-fashion', '时尚展示')] },
-            { id: 'visual-styling', name: '造型主题', enabled: true, children: [leaf('styling-cosplay', 'Cosplay'), leaf('styling-character', '角色装扮'), leaf('styling-creative', '创意造型')] }
+            { id: 'visual-style', name: '造型主题', enabled: true, children: [leaf('cosplay', 'Cosplay'), leaf('role-costume', '角色装扮'), leaf('creative-style', '创意造型')] }
         ]},
-        { id: 'fun', name: '娱乐精选', icon: '🎬', enabled: true, children: [
-            { id: 'fun-drama', name: '剧情内容', enabled: true, children: [leaf('drama-sitcom', '情景短剧'), leaf('drama-role', '角色剧情'), leaf('drama-story', '故事演绎')] },
-            { id: 'fun-perform', name: '表演内容', enabled: true, children: [leaf('perform-dance', '舞蹈'), leaf('perform-talent', '才艺'), leaf('perform-music', '音乐')] }
+        { id: 'entertainment', name: '娱乐精选', icon: '🎬', enabled: true, children: [
+            { id: 'story-content', name: '剧情内容', enabled: true, children: [leaf('short-drama', '情景短剧'), leaf('role-story', '角色剧情'), leaf('storytelling', '故事演绎')] },
+            { id: 'performance', name: '表演内容', enabled: true, children: [leaf('dance', '舞蹈'), leaf('talent', '才艺'), leaf('music', '音乐')] }
         ]},
-        { id: 'interact', name: '互动时刻', icon: '💬', enabled: true, children: [
-            { id: 'interact-live', name: '直播内容', enabled: true, children: [leaf('live-real', '真人直播'), leaf('live-chat', '聊天互动'), leaf('live-cohost', '连麦互动')] },
-            { id: 'interact-private', name: '私密互动', enabled: true, children: [leaf('private-custom', '定制内容'), leaf('private-1v1', '一对一互动')] }
+        { id: 'interaction', name: '互动时刻', icon: '💬', enabled: true, children: [
+            { id: 'live-content', name: '直播内容', enabled: true, children: [leaf('live-show', '真人直播'), leaf('chat-interaction', '聊天互动'), leaf('cohost-interaction', '连麦互动')] },
+            { id: 'private-interaction', name: '私密互动', enabled: true, children: [leaf('custom-content', '定制内容'), leaf('one-on-one', '一对一互动')] }
         ]},
-        { id: 'emotion', name: '情感关系', icon: '💞', enabled: true, children: [
-            { id: 'emotion-couple', name: '情侣内容', enabled: true, children: [leaf('couple-daily', '情侣日常'), leaf('couple-duo', '双人互动'), leaf('couple-story', '情感故事')] }
+        { id: 'relationship', name: '情感关系', icon: '💞', enabled: true, children: [
+            { id: 'couple-content', name: '情侣内容', enabled: true, children: [leaf('couple-daily', '情侣日常'), leaf('couple-interaction', '双人互动'), leaf('emotion-story', '情感故事')] }
         ]},
         { id: 'immersive', name: '沉浸体验', icon: '🌌', enabled: true, children: [
-            { id: 'immersive-asmr', name: 'ASMR', enabled: true, children: [leaf('asmr-sound', '声音体验'), leaf('asmr-relax', '放松陪伴')] },
-            { id: 'immersive-pov', name: '第一视角', enabled: true, children: [leaf('pov-experience', 'POV 体验'), leaf('pov-drama', '沉浸剧情')] }
+            { id: 'asmr', name: 'ASMR', enabled: true, children: [leaf('sound-experience', '声音体验'), leaf('relax-company', '放松陪伴')] },
+            { id: 'pov', name: '第一视角', enabled: true, children: [leaf('pov-experience', 'POV 体验'), leaf('immersive-story', '沉浸剧情')] }
         ]},
-        { id: 'life', name: '生活方式', icon: '🌿', enabled: true, children: [
-            { id: 'life-travel', name: '旅行生活', enabled: true, children: [leaf('travel-log', '旅行记录')] },
-            { id: 'life-food', name: '美食生活', enabled: true, children: [leaf('food-share', '美食分享')] },
-            { id: 'life-fitness', name: '健身生活', enabled: true, children: [leaf('fitness-train', '健身训练')] },
-            { id: 'life-fashion', name: '时尚生活', enabled: true, children: [leaf('fashion-makeup', '穿搭美妆')] }
+        { id: 'lifestyle', name: '生活方式', icon: '🌿', enabled: true, children: [
+            { id: 'travel-life', name: '旅行生活', enabled: true, children: [leaf('travel-log', '旅行记录')] },
+            { id: 'food-life', name: '美食生活', enabled: true, children: [leaf('food-share', '美食分享')] },
+            { id: 'fitness-life', name: '健身生活', enabled: true, children: [leaf('fitness-training', '健身训练')] },
+            { id: 'fashion-life', name: '时尚生活', enabled: true, children: [leaf('outfit-beauty', '穿搭美妆')] }
         ]},
         { id: 'knowledge', name: '知识分享', icon: '💡', enabled: true, children: [
-            { id: 'knowledge-emotion', name: '情感知识', enabled: true, children: [leaf('emo-relationship', '两性关系'), leaf('emo-communication', '情感交流')] },
-            { id: 'knowledge-growth', name: '个人成长', enabled: true, children: [leaf('growth-skill', '技能分享')] }
+            { id: 'emotion-knowledge', name: '情感知识', enabled: true, children: [leaf('relationship-knowledge', '两性关系'), leaf('emotion-communication', '情感交流')] },
+            { id: 'growth', name: '个人成长', enabled: true, children: [leaf('skill-share', '技能分享')] }
         ]}
     ];
+
+    /** 原型早期用过的 v1 id → 线上 id。旧草稿、旧本地树和旧深链仍按这里换算后再迁移 */
+    var LEGACY_ALIAS = {
+        'hot-rec': 'hot-recommend', 'hot-engaged': 'hot-engagement', 'fresh-creator': 'new-creators', 'fresh-latest': 'latest-posts',
+        'daily-behind': 'behind-scenes', 'daily-story': 'personal-story', 'daily-fans': 'fan-interact', 'fans-qa': 'qa-interaction',
+        'fans-welfare': 'fan-benefits', 'fans-member': 'member-content', 'visual-styling': 'visual-style', 'styling-cosplay': 'cosplay',
+        'styling-character': 'role-costume', 'styling-creative': 'creative-style', 'fun': 'entertainment', 'fun-drama': 'story-content',
+        'drama-sitcom': 'short-drama', 'drama-role': 'role-story', 'drama-story': 'storytelling', 'fun-perform': 'performance',
+        'perform-dance': 'dance', 'perform-talent': 'talent', 'perform-music': 'music', 'interact': 'interaction',
+        'interact-live': 'live-content', 'live-real': 'live-show', 'live-chat': 'chat-interaction', 'live-cohost': 'cohost-interaction',
+        'interact-private': 'private-interaction', 'private-custom': 'custom-content', 'private-1v1': 'one-on-one', 'emotion': 'relationship',
+        'emotion-couple': 'couple-content', 'couple-duo': 'couple-interaction', 'couple-story': 'emotion-story', 'immersive-asmr': 'asmr',
+        'asmr-sound': 'sound-experience', 'asmr-relax': 'relax-company', 'immersive-pov': 'pov', 'pov-drama': 'immersive-story',
+        'life': 'lifestyle', 'life-travel': 'travel-life', 'life-food': 'food-life', 'life-fitness': 'fitness-life',
+        'fitness-train': 'fitness-training', 'life-fashion': 'fashion-life', 'fashion-makeup': 'outfit-beauty', 'knowledge-emotion': 'emotion-knowledge',
+        'emo-relationship': 'relationship-knowledge', 'emo-communication': 'emotion-communication', 'knowledge-growth': 'growth', 'growth-skill': 'skill-share'
+    };
 
     function L(l1, l2, tags, review, whenHashtag) {
         return { l1: l1, l2: l2 || null, tags: tags || [], needsReview: !!review, whenHashtag: whenHashtag || null };
     }
 
     var LEGACY_MAP = {
-        hot: L('hot'), daily: L('lifestyle'), visual: L('style'), fun: L('story'),
-        interact: L('chat'), emotion: L('relation'), immersive: L('asmr'), life: L('lifestyle'), knowledge: L('learn'),
-        'hot-rec': L('hot'), 'hot-fresh': L('new'),
-        'daily-life': L('lifestyle'), 'daily-fans': L('chat', null, [], true),
-        'visual-photo': L('style'), 'visual-styling': L('acg', null, [], true),
-        'fun-drama': L('story'), 'fun-perform': L('music', null, [], true),
-        'interact-live': L('chat'), 'interact-private': L('chat'),
-        'emotion-couple': L('relation'), 'immersive-asmr': L('asmr'), 'immersive-pov': L('asmr'),
-        'life-travel': L('lifestyle', 'ls-travel'), 'life-food': L('lifestyle', 'ls-food'),
-        'life-fitness': L('fitness', 'fit-workout'), 'life-fashion': L('style', 'style-outfit'),
-        'knowledge-emotion': L('relation', 'rel-advice'), 'knowledge-growth': L('learn', 'learn-skill'),
-        'hot-today': L('hot'), 'hot-viral': L('hot'), 'hot-engaged': L('hot'),
-        'fresh-creator': L('new'), 'fresh-latest': L('new'),
+        hot: L('hot'), daily: L('lifestyle'), visual: L('style'), entertainment: L('story'),
+        interaction: L('chat'), relationship: L('relation'), immersive: L('asmr'), lifestyle: L('lifestyle'), knowledge: L('learn'),
+        'hot-recommend': L('hot'), 'hot-fresh': L('new'),
+        'daily-life': L('lifestyle'), 'fan-interact': L('chat', null, [], true),
+        'visual-photo': L('style'), 'visual-style': L('acg', null, [], true),
+        'story-content': L('story'), 'performance': L('music', null, [], true),
+        'live-content': L('chat'), 'private-interaction': L('chat'),
+        'couple-content': L('relation'), 'asmr': L('asmr'), 'pov': L('asmr'),
+        'travel-life': L('lifestyle', 'ls-travel'), 'food-life': L('lifestyle', 'ls-food'),
+        'fitness-life': L('fitness', 'fit-workout'), 'fashion-life': L('style', 'style-outfit'),
+        'emotion-knowledge': L('relation', 'rel-advice'), 'growth': L('learn', 'learn-skill'),
+        'hot-today': L('hot'), 'hot-viral': L('hot'), 'hot-engagement': L('hot'),
+        'new-creators': L('new'), 'latest-posts': L('new'),
         'daily-share': L('lifestyle', 'ls-vlog'),
-        'daily-behind': L('lifestyle', 'ls-bts'),
-        'daily-story': L('lifestyle', 'ls-vlog', ['故事分享']),
-        'fans-qa': L('chat', 'chat-qa'),
-        'fans-welfare': L('chat', 'chat-qa', ['粉丝福利'], true),
-        'fans-member': L('lifestyle', 'ls-bts', [], true),
+        'behind-scenes': L('lifestyle', 'ls-bts'),
+        'personal-story': L('lifestyle', 'ls-vlog', ['故事分享']),
+        'qa-interaction': L('chat', 'chat-qa'),
+        'fan-benefits': L('chat', 'chat-qa', ['粉丝福利'], true),
+        'member-content': L('lifestyle', 'ls-bts', [], true),
         'photo-art': L('style', 'style-art'),
         'photo-portrait': L('style', 'style-portrait'),
         'photo-fashion': L('style', 'style-outfit'),
-        'styling-cosplay': L('acg', 'acg-cosplay'),
-        'styling-character': L('acg', 'acg-character'),
-        'styling-creative': L('style', 'style-art', ['创意造型'], true),
-        'drama-sitcom': L('story', 'story-comedy', ['情景剧']),
-        'drama-role': L('story', 'story-role'),
-        'drama-story': L('story', 'story-short'),
-        'perform-dance': L('dance', 'dance-cover'),
-        'perform-music': L('music', 'music-play'),
-        'perform-talent': L('music', 'music-play', ['才艺'], true, { '游戏直播': L('gaming', 'game-live') }),
-        'live-real': L('chat', 'chat-casual'),
-        'live-chat': L('chat', 'chat-casual'),
-        'live-cohost': L('chat', 'chat-cohost'),
-        'private-custom': L('chat', 'chat-1v1', ['定制内容']),
-        'private-1v1': L('chat', 'chat-1v1'),
+        'cosplay': L('acg', 'acg-cosplay'),
+        'role-costume': L('acg', 'acg-character'),
+        'creative-style': L('style', 'style-art', ['创意造型'], true),
+        'short-drama': L('story', 'story-comedy', ['情景剧']),
+        'role-story': L('story', 'story-role'),
+        'storytelling': L('story', 'story-short'),
+        'dance': L('dance', 'dance-cover'),
+        'music': L('music', 'music-play'),
+        'talent': L('music', 'music-play', ['才艺'], true, { '游戏直播': L('gaming', 'game-live') }),
+        'live-show': L('chat', 'chat-casual'),
+        'chat-interaction': L('chat', 'chat-casual'),
+        'cohost-interaction': L('chat', 'chat-cohost'),
+        'custom-content': L('chat', 'chat-1v1', ['定制内容']),
+        'one-on-one': L('chat', 'chat-1v1'),
         'couple-daily': L('relation', 'rel-couple'),
-        'couple-duo': L('relation', 'rel-couple', ['双人合拍']),
-        'couple-story': L('relation', 'rel-story'),
-        'asmr-sound': L('asmr', 'immer-asmr'),
-        'asmr-relax': L('asmr', 'immer-sleep'),
+        'couple-interaction': L('relation', 'rel-couple', ['双人合拍']),
+        'emotion-story': L('relation', 'rel-story'),
+        'sound-experience': L('asmr', 'immer-asmr'),
+        'relax-company': L('asmr', 'immer-sleep'),
         'pov-experience': L('asmr', 'immer-pov'),
-        'pov-drama': L('asmr', 'immer-pov', ['剧情']),
+        'immersive-story': L('asmr', 'immer-pov', ['剧情']),
         'travel-log': L('lifestyle', 'ls-travel'),
         'food-share': L('lifestyle', 'ls-food'),
-        'fitness-train': L('fitness', 'fit-workout'),
-        'fashion-makeup': L('style', 'style-outfit', ['妆容']),
-        'emo-relationship': L('relation', 'rel-advice'),
-        'emo-communication': L('relation', 'rel-advice', ['沟通技巧']),
-        'growth-skill': L('learn', 'learn-skill')
+        'fitness-training': L('fitness', 'fit-workout'),
+        'outfit-beauty': L('style', 'style-outfit', ['妆容']),
+        'relationship-knowledge': L('relation', 'rel-advice'),
+        'emotion-communication': L('relation', 'rel-advice', ['沟通技巧']),
+        'skill-share': L('learn', 'learn-skill')
     };
 
     /** 默认树的繁体名（规格 §3.3）。运营新建的节点繁体名选填，没填时 nodeName 回落到简体 */
@@ -240,6 +260,9 @@
             });
         }
         walk(LEGACY_TREE);
+        Object.keys(LEGACY_ALIAS).forEach(function (old) {
+            if (legacyNames[LEGACY_ALIAS[old]]) legacyNames[old] = legacyNames[LEGACY_ALIAS[old]];
+        });
         return legacyNames;
     }
 
@@ -301,6 +324,7 @@
     }
 
     function mapLegacyId(oldId, context) {
+        if (LEGACY_ALIAS[oldId]) oldId = LEGACY_ALIAS[oldId];
         var base = LEGACY_MAP[oldId];
         if (!base) return { l1: 'uncategorized', l2: null, tags: [], needsReview: true };
         var tags = (context && context.hashtags) || [];

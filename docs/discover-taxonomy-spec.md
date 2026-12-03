@@ -47,7 +47,7 @@ v1.1 的用户端只展示一级，创作者必须选到三级。v2.0 改成「�
 | 一条内容挂几个一级 | 只挂一个。`primaryCategory` 是发现页内容一级的唯一筛选键。旧字段 `categories`（一条内容同时出现在多个一级）停止写入、停止参与筛选，迁移时不保留 |
 | `isLeaf` / `getLeaves` | `isLeaf` 表示「没有子节点的内容节点」。v2 里就是二级。它不读取 `ASSIGN_LEVEL`。发布校验用 `isAssignable()` |
 | 旧 id 映射 | 只有 `LEGACY_MAP` 一份。节点上不存 `legacy_ids` |
-| `perform-talent` | 默认进音乐，并标待复核。正文话题含 `游戏直播` 时进游戏，不待复核。`mapLegacyId` 必须能收下话题 |
+| `talent`（旧「才艺」） | 默认进音乐，并标待复核。正文话题含 `游戏直播` 时进游戏，不待复核。`mapLegacyId` 必须能收下话题 |
 | 「展示我」开关 | 关闭后，该创作者的帖子离开**全部**发现频道、内容一级和搜索（创作者与内容）。主页、关注流、直接链接仍可见 |
 | 敏感预选 | 12 个内容一级的 `default_rating` 都是 `all`。不预选 `sensitive`。用户端敏感过滤默认「标准」，标为敏感的内容模糊可见，不会让 ASMR、情感关系整栏为空 |
 | `exposed` | 不新增。用户端是否可见只看 `enabled` 和 `kind` |
@@ -336,14 +336,16 @@ v1 默认树留在文件里，只给迁移和断言用，不作为 `getTree()` �
 - 只带旧一级、没有二三级的帖子，落到映射表的新一级，`categoryId` 为空，出现在该一级的「全部」里，不进某个二级。
 - 旧的 `categories` 多归属不迁移。一条帖子只出现在一个内容一级。
 - 映射不到的 id：`l1 = 'uncategorized'`，`needsReview: true`。
+- 旧 id 以线上为准。下表的旧 id 来自线上测试环境后台「平台内容类别」（2026-12-03 读取），名称和层级与原型旧树完全相同，但大部分 id 不同。原型早期用过的 id（如 `fun`、`perform-talent`、`styling-cosplay`）只留在 `LEGACY_ALIAS` 里，先换算成线上 id 再查表，研发不需要实现它。
+- 有 4 个线上旧 id 与 v2 节点同名：`dance`、`music`（旧三级）、`asmr`（旧二级）、`lifestyle`（旧一级）。它们映射到的新一级正好是同名节点，含义不冲突。但不能靠「拿 id 去新树里查，查不到再走映射」来区分新旧：`dance`、`music` 会被当成新一级，丢掉二级落点（`dance-cover`、`music-play`）。线上的帖子、草稿和创作者类目要按本表一次性批量迁移，迁移后只存 v2 id。
 
 已知的结果集变化（深链仍然打开，内容不一定还在原来那一栏）：
 
 | 旧深链 | 打开后 | 帖子实际去向 |
 |---|---|---|
 | `?category=visual` | 写真时尚 | 带三级 id 的 Cosplay、角色装扮去二次元；创意造型去写真时尚并待复核 |
-| `?category=fun` | 剧情喜剧 | 舞蹈、音乐、才艺按三级离开这一栏 |
-| `?category=daily` 与 `?category=life` | 都进生活方式 | 粉丝问答去聊天陪伴；穿搭去写真时尚；健身去健身运动 |
+| `?category=entertainment` | 剧情喜剧 | 舞蹈、音乐、才艺按三级离开这一栏 |
+| `?category=daily` 与 `?category=lifestyle` | 都进生活方式 | 粉丝问答去聊天陪伴；穿搭去写真时尚；健身去健身运动 |
 | `?category=knowledge` | 知识播客 | 两性、情感交流去情感关系 |
 
 ### 5.2 `mapLegacyId(oldId, context)`
@@ -359,82 +361,82 @@ v1 默认树留在文件里，只给迁移和断言用，不作为 `getTree()` �
 | `hot` | 热门 | `hot`（频道） | null | false |
 | `daily` | 创作者日常 | `lifestyle` | null | false |
 | `visual` | 视觉美学 | `style` | null | false |
-| `fun` | 娱乐精选 | `story` | null | false |
-| `interact` | 互动时刻 | `chat` | null | false |
-| `emotion` | 情感关系 | `relation` | null | false |
+| `entertainment` | 娱乐精选 | `story` | null | false |
+| `interaction` | 互动时刻 | `chat` | null | false |
+| `relationship` | 情感关系 | `relation` | null | false |
 | `immersive` | 沉浸体验 | `asmr` | null | false |
-| `life` | 生活方式 | `lifestyle` | null | false |
+| `lifestyle` | 生活方式 | `lifestyle` | null | false |
 | `knowledge` | 知识分享 | `learn` | null | false |
 
 **旧二级**（深链落到新一级的「全部」，一对一的才带上二级）
 
 | 旧 id | l1 | l2 | needsReview |
 |---|---|---|---|
-| `hot-rec` | `hot` | null | false |
+| `hot-recommend` | `hot` | null | false |
 | `hot-fresh` | `new` | null | false |
 | `daily-life` | `lifestyle` | null | false |
-| `daily-fans` | `chat` | null | true |
+| `fan-interact` | `chat` | null | true |
 | `visual-photo` | `style` | null | false |
-| `visual-styling` | `acg` | null | true |
-| `fun-drama` | `story` | null | false |
-| `fun-perform` | `music` | null | true |
-| `interact-live` | `chat` | null | false |
-| `interact-private` | `chat` | null | false |
-| `emotion-couple` | `relation` | null | false |
-| `immersive-asmr` | `asmr` | null | false |
-| `immersive-pov` | `asmr` | null | false |
-| `life-travel` | `lifestyle` | `ls-travel` | false |
-| `life-food` | `lifestyle` | `ls-food` | false |
-| `life-fitness` | `fitness` | `fit-workout` | false |
-| `life-fashion` | `style` | `style-outfit` | false |
-| `knowledge-emotion` | `relation` | `rel-advice` | false |
-| `knowledge-growth` | `learn` | `learn-skill` | false |
+| `visual-style` | `acg` | null | true |
+| `story-content` | `story` | null | false |
+| `performance` | `music` | null | true |
+| `live-content` | `chat` | null | false |
+| `private-interaction` | `chat` | null | false |
+| `couple-content` | `relation` | null | false |
+| `asmr` | `asmr` | null | false |
+| `pov` | `asmr` | null | false |
+| `travel-life` | `lifestyle` | `ls-travel` | false |
+| `food-life` | `lifestyle` | `ls-food` | false |
+| `fitness-life` | `fitness` | `fit-workout` | false |
+| `fashion-life` | `style` | `style-outfit` | false |
+| `emotion-knowledge` | `relation` | `rel-advice` | false |
+| `growth` | `learn` | `learn-skill` | false |
 
-`fun-perform` 的三个三级里，舞蹈去舞蹈，音乐和默认才艺去音乐，所以二级深链打开音乐而不是剧情喜剧。`visual-styling` 打开二次元。这两条和「只看旧一级」的深链不是同一个落地页，以表为准。
+`performance` 的三个三级里，舞蹈去舞蹈，音乐和默认才艺去音乐，所以二级深链打开音乐而不是剧情喜剧。`visual-style` 打开二次元。这两条和「只看旧一级」的深链不是同一个落地页，以表为准。
 
 **旧三级**
 
 | 旧 id | l1 | l2 | 追加标签 | needsReview |
 |---|---|---|---|---|
-| `hot-today` `hot-viral` `hot-engaged` | `hot` | null | — | false |
-| `fresh-creator` `fresh-latest` | `new` | null | — | false |
+| `hot-today` `hot-viral` `hot-engagement` | `hot` | null | — | false |
+| `new-creators` `latest-posts` | `new` | null | — | false |
 | `daily-share` | `lifestyle` | `ls-vlog` | — | false |
-| `daily-behind` | `lifestyle` | `ls-bts` | — | false |
-| `daily-story` | `lifestyle` | `ls-vlog` | 故事分享 | false |
-| `fans-qa` | `chat` | `chat-qa` | — | false |
-| `fans-welfare` | `chat` | `chat-qa` | 粉丝福利 | true |
-| `fans-member` | `lifestyle` | `ls-bts` | — | true |
+| `behind-scenes` | `lifestyle` | `ls-bts` | — | false |
+| `personal-story` | `lifestyle` | `ls-vlog` | 故事分享 | false |
+| `qa-interaction` | `chat` | `chat-qa` | — | false |
+| `fan-benefits` | `chat` | `chat-qa` | 粉丝福利 | true |
+| `member-content` | `lifestyle` | `ls-bts` | — | true |
 | `photo-art` | `style` | `style-art` | — | false |
 | `photo-portrait` | `style` | `style-portrait` | — | false |
 | `photo-fashion` | `style` | `style-outfit` | — | false |
-| `styling-cosplay` | `acg` | `acg-cosplay` | — | false |
-| `styling-character` | `acg` | `acg-character` | — | false |
-| `styling-creative` | `style` | `style-art` | 创意造型 | true |
-| `drama-sitcom` | `story` | `story-comedy` | 情景剧 | false |
-| `drama-role` | `story` | `story-role` | — | false |
-| `drama-story` | `story` | `story-short` | — | false |
-| `perform-dance` | `dance` | `dance-cover` | — | false |
-| `perform-music` | `music` | `music-play` | — | false |
-| `perform-talent` | `music` | `music-play` | 才艺 | true |
-| `perform-talent` 且话题含 `游戏直播` | `gaming` | `game-live` | — | false |
-| `live-real` `live-chat` | `chat` | `chat-casual` | — | false |
-| `live-cohost` | `chat` | `chat-cohost` | — | false |
-| `private-custom` | `chat` | `chat-1v1` | 定制内容 | false |
-| `private-1v1` | `chat` | `chat-1v1` | — | false |
+| `cosplay` | `acg` | `acg-cosplay` | — | false |
+| `role-costume` | `acg` | `acg-character` | — | false |
+| `creative-style` | `style` | `style-art` | 创意造型 | true |
+| `short-drama` | `story` | `story-comedy` | 情景剧 | false |
+| `role-story` | `story` | `story-role` | — | false |
+| `storytelling` | `story` | `story-short` | — | false |
+| `dance` | `dance` | `dance-cover` | — | false |
+| `music` | `music` | `music-play` | — | false |
+| `talent` | `music` | `music-play` | 才艺 | true |
+| `talent` 且话题含 `游戏直播` | `gaming` | `game-live` | — | false |
+| `live-show` `chat-interaction` | `chat` | `chat-casual` | — | false |
+| `cohost-interaction` | `chat` | `chat-cohost` | — | false |
+| `custom-content` | `chat` | `chat-1v1` | 定制内容 | false |
+| `one-on-one` | `chat` | `chat-1v1` | — | false |
 | `couple-daily` | `relation` | `rel-couple` | — | false |
-| `couple-duo` | `relation` | `rel-couple` | 双人合拍 | false |
-| `couple-story` | `relation` | `rel-story` | — | false |
-| `asmr-sound` | `asmr` | `immer-asmr` | — | false |
-| `asmr-relax` | `asmr` | `immer-sleep` | — | false |
+| `couple-interaction` | `relation` | `rel-couple` | 双人合拍 | false |
+| `emotion-story` | `relation` | `rel-story` | — | false |
+| `sound-experience` | `asmr` | `immer-asmr` | — | false |
+| `relax-company` | `asmr` | `immer-sleep` | — | false |
 | `pov-experience` | `asmr` | `immer-pov` | — | false |
-| `pov-drama` | `asmr` | `immer-pov` | 剧情 | false |
+| `immersive-story` | `asmr` | `immer-pov` | 剧情 | false |
 | `travel-log` | `lifestyle` | `ls-travel` | — | false |
 | `food-share` | `lifestyle` | `ls-food` | — | false |
-| `fitness-train` | `fitness` | `fit-workout` | — | false |
-| `fashion-makeup` | `style` | `style-outfit` | 妆容 | false |
-| `emo-relationship` | `relation` | `rel-advice` | — | false |
-| `emo-communication` | `relation` | `rel-advice` | 沟通技巧 | false |
-| `growth-skill` | `learn` | `learn-skill` | — | false |
+| `fitness-training` | `fitness` | `fit-workout` | — | false |
+| `outfit-beauty` | `style` | `style-outfit` | 妆容 | false |
+| `relationship-knowledge` | `relation` | `rel-advice` | — | false |
+| `emotion-communication` | `relation` | `rel-advice` | 沟通技巧 | false |
+| `skill-share` | `learn` | `learn-skill` | — | false |
 
 热门下的五个旧三级是算法投放位，不是创作者类目。映射到频道后，`categoryId` 置空。
 
@@ -775,7 +777,7 @@ P2 的实现口径：新人帖只插在推荐、热门两个频道，且排序�
 
 - 清空本地存储后，发现页频道栏为四个频道加 12 个一级，默认热门。
 - 只存在 v1 键时，首次加载写出 v2，v1 键的原文还在。
-- `mapLegacyId` 对 v1 默认树全部 id 都返回 `l1`。`perform-talent` 在没有话题时去音乐且 `needsReview`，话题含 `游戏直播` 时去游戏且不待复核。
+- `mapLegacyId` 对 v1 默认树全部 id 都返回 `l1`。`talent` 在没有话题时去音乐且 `needsReview`，话题含 `游戏直播` 时去游戏且不待复核。
 - 旧的 `getLevel1`、`getPathLabel`、`onChange` 仍可调用。`isLeaf` 对二级为真，对旧三级 id 为假。
 - 保存一次树之后，`name_i18n`、`kind`、`default_rating` 还在。
 
