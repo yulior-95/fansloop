@@ -77,9 +77,11 @@
             Object.keys(payload).forEach(function (k) { if (payload[k] !== undefined) ad[k] = payload[k]; });
             ad.source = 'platform';
             ad.advertiserUid = 'PLATFORM';
-            if (ad.slotCode === 'home_banner' || ad.slotCode === 'live_room') {
+            if (ad.slotCode === 'live_room') {
                 ad.brandLogoUrl = '';
                 ad.title = '';
+                ad.copy = '';
+            } else if (ad.slotCode === 'home_banner') {
                 ad.copy = '';
             }
             global.FLAdStore.upsertAd(ad);

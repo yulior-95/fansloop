@@ -1043,6 +1043,25 @@
         }
     }
 
+    function slotPreviewLabel(slot) {
+        if (slot === 'home_banner') return '首页 Banner';
+        if (slot === 'live_room') return '直播间广告';
+        return '短视频信息流';
+    }
+
+    function previewAdBar(label) {
+        return '<div class="ad-style-mock-banner"><span class="ad-style-mock-badge">广告</span><strong>' + label + '</strong></div>';
+    }
+
+    function previewWebFrame(label) {
+        return '<div class="ad-style-mock-browser">' +
+            '<div class="ad-style-mock-chrome"><i></i><i></i><i></i><span></span></div>' +
+            previewAdBar(label) +
+            '<div class="ad-style-mock-tabs"><b>推荐</b><span>关注</span><span>直播</span></div>' +
+            '<div class="ad-style-mock-line"></div>' +
+            '</div>';
+    }
+
     /** 创编步骤 2：按广告位切换 WEB / H5 展示样式示意 */
     function syncSlotStylePreview() {
         var root = qs('#adSlotStylePreview');
@@ -1050,52 +1069,40 @@
         var web = qs('#adSlotPreviewWeb');
         if (!root || !h5 || !web) return;
         var slot = currentSlotCode();
+        var label = slotPreviewLabel(slot);
         root.hidden = false;
         root.setAttribute('data-slot', slot);
+        web.innerHTML = previewWebFrame(label);
         if (slot === 'home_banner') {
             h5.innerHTML =
                 '<div class="ad-style-mock-phone">' +
                 '<div class="ad-style-mock-statusbar"></div>' +
                 '<div class="ad-style-mock-nav"><span class="ad-style-mock-chip">广告</span></div>' +
-                '<div class="ad-style-mock-pop">弹框</div>' +
+                '<div class="ad-style-mock-pop">H5 弹框</div>' +
+                '<p class="ad-style-mock-note">图章 56×28，多条可左右滑动</p>' +
                 '<div class="ad-style-mock-line"></div><div class="ad-style-mock-line short"></div>' +
                 '</div>';
-            web.innerHTML =
-                '<div class="ad-style-mock-web">' +
-                '<div class="ad-style-mock-web-side"></div>' +
-                '<div class="ad-style-mock-web-main">' +
-                '<div class="ad-style-mock-banner"><strong>广告 · 首页 Banner</strong><span>推荐 2400×300 · 居中 cover</span></div>' +
-                '<div class="ad-style-mock-line"></div><div class="ad-style-mock-line"></div>' +
-                '</div></div>';
             return;
         }
-        /* 默认 / 信息流 */
         h5.innerHTML =
             '<div class="ad-style-mock-phone">' +
             '<div class="ad-style-mock-statusbar"></div>' +
-            '<div class="ad-style-mock-line"></div>' +
-            '<div class="ad-style-mock-feed"><strong>广告 · 信息流原生帖</strong><span>隔 ≥5 条内容插入</span></div>' +
-            '<div class="ad-style-mock-line short"></div>' +
+            previewAdBar(label) +
+            '<div class="ad-style-mock-line"></div><div class="ad-style-mock-line short"></div>' +
             '</div>';
-        web.innerHTML =
-            '<div class="ad-style-mock-web">' +
-            '<div class="ad-style-mock-web-side"></div>' +
-            '<div class="ad-style-mock-web-main">' +
-            '<div class="ad-style-mock-line"></div>' +
-            '<div class="ad-style-mock-feed"><strong>广告 · 竖滑原生帖</strong><span>与普通帖同构 · 单次最多 3 条</span></div>' +
-            '<div class="ad-style-mock-line short"></div>' +
-            '</div></div>';
     }
 
     function populateSlotSelect() {
         var sel = qs('[name="slotCode"]');
         if (!sel) return;
-        /* 用户端只展示可自助投放的广告位，不露出「仅平台运营」项 */
+        /* 用户端可投的广告位，另加直播间广告 */
+        var labelOverride = { live_room: '直播间广告' };
         var slots = FLAdStore.getSlots().filter(function (s) {
-            return s.userAllowed && s.enabled;
+            return s.enabled && (s.userAllowed || s.code === 'live_room');
         });
         sel.innerHTML = slots.map(function (s) {
-            return '<option value="' + esc(s.code) + '">' + esc(s.name) + '</option>';
+            var name = labelOverride[s.code] || s.name;
+            return '<option value="' + esc(s.code) + '">' + esc(name) + '</option>';
         }).join('');
         if (slots[0]) sel.value = slots[0].code;
         enhanceAdSelect(sel);
@@ -1144,7 +1151,11 @@
         var slotCode = currentSlotCode();
         var rule = FLAdService.MATERIAL_RULES && FLAdService.MATERIAL_RULES[slotCode];
         var maxImg = materialMaxImages(slotCode);
-        if (hint) hint.textContent = rule ? rule.hint : '请上传广告展示内容';
+        if (hint) {
+            hint.textContent = slotCode === 'live_room'
+                ? '直播间广告仅 1 张图，不可视频。须精确上传 1440×160（9:1）。'
+                : (rule ? rule.hint : '请上传广告展示内容');
+        }
         if (help) {
             if (slotCode === 'home_banner' && rule) {
                 help.innerHTML =
@@ -1212,20 +1223,17 @@
             }
             if (status) status.textContent = mat ? ('已上传 ' + mat.width + '×' + mat.height) : '未上传';
         });
+        applyBannerEnd();
     }
 
-    function ensureBannerRoleBox(draft) {
-        if (qs('#adBannerRoleBox')) {
-            renderBannerRoles(draft);
-            return;
-        }
-        var zone = qs('#adMaterialZone');
-        if (!zone || !zone.parentNode) return;
-        var box = document.createElement('div');
-        box.id = 'adBannerRoleBox';
-        box.className = 'ad-banner-roles';
-        box.hidden = currentSlotCode() !== 'home_banner';
-        box.innerHTML = BANNER_ROLES.map(function (spec) {
+    function bannerRoleBoxHtml() {
+        return '<label class="ad-role-end-label" for="adMaterialEnd">广告素材</label>' +
+            '<select id="adMaterialEnd" class="ad-select-native">' +
+            '<option value="h5">H5 · 图章 168×84 + 弹框 840×1120</option>' +
+            '<option value="web_banner">Web 横幅 · 2400×300 · ≤500KB</option>' +
+            '</select>' +
+            '<p class="ad-role-end-help"></p>' +
+            BANNER_ROLES.map(function (spec) {
             return '<div class="ad-role-card" data-role="' + spec.role + '">' +
                 '<h4>' + spec.title + '</h4>' +
                 '<p>' + spec.spec + ' · JPG/PNG/WebP</p>' +
@@ -1238,8 +1246,62 @@
                 '<input type="file" data-role-input="' + spec.role + '" accept="image/jpeg,image/png,image/webp" hidden>' +
                 '</div>';
         }).join('') +
-            '<button type="button" class="btn btn-secondary btn-sm" id="adBannerRoleDemo"><i class="fa-solid fa-flask"></i> 使用示例素材</button>';
-        zone.parentNode.insertBefore(box, zone.nextSibling);
+            '<button type="button" class="btn btn-secondary btn-sm" id="adBannerRoleDemo"><i class="fa-solid fa-flask"></i> 填入当前尺寸示例</button>';
+    }
+
+    function selectedBannerEnd() {
+        var sel = qs('#adMaterialEnd');
+        return sel && sel.value === 'web_banner' ? 'web_banner' : 'h5';
+    }
+
+    function applyBannerEnd() {
+        var box = qs('#adBannerRoleBox');
+        if (!box) return;
+        var end = selectedBannerEnd();
+        box.querySelectorAll('.ad-role-card').forEach(function (card) {
+            var role = card.getAttribute('data-role');
+            var show = end === 'h5' ? (role === 'h5_chip' || role === 'h5_popup') : role === 'web_banner';
+            card.hidden = !show;
+        });
+        var help = box.querySelector('.ad-role-end-help');
+        if (help) {
+            help.textContent = end === 'h5'
+                ? '选择 H5 后按尺寸提供两张图：图章 168×84（≤50KB）、弹框 840×1120（≤300KB）。提交前 Web 横幅也要上传。'
+                : 'Web 横幅须精确为 2400×300（≤500KB）。H5 图章和弹框请改选 H5，再按对应尺寸上传。';
+        }
+    }
+
+    function fillBannerSamples(draft, roles) {
+        Promise.all(roles.map(canvasRoleSample)).then(function (items) {
+            var next = (draft.materials || []).filter(function (m) {
+                return roles.indexOf(m.role) < 0;
+            });
+            draft.materials = next.concat(items);
+            syncDraftMaterials(draft);
+            renderBannerRoles(draft);
+            toast(roles.length > 1 ? '已按 H5 尺寸填入图章和弹框' : '已按 Web 横幅尺寸填入示例');
+        }).catch(function (err) {
+            toast((err && err.message) || '示例素材生成失败');
+        });
+    }
+
+    function ensureBannerRoleBox(draft) {
+        var box = qs('#adBannerRoleBox');
+        if (!box) {
+            var zone = qs('#adMaterialZone');
+            if (!zone || !zone.parentNode) return;
+            box = document.createElement('div');
+            box.id = 'adBannerRoleBox';
+            box.className = 'ad-banner-roles';
+            zone.parentNode.insertBefore(box, zone.nextSibling);
+        }
+        if (!box.querySelector('[data-role="h5_chip"]')) box.innerHTML = bannerRoleBoxHtml();
+        box.hidden = currentSlotCode() !== 'home_banner';
+        if (box.getAttribute('data-bound') === '1') {
+            renderBannerRoles(draft);
+            return;
+        }
+        box.setAttribute('data-bound', '1');
         box.addEventListener('click', function (e) {
             var pick = e.target.closest('[data-role-pick]');
             var clear = e.target.closest('[data-role-clear]');
@@ -1259,9 +1321,15 @@
             }
             if (e.target.closest('#adBannerRoleDemo')) {
                 e.preventDefault();
-                useDemoMaterial(draft);
+                fillBannerSamples(draft, selectedBannerEnd() === 'h5' ? ['h5_chip', 'h5_popup'] : ['web_banner']);
             }
         });
+        var endSel = box.querySelector('#adMaterialEnd');
+        if (endSel && endSel.getAttribute('data-bound') !== '1') {
+            endSel.setAttribute('data-bound', '1');
+            endSel.addEventListener('change', function () { applyBannerEnd(); });
+        }
+        applyBannerEnd();
         BANNER_ROLES.forEach(function (spec) {
             var input = box.querySelector('[data-role-input="' + spec.role + '"]');
             if (!input) return;
