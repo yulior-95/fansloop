@@ -40,16 +40,15 @@ article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid 
 .tag-new { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
 .tag-mod { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; }
 footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
-footer a { color: #93c5fd; }
+footer a, header a { color: #93c5fd; }
 td:last-child { min-width: 9em; }
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-    <h1>内容分类 P1 续</h1>
-    <p>上一份：<a href="prototype-fan-club-2026-12-03.html">粉丝团 · 2026-12-03</a>。分类口径仍以 <a href="prototype-changelog-2026-11-28.html">需求说明 · 2026-11-28</a> 的 P0 为基准，规格见 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a>。</p>
-    <p>范围：补齐 P0 留下的 H5 发布两列，以及搜索、资料分类、标签字典、审核改分类、18+ 总开关和开播可选一级。不含粉丝团、广告和热门分类热榜。</p>
+    <h1>内容分类</h1>
+    <p>对比基准：master <strong style="color:#fff">2026-12-03</strong>（<code>1fc92ce</code>）· 上一份记录 <a href="prototype-fan-club-2026-12-03.html">粉丝团 · 2026-12-03</a> · 规格 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a></p>
     <span class="badge">内容分类 · 2026-12-03</span>
     <span class="badge badge-h5">H5</span>
     <span class="badge badge-web">Web</span>
@@ -60,67 +59,126 @@ td:last-child { min-width: 9em; }
     <h2>目录</h2>
     <ol>
         <li><a href="#intro">说明与对比基准</a></li>
-        <li><a href="#publish">H5 发布两列</a></li>
-        <li><a href="#search">搜索结果</a></li>
-        <li><a href="#profile">资料里的发现分类</a></li>
-        <li><a href="#admin">标签、审核、举报与内容分级</a></li>
+        <li><a href="#overview">本次主题</a></li>
+        <li><a href="#tree">类目树与后台类目管理</a></li>
+        <li><a href="#discover">发现页</a></li>
+        <li><a href="#publish">发布选分类、分级和 AI 标记</a></li>
+        <li><a href="#adult">敏感过滤与 18+</a></li>
+        <li><a href="#search">搜索</a></li>
+        <li><a href="#profile">创作者分类</a></li>
+        <li><a href="#admin">标签、审核、举报与全局参数</a></li>
         <li><a href="#live">开播可选一级</a></li>
-        <li><a href="#p0fix">P0 验收回归修复</a></li>
         <li><a href="#compare">与上次对比一览</a></li>
-        <li><a href="#verify">建议验收路径</a></li>
+        <li><a href="#verify">验收路径</a></li>
         <li><a href="#files">主要文件</a></li>
     </ol>
 </nav>
 
 <article>
 <h2 id="intro">1. 说明与对比基准</h2>
-<blockquote>
-    2026-11-28 已把发现页改成四个频道加十二个内容一级，发布必须选到二级，并接上敏感过滤和 18+ 年龄确认。搜索页还是裸页，H5 发布弹层仍留着第三列，资料只能选主分类，标签字典只能看，审核和举报还不能改分类。2026-12-03 把这些缺口补上。分类数据仍是 <code>fl_content_taxonomy_v2</code>。
-</blockquote>
 <ul>
-    <li>详细口径见 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a>。</li>
-    <li>上一份同日记录是粉丝团，不改那份正文。本页只记分类。</li>
+    <li>对比 master <code>1fc92ce</code>。那时类目是三级树：用户端只看到 9 个抽象一级（热门、新鲜发现、创作者日常、粉丝互动、视觉美学等），二级只给运营归类，创作者发布必须选到三级；H5 发布页写死另一套中文树；内容没有分级字段。</li>
+    <li>口径以 <a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a> 为准。规格开头「分类功能升级与优化」列出的新口径（敏感默认「标准」、停用只关入口、推荐与热门分开计分、开播必选分级和一级、发布后修改、举报闭环等）尚未实现，本页不含它们。</li>
+    <li>类目数据存在 <code>fl_content_taxonomy_v2</code>，旧键只读，用于迁移。</li>
 </ul>
 
-<h2 id="publish">2. H5 发布两列</h2>
+<h2 id="overview">2. 本次主题</h2>
+<p>把发现页分类改成「4 个系统频道 + 12 个内容一级 + 二级」，二级是发布落点，Web、H5 和后台读同一棵树。围绕这棵树补齐：发现页筛选和空状态、发布时的分级与 AI 标记、敏感三档与 18+ 年龄确认、搜索结果页、创作者主分类和副分类、标签字典、审核和举报改分类、18+ 总开关，以及开播可选一级。</p>
+
+<h2 id="tree">3. 类目树与后台类目管理 <span class="tag-mod">改</span></h2>
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
         <tr>
-            <td>图文和视频的分类弹层去掉第三列，以及「选到二级即可」。只保留一级、二级两列，确认时仍必须选到可发布的二级。</td>
-            <td>
-                <a href="../pages/create-post.html">H5 发布图文</a> ·
-                <a href="../pages/create-video.html">H5 发布视频</a>
-            </td>
+            <td>三栏改为系统频道、内容一级、内容二级。频道是推荐、热门、新人、直播中；热门不能删、不能停。内容一级最多 12 个，停用的也占名额。编辑可改英文名和默认分级。旧三级 id 按映射表迁到 v2，旧深链（如 <code>category=visual</code>）自动跳到新一级（<code>category=style</code>）。</td>
+            <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
+        </tr>
+        <tr>
+            <td>频道和内容一级的上移、下移改动真实顺序，发现页频道栏跟着变。「恢复默认」弹窗写明恢复「频道、内容一级、二级」。删除仍有帖子的类目时，迁移目标可选兄弟二级、任一启用的一级或未归类，不列停用类目。</td>
+            <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
         </tr>
     </tbody>
 </table>
 
-<h2 id="search">3. 搜索结果</h2>
+<h2 id="discover">4. 发现页 <span class="tag-mod">改</span></h2>
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
         <tr>
-            <td>搜索结果页补上全站顶栏和侧栏，顶栏回填关键词。排序增加相关（默认）、最新、热门。「综合」依次列创作者（前 3）、分类（前 4）、内容（前 8），各带「查看全部」。创作者进主页，分类和内容进对应发现页。空结果提示没有找到，下面给热门分类（按当前可见帖子热度求和取前 4）和话题榜前 4 个话题。</td>
+            <td>频道栏先排推荐、热门、新人、直播中，再排内容一级，默认停在热门。选中内容一级后出现二级 chips。「直播中」只收正在直播的帖，按观看人数排序。</td>
+            <td><a href="../pages-web/discover.html">Web 发现</a></td>
+        </tr>
+        <tr>
+            <td>筛选条为「形式 / 付费 / 排序」，英文界面下标签和选项都翻译。直播中的排序框置灰并写「观看人数」，新人写「最新」。选中内容一级时，分类头显示「N 条内容」和前 5 位创作者头像，头像进入创作者主页。</td>
+            <td><a href="../pages-web/discover.html?category=style">Web 发现 · 写真时尚</a></td>
+        </tr>
+        <tr>
+            <td>空状态居中，按原因给提示：被 18+ 设置隐藏、被敏感设置隐藏、形式或付费筛选为空（「没有符合当前筛选的内容」+「清除筛选」）、没人在直播、分类暂无内容（「该分类暂无内容」+「去看看热门」）。</td>
+            <td><a href="../pages-web/discover.html?category=fitness&amp;format=live">Web 发现 · 健身运动 · 直播</a></td>
+        </tr>
+        <tr>
+            <td>详情显示「一级 / 二级」路径和标签。</td>
+            <td><a href="../pages-web/discover.html">Web 发现</a></td>
+        </tr>
+        <tr>
+            <td><span class="tag-new">新</span> H5 发现页：同样的频道栏和二级 chips，同样的分级过滤。H5 首页信息流 Tab 里加「分类」，点进 H5 发现页。</td>
+            <td><a href="../pages/discover.html">H5 发现</a> · <a href="../pages/home.html">H5 首页</a></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="publish">5. 发布选分类、分级和 AI 标记 <span class="tag-mod">改</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>图文和视频的分类抽屉只有一级、二级两列，必须选到二级才能确认，支持搜索分类（无结果写「未找到相关分类」）。分级（全年龄 / 敏感 / 18+）和 AI 标记（无 / 辅助 / 生成）是三选一按钮；AI 标记没有默认值，不选发布会标红提示，选上后红框消失。沉浸陪伴、情感关系下出现「这类内容常涉及敏感或成人主题，请按实际选择分级。」标签沿用页面原有的标签框，最多 10 个，按当前二级推荐标签。选 18+ 或敏感发布后，成功提示写明不会对所有人展示完整内容。</td>
+            <td><a href="../pages-web/create.html">Web 创建 · 图文动态</a></td>
+        </tr>
+        <tr>
+            <td>H5 图文和视频不再写死另一套中文树，改由共用脚本按类目 id 从同一棵树选择，后台改名、停用后已选值跟着更新。底部弹层盖住发布栏，只有两列；第二列先提示「请先选择一级分类」，选到二级前「确认选择」置灰。分级说明与 Web 一致；AI 标记只在发布被拦时标红。标签输入做了转义，显示为胶囊。</td>
+            <td><a href="../pages/create-post.html">H5 发布图文</a> · <a href="../pages/create-video.html">H5 发布视频</a></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="adult">6. 敏感过滤与 18+ <span class="tag-new">新</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>Web 与 H5 隐私设置共用 <code>fl_content_prefs_v1</code>。敏感内容分严格、标准、关闭三档，刷新后保留。严格档看不到敏感帖；标准档卡片上盖一层「敏感内容 · 点击查看」，第一次点击只解除模糊（本次会话内有效），第二次才打开详情；关闭档直接可见。</td>
+            <td><a href="../pages-web/settings-privacy.html#sensitive">Web 隐私设置</a> · <a href="../pages/settings-privacy.html">H5 隐私设置</a> · <a href="../pages-web/discover.html?category=asmr">Web 发现 · 沉浸陪伴</a></td>
+        </tr>
+        <tr>
+            <td>默认看不到 18+。在设置页或发现页筛选条末尾打开 18+ 时，先用出生年确认年龄，未满 18 岁不能通过；关掉再打开不再重复确认。游客（<code>?guest=1</code>）只看全年龄免费内容，最多 5 条，18+ 按钮写「登录后可设置」。</td>
+            <td><a href="../pages-web/discover.html">Web 发现</a> · <a href="../pages-web/settings-privacy.html">Web 隐私设置</a></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="search">7. 搜索 <span class="tag-new">新</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>新增 Web 搜索结果页，带全站顶栏和侧栏，顶栏回填关键词。排序为相关（默认）、最新、热门。「综合」依次列创作者（前 3）、分类（前 4）、内容（前 8），各带「查看全部」。创作者进主页，分类和内容进对应发现页。空结果下面给热门分类（按当前可见帖子热度求和取前 4）和话题榜前 4 个话题。</td>
             <td><a href="../pages-web/search.html?q=京都">Web 搜索 · 京都</a></td>
         </tr>
         <tr>
-            <td>带 <code>q</code> 时显示综合、创作者、内容、分类四个页签，以及可横滑的内容一级 chips。结果行可点：创作者进 H5 主页，分类和内容进 H5 发现页。空结果与 Web 相同。后台关掉 18+ 总开关后，H5 搜索也搜不到 18+ 内容。没有关键词时仍是原来的搜索历史和推荐创作者。</td>
+            <td>H5 搜索带关键词时显示综合、创作者、内容、分类四个页签，以及可横滑的内容一级 chips。结果行可点：创作者进 H5 主页，分类和内容进 H5 发现页。空结果与 Web 相同。没有关键词时仍是原来的搜索历史和推荐创作者。</td>
             <td><a href="../pages/search.html?q=京都">H5 搜索 · 京都</a></td>
         </tr>
     </tbody>
 </table>
 
-<h2 id="profile">4. 资料里的发现分类</h2>
+<h2 id="profile">8. 创作者分类 <span class="tag-new">新</span></h2>
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
         <tr>
-            <td>主分类之外可以再选最多两个副分类，副分类是内容一级。副分类下拉里不出现主分类和另一个副分类；主分类改成某个副分类时，该副分类自动去掉。开关仍是「在发现页和搜索中展示我」。Web 和 H5 编辑的是同一个「我」（Luna 🌙，<code>@lunamoon</code>）；Web 另有「演示：切换创作者」，用来验证别的作者关闭展示的效果。</td>
-            <td>
-                <a href="../pages-web/settings-account.html">Web 账号资料</a> ·
-                <a href="../pages/profile.html">H5 我的 · 编辑资料</a>
-            </td>
+            <td>编辑资料里可选一个主分类和最多两个副分类，都是内容一级。副分类下拉里不出现主分类和另一个副分类；主分类改成某个副分类时，该副分类自动去掉。开关「在发现页和搜索中展示我」关闭后，该创作者的帖子离开发现页和搜索。Web 和 H5 编辑的是同一个「我」（Luna 🌙，<code>@lunamoon</code>）；Web 另有「演示：切换创作者」，用来验证别的作者关闭展示的效果。</td>
+            <td><a href="../pages-web/settings-account.html">Web 账号资料</a> · <a href="../pages/profile.html">H5 我的 · 编辑资料</a></td>
         </tr>
         <tr>
             <td>没手动保存过的作者，主分类按已发帖的一级众数显示，并列取最新发布的一条，旁边注明「按已发帖自动推算」。改动任意一项后改为手动。</td>
@@ -138,16 +196,16 @@ td:last-child { min-width: 9em; }
     </tbody>
 </table>
 
-<h2 id="admin">5. 标签、审核、举报与内容分级</h2>
+<h2 id="admin">9. 标签、审核、举报与全局参数 <span class="tag-new">新</span></h2>
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
         <tr>
-            <td>标签字典可以新增、停用、把 A 合并进 B。新增时拒绝重名和禁用词。停用后发布页不再推荐该标签，包括写在二级推荐标签里的同名词。合并后 A 的关联二级并入 B，发布页原本推荐 A 的地方改推 B，演示帖上的同名标签改成 B。列表显示关联二级和使用次数。禁用词仍只链到敏感词管理，不自动导入。</td>
+            <td>新增标签字典：新增、停用、把 A 合并进 B。新增时拒绝重名和禁用词。停用后发布页不再推荐该标签，包括写在二级推荐标签里的同名词。合并后 A 的关联二级并入 B，发布页原本推荐 A 的地方改推 B，演示帖上的同名标签改成 B。列表显示关联二级和使用次数。禁用词只链到敏感词管理，不自动导入。</td>
             <td><a href="../admin-prototype/content-tags.html">标签字典</a></td>
         </tr>
         <tr>
-            <td>内容审核详情显示一级、二级、分级和 AI 标记（中文），可以改分类。改分类面板显示原分类，必须选到二级才能保存；保存或取消后回到原来的详情。覆盖记在 <code>fl_content_review_overrides_v1</code>，含原值、新值、操作人、时间。状态增加「待复核」，能滤出旧类目迁入的「外滩夜色机位」；改过分类后它离开「待复核」。顺带修好本页筛选：原来「查询」按钮不生效，分页总数也不随筛选更新。</td>
+            <td>内容审核详情显示一级、二级、分级和 AI 标记，可以改分类。改分类面板显示原分类，必须选到二级才能保存；保存或取消后回到原来的详情。覆盖记在 <code>fl_content_review_overrides_v1</code>，含原值、新值、操作人、时间。状态增加「待复核」，能滤出旧类目迁入的「外滩夜色机位」；改过分类后它离开「待复核」。顺带修好本页筛选：原来「查询」按钮不生效，分页总数也不随筛选更新。</td>
             <td><a href="../admin-prototype/content-review.html">内容审核</a></td>
         </tr>
         <tr>
@@ -161,7 +219,7 @@ td:last-child { min-width: 9em; }
     </tbody>
 </table>
 
-<h2 id="live">6. 开播可选一级</h2>
+<h2 id="live">10. 开播可选一级 <span class="tag-new">新</span></h2>
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
@@ -175,94 +233,61 @@ td:last-child { min-width: 9em; }
     </tbody>
 </table>
 
-<h2 id="p0fix">7. P0 验收回归修复</h2>
-<p>按 <a href="discover-taxonomy-spec.md">规格第 15 节</a>把 P0 重新走了一遍，修掉下面这些问题。</p>
+<h2 id="compare">11. 与上次对比一览</h2>
 <table>
-    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <thead><tr><th>项</th><th>上次（master <code>1fc92ce</code>）</th><th>本次</th></tr></thead>
     <tbody>
-        <tr>
-            <td><span class="tag-mod">改</span> 敏感「标准」档：遮罩改成卡片上单独一层，「敏感内容 · 点击查看」清楚可读。第一次点击只解除模糊（本次会话内有效），第二次才打开详情。以前文字跟着封面一起模糊，点击直接进详情看到原图。</td>
-            <td><a href="../pages-web/discover.html?category=asmr">Web 发现 · 沉浸陪伴</a> · <a href="../pages-web/settings-privacy.html#sensitive">隐私设置</a></td>
-        </tr>
-        <tr>
-            <td><span class="tag-mod">改</span> 后台频道和内容一级的上移、下移真正改动顺序，发现页频道栏跟着变。以前只提示「排序已更新」，顺序不变。「恢复默认」弹窗改写为「频道、内容一级、二级」。</td>
-            <td><a href="../admin-prototype/content-categories.html">平台内容类别管理</a></td>
-        </tr>
-        <tr>
-            <td><span class="tag-mod">改</span> 发现页筛选条标签为「形式 / 付费 / 排序」，英文下选项也翻译。直播中的排序框置灰并写「观看人数」，新人写「最新」。分类头显示「N 条内容」和前 5 位创作者头像，头像进入 <code>creator-profile.html?u=</code>。</td>
-            <td><a href="../pages-web/discover.html?category=style">Web 发现 · 写真时尚</a></td>
-        </tr>
-        <tr>
-            <td><span class="tag-mod">改</span> 空状态：说明和按钮不再重复（「该分类暂无内容」+「去看看热门」）；形式、付费筛选导致的空显示「没有符合当前筛选的内容」和「清除筛选」，直播中加付费筛选为空时不再误报「没有人在直播」。补回丢失的 <code>.disc-empty</code> 样式，空状态居中。</td>
-            <td><a href="../pages-web/discover.html?category=fitness&amp;format=live">Web 发现 · 健身运动 · 直播</a></td>
-        </tr>
-        <tr>
-            <td><span class="tag-mod">改</span> Web 发布：分级和 AI 标记改为三选一按钮，标签沿用页面原有的标签框样式；去掉旧的静态「添加标签（最多 8 个）」。AI 标记没选时标红并提示，选上后红框消失。沉浸陪伴、情感关系下出现「这类内容常涉及敏感或成人主题，请按实际选择分级。」分类搜索无结果写「未找到相关分类」。选 18+ 或敏感发布后，成功提示不再写「所有人可在发现页查看完整内容」。</td>
-            <td><a href="../pages-web/create.html">Web 创建 · 图文动态</a></td>
-        </tr>
-        <tr>
-            <td><span class="tag-mod">改</span> H5 发布：分类弹层盖住底部发布栏（以前发布栏压在弹层上、中间露出底下页面）。弹层改由共用脚本按类目 id 选择，页面里不再有 <code>catData</code>；后台改名、停用后已选值跟着更新。「请先选择一级分类」「该分类暂无可选子类，请选择其他分类」在第二列提示，确认按钮未选到二级时置灰。分级说明与 Web 一致。AI 标记只在发布被拦时标红提示。标签输入做了转义，并改成胶囊样式。</td>
-            <td><a href="../pages/create-post.html">H5 发布图文</a> · <a href="../pages/create-video.html">H5 发布视频</a></td>
-        </tr>
-    </tbody>
-</table>
-
-<h2 id="compare">8. 与上次对比一览</h2>
-<table>
-    <thead><tr><th>项</th><th>上次（2026-11-28 分类 P0）</th><th>本次（2026-12-03）</th></tr></thead>
-    <tbody>
-        <tr><td>H5 发布分类</td><td>弹层里还有第三列「选到二级即可」</td><td><span class="tag-mod">改</span> 只剩一级和二级</td></tr>
-        <tr><td>Web 搜索</td><td>有结果页，没有顶栏侧栏，也不能按最新排</td><td><span class="tag-mod">改</span> 全站壳；排序为相关 / 最新 / 热门</td></tr>
-        <tr><td>H5 搜索</td><td>有关键词时只在原列表上插一段标题</td><td><span class="tag-new">新</span> 综合、创作者、内容、分类，加一级 chips</td></tr>
-        <tr><td>资料分类</td><td>只能选主分类</td><td><span class="tag-mod">改</span> 最多两个副分类</td></tr>
-        <tr><td>标签字典</td><td>只能看</td><td><span class="tag-mod">改</span> 新增（查重、禁用词）、停用、合并，并作用到发布页推荐</td></tr>
-        <tr><td>创作者主页</td><td>不显示分类</td><td><span class="tag-new">新</span> 昵称下显示主分类和副分类；没设置时自动按已发帖推算</td></tr>
-        <tr><td>后台删除类目</td><td>迁移目标只有其他一级下的二级</td><td><span class="tag-mod">改</span> 可迁到兄弟二级、任一启用的一级或未归类；不列停用类目</td></tr>
+        <tr><td>类目结构</td><td>三级树；用户只看 9 个抽象一级，含热门</td><td><span class="tag-mod">改</span> 4 个频道 + 12 个具体一级 + 二级</td></tr>
+        <tr><td>后台类目</td><td>一级 / 二级 / 三级三栏</td><td><span class="tag-mod">改</span> 频道 / 一级 / 二级；排序同步发现页；删除可迁到一级、二级或未归类</td></tr>
+        <tr><td>发现页</td><td>只有一级频道栏</td><td><span class="tag-mod">改</span> 二级 chips、形式 / 付费 / 排序筛选、分类头、按原因的空状态</td></tr>
+        <tr><td>H5 发现</td><td>没有</td><td><span class="tag-new">新</span> H5 发现页，首页加「分类」入口</td></tr>
+        <tr><td>Web 发布</td><td>必须选到三级</td><td><span class="tag-mod">改</span> 选到二级，并选分级和 AI 标记</td></tr>
+        <tr><td>H5 发布</td><td>页面内写死另一套中文树</td><td><span class="tag-mod">改</span> 读同一棵树，两列弹层，分级和 AI 标记与 Web 一致</td></tr>
+        <tr><td>分级</td><td>没有分级字段；隐私设置的敏感过滤只是静态选项</td><td><span class="tag-new">新</span> 全年龄 / 敏感 / 18+；敏感三档生效；18+ 年龄确认</td></tr>
+        <tr><td>Web 搜索</td><td>没有结果页</td><td><span class="tag-new">新</span> 结果页，综合 / 创作者 / 内容 / 分类，排序相关 / 最新 / 热门</td></tr>
+        <tr><td>H5 搜索</td><td>只有搜索历史和推荐创作者</td><td><span class="tag-new">新</span> 带关键词时四个页签和一级 chips</td></tr>
+        <tr><td>创作者分类</td><td>没有</td><td><span class="tag-new">新</span> 主分类 + 最多两个副分类，主页展示，可关闭「展示我」</td></tr>
+        <tr><td>标签字典</td><td>没有</td><td><span class="tag-new">新</span> 新增（查重、禁用词）、停用、合并，并作用到发布页推荐</td></tr>
         <tr><td>审核 / 举报</td><td>不能改分类</td><td><span class="tag-new">新</span> 改分类；待复核；举报「重新分类」</td></tr>
-        <tr><td>18+ 总开关</td><td>只有用户自己的开关</td><td><span class="tag-new">新</span> 全局参数可关掉，发现页按钮和两端设置开关随之消失，H5 搜索也不出成人内容</td></tr>
-        <tr><td>开播分类</td><td>没有</td><td><span class="tag-new">新</span> 可选一个一级，不选也能开播</td></tr>
-        <tr><td>敏感标准档</td><td>遮罩文字看不清，点击直接进详情</td><td><span class="tag-mod">改</span> 文字可读，先解除模糊再打开</td></tr>
-        <tr><td>后台一级排序</td><td>提示成功但顺序不变</td><td><span class="tag-mod">改</span> 顺序生效并同步发现页</td></tr>
-        <tr><td>发现页空状态</td><td>文案和按钮重复，左对齐；筛选为空也说「暂无内容」</td><td><span class="tag-mod">改</span> 居中；新增「没有符合当前筛选的内容 · 清除筛选」</td></tr>
-        <tr><td>H5 分类弹层</td><td>被底部发布栏压住</td><td><span class="tag-mod">改</span> 弹层在最上层，按 id 选择</td></tr>
-        <tr><td>粉丝团 / 广告</td><td>同日另有粉丝团记录</td><td>本页不改</td></tr>
+        <tr><td>全局参数</td><td>没有内容分级</td><td><span class="tag-new">新</span> 18+ 总开关、新人天数、标签上限</td></tr>
+        <tr><td>开播</td><td>不选分类</td><td><span class="tag-new">新</span> 可选一个一级</td></tr>
     </tbody>
 </table>
 
-<h2 id="verify">9. 建议验收路径</h2>
+<h2 id="verify">12. 验收路径</h2>
 <ol>
-    <li>H5：<a href="../pages/create-post.html">发布图文</a> 和 <a href="../pages/create-video.html">发布视频</a> → 打开内容分类。弹层只有两列，没有「选到二级即可」。</li>
-    <li>Web：<a href="../pages-web/search.html?q=京都">搜索「京都」</a>。左侧是全站侧栏，排序里能切到「最新」。结果里有京都樱花和东京探店。</li>
-    <li>H5：<a href="../pages/search.html?q=京都">搜索「京都」</a>。页签为综合、创作者、内容、分类，下面是一级 chips。不带 <code>q</code> 时仍是搜索历史。</li>
-    <li>Web <a href="../pages-web/settings-account.html">账号资料</a>：默认编辑「我（Luna 🌙）」，主分类旁有「按已发帖自动推算」。把副分类 1 选成「二次元」，再把主分类也改成「二次元」，副分类 1 自动回到「未选择」。打开 H5 <a href="../pages/profile.html">我的</a>，昵称下显示同样的分类；点右侧铅笔打开编辑资料，下拉值与 Web 一致，「展示我」和「保存更改」不被底栏挡住。</li>
+    <li>Web <a href="../pages-web/discover.html">发现页</a>：频道栏第一项是推荐，默认停在热门。点「舞蹈」，出现二级 chips。点「直播中」，列表只剩正在直播的帖，排序框置灰并写「观看人数」。打开 <a href="../pages-web/discover.html?category=visual">category=visual</a>，地址变成 <code>category=style</code>。</li>
+    <li><a href="../pages-web/discover.html?category=fitness&amp;format=live">发现 · 健身运动 · 形式直播</a>：居中显示「没有符合当前筛选的内容」，点「清除筛选」恢复列表。右上角语言切到 English，筛选条变成 Format / Access / Sort。</li>
+    <li>H5 <a href="../pages/home.html">首页</a> 点「分类」进入 <a href="../pages/discover.html">H5 发现</a>，频道栏与 Web 一致，点内容一级出现二级。</li>
+    <li>后台 <a href="../admin-prototype/content-categories.html">平台内容类别管理</a>：三栏为频道 / 一级 / 二级，热门的停用开关无效，已有 12 个一级时不能再新增。把「音乐」上移一位、把「直播中」上移一位，另一个标签页的 <a href="../pages-web/discover.html">发现页</a> 频道栏变成推荐、热门、直播中、新人，音乐排在舞蹈前面。</li>
+    <li>Web <a href="../pages-web/create.html">创建 · 图文动态</a>：分类抽屉只有两列，不选二级不能确认。选「沉浸陪伴 / ASMR」，分级下方出现敏感说明。不选 AI 标记点发布，AI 标记标红；选上后红框消失。页面上只有一个标签框，满 10 个后不能再加。选 18+ 发布，成功提示写明 18+ 内容默认不在发现页展示。</li>
+    <li>H5 <a href="../pages/create-post.html">发布图文</a> 和 <a href="../pages/create-video.html">发布视频</a>：打开内容分类，弹层盖住底部发布栏，只有两列；第二列先提示「请先选择一级分类」，选到二级前「确认选择」置灰。选「情感关系」下的二级后，分级下方出现与 Web 相同的说明。</li>
+    <li>Web <a href="../pages-web/settings-privacy.html#sensitive">隐私设置</a> 把敏感内容设为「标准」，打开 <a href="../pages-web/discover.html?category=asmr">发现 · 沉浸陪伴</a>：卡片中间写「敏感内容 · 点击查看」。点一下变清晰、不打开详情；再点才打开详情。设为「严格」后这些帖不再出现。打开「显示 18+ 内容」，填未满 18 岁的出生年被拒绝。H5 <a href="../pages/settings-privacy.html">隐私设置</a> 显示同样的选择。</li>
+    <li>Web <a href="../pages-web/search.html?q=京都">搜索「京都」</a>：左侧是全站侧栏，排序里能切到「最新」，结果里有京都樱花和东京探店。H5 <a href="../pages/search.html?q=京都">搜索「京都」</a>：页签为综合、创作者、内容、分类，下面是一级 chips；不带 <code>q</code> 时仍是搜索历史。</li>
+    <li>Web <a href="../pages-web/settings-account.html">账号资料</a>：默认编辑「我（Luna 🌙）」，主分类旁有「按已发帖自动推算」。把副分类 1 选成「二次元」，再把主分类也改成「二次元」，副分类 1 自动回到「未选择」。打开 H5 <a href="../pages/profile.html">我的</a>，昵称下显示同样的分类；点右侧铅笔打开编辑资料，下拉值与 Web 一致。</li>
     <li>Web <a href="../pages-web/creator-profile.html">创作者主页</a> 与 H5 <a href="../pages/creator-profile.html?u=lensjourney">创作者主页 · lensjourney</a>：昵称下有分类，点击进入发现页对应一级。</li>
     <li>后台 <a href="../admin-prototype/content-tags.html">标签字典</a>：新增「ootd」提示已有同名标签，新增「博彩」提示包含不允许的标签。停用「K-pop」后，Web 创建页选「舞蹈 / 翻跳」不再推荐 K-pop。把「胶片」合并进「OOTD」后，列表里不再有「胶片」，OOTD 的关联二级多出「人像写真」，创建页选「人像写真」推荐 OOTD。</li>
     <li>后台 <a href="../admin-prototype/content-review.html">内容审核</a>：状态选「待复核」并点查询，只剩「外滩夜色机位」，分页显示共 1 条。打开详情点「改分类」，只选一级就保存会提示选到二级；选好二级保存后回到详情，分类已更新，再筛「待复核」就没有这条了。<a href="../admin-prototype/content-reports.html">举报记录</a>（可先点「注入演示数据」）待处理行有「重新分类」，面板写明原分类未记录。</li>
-    <li>后台 <a href="../admin-prototype/settings-global.html">全局参数</a>：每帖标签上限填 99 点保存，提示须在 1–30 之间。关掉「允许 18+」并保存。回到 <a href="../pages-web/discover.html">发现页</a>，筛选条末尾不再有 18+ 按钮；Web 与 H5 <a href="../pages/settings-privacy.html">隐私设置</a> 里没有「显示 18+ 内容」；<a href="../pages/search.html?q=测试&tab=posts">H5 搜索「测试」</a> 的内容里没有带 18+ 的帖。</li>
+    <li>后台 <a href="../admin-prototype/settings-global.html">全局参数</a>：每帖标签上限填 99 点保存，提示须在 1–30 之间。关掉「允许 18+」并保存。回到 <a href="../pages-web/discover.html">发现页</a>，筛选条末尾不再有 18+ 按钮；Web 与 H5 <a href="../pages/settings-privacy.html">隐私设置</a> 里没有「显示 18+ 内容」；<a href="../pages/search.html?q=测试&amp;tab=posts">H5 搜索「测试」</a> 的内容里没有带 18+ 的帖。</li>
     <li>Web 创建页切到直播，或打开 <a href="../pages/live-host.html">H5 开播前</a>：分类下拉可以选一级，也可以保持「不选择」。</li>
-    <li>Web <a href="../pages-web/settings-privacy.html#sensitive">隐私设置</a> 把敏感内容设为「标准」，打开 <a href="../pages-web/discover.html?category=asmr">发现 · 沉浸陪伴</a>：卡片中间写「敏感内容 · 点击查看」。点一下变清晰、不打开详情；再点才打开详情。刷新后仍清晰（本次会话内有效）。</li>
-    <li>后台 <a href="../admin-prototype/content-categories.html">平台内容类别管理</a>：把「音乐」上移一位、把「直播中」上移一位。另一个标签页的 <a href="../pages-web/discover.html">发现页</a> 频道栏变成推荐、热门、直播中、新人，内容一级里音乐排在舞蹈前面。</li>
-    <li><a href="../pages-web/discover.html?category=fitness&amp;format=live">发现 · 健身运动 · 形式直播</a>：居中显示「没有符合当前筛选的内容」，点「清除筛选」恢复列表。切到 <a href="../pages-web/discover.html?category=live">直播中</a>，排序框置灰并写「观看人数」。右上角语言切到 English，筛选条变成 Format / Access / Sort。</li>
-    <li>Web <a href="../pages-web/create.html">创建 · 图文动态</a>：选「沉浸陪伴 / ASMR」，分级下方出现敏感说明。不选 AI 标记点发布，AI 标记标红；选上后红框消失。页面上只有一个标签框，满 10 个后不能再加。选 18+ 发布，成功提示写明 18+ 内容默认不在发现页展示。</li>
-    <li>H5 <a href="../pages/create-post.html">发布图文</a>：打开内容分类，弹层盖住底部发布栏；第二列先提示「请先选择一级分类」，选到二级前「确认选择」置灰。选「情感关系」下的二级后，分级下方出现同一句说明。</li>
 </ol>
-<p>上一份同日记录见 <a href="prototype-fan-club-2026-12-03.html">粉丝团 · 2026-12-03</a>。分类 P0 见 <a href="prototype-changelog-2026-11-28.html">2026-11-28</a>。</p>
 
-<h2 id="files">10. 主要文件</h2>
+<h2 id="files">13. 主要文件</h2>
 <ul>
-    <li>H5 发布：<code>pages/create-post.html</code>、<code>pages/create-video.html</code></li>
-    <li>搜索：<code>pages-web/search.html</code>、<code>pages/search.html</code>、<code>js-web/search-results-core.js</code>、<code>js-web/search-results-page.js</code></li>
-    <li>资料与主页：<code>js-web/creator-taxonomy-store.js</code>、<code>js-web/creator-taxonomy-badge.js</code>（新）、<code>js-web/settings-creator-taxonomy.js</code>、<code>pages-web/settings-account.html</code>、<code>pages-web/profile.html</code>、<code>pages-web/creator-profile.html</code>、<code>pages/profile.html</code>、<code>pages/creator-profile.html</code>、<code>js/h5-profile-taxonomy.js</code></li>
-    <li>18+ 与标签：<code>js-web/settings-content-prefs.js</code>、<code>pages-web/settings-privacy.html</code>、<code>pages/settings-privacy.html</code>、<code>js-web/content-tag-store.js</code>、<code>js-web/discover-taxonomy.js</code></li>
-    <li>后台：<code>admin-prototype/content-tags.html</code>、<code>admin-prototype/content-review.html</code>、<code>admin-prototype/js/content-review-page.js</code>、<code>admin-prototype/content-reports.html</code>、<code>admin-prototype/js/content-reports-page.js</code>、<code>admin-prototype/js/content-reclassify.js</code>、<code>admin-prototype/settings-global.html</code>、<code>admin-prototype/content-categories.html</code>、<code>admin-prototype/js/content-categories-page.js</code>、<code>admin-prototype/js/admin-pagination.js</code>、<code>admin-prototype/js/admin-nav.js</code></li>
+    <li>类目与偏好数据：<code>js-web/content-taxonomy-store.js</code>、<code>js-web/content-tag-store.js</code>（新）、<code>js-web/content-prefs-store.js</code>（新）、<code>js-web/content-policy-store.js</code>（新）、<code>js-web/creator-taxonomy-store.js</code>（新），以及引用 <code>content-taxonomy-store.js</code> 的页面（版本号 v=3）</li>
+    <li>发现页：<code>pages-web/discover.html</code>、<code>js-web/discover-taxonomy.js</code>、<code>js-web/discover-access.js</code>、<code>js-web/discover-page.js</code>、<code>js-web/discover-detail.js</code>、<code>css-web/discover-v2.css</code>、<code>js-web/ui-i18n.js</code>、<code>pages/discover.html</code>（新）、<code>js/h5-discover-page.js</code>（新）、<code>pages/home.html</code></li>
+    <li>发布：<code>pages-web/create.html</code>、<code>js-web/create-category-select.js</code>、<code>css-web/create-category.css</code>、<code>js-web/create-studio.js</code>、<code>pages/create-post.html</code>、<code>pages/create-video.html</code>、<code>js/h5-create-category.js</code>（新）、<code>js/h5-create-tags.js</code></li>
+    <li>敏感与 18+：<code>pages-web/settings-privacy.html</code>、<code>pages/settings-privacy.html</code>、<code>js-web/settings-content-prefs.js</code>、<code>js-web/age-gate-modal.js</code>（新）</li>
+    <li>搜索：<code>pages-web/search.html</code>（新）、<code>pages/search.html</code>、<code>js-web/search-results-core.js</code>（新）、<code>js-web/search-results-page.js</code></li>
+    <li>创作者分类：<code>js-web/creator-taxonomy-badge.js</code>（新）、<code>js-web/settings-creator-taxonomy.js</code>、<code>pages-web/settings-account.html</code>、<code>pages-web/profile.html</code>、<code>pages-web/creator-profile.html</code>、<code>pages/profile.html</code>、<code>pages/creator-profile.html</code>、<code>js/h5-profile-taxonomy.js</code></li>
+    <li>后台：<code>admin-prototype/content-categories.html</code>、<code>admin-prototype/js/content-categories-page.js</code>、<code>admin-prototype/content-tags.html</code>（新）、<code>admin-prototype/content-review.html</code>、<code>admin-prototype/js/content-review-page.js</code>、<code>admin-prototype/content-reports.html</code>、<code>admin-prototype/js/content-reports-page.js</code>、<code>admin-prototype/js/content-reclassify.js</code>（新）、<code>admin-prototype/settings-global.html</code>、<code>admin-prototype/js/admin-pagination.js</code>、<code>admin-prototype/js/admin-nav.js</code></li>
     <li>开播：<code>pages-web/create.html</code>、<code>pages/live-host.html</code></li>
-    <li>P0 回归修复：<code>js-web/discover-page.js</code>、<code>js-web/discover-detail.js</code>、<code>css-web/discover-v2.css</code>、<code>js-web/ui-i18n.js</code>、<code>pages-web/discover.html</code>、<code>js-web/content-taxonomy-store.js</code>（<code>ratingNote</code>）、<code>js-web/create-category-select.js</code>、<code>css-web/create-category.css</code>、<code>js-web/create-studio.js</code>、<code>js/h5-create-category.js</code>（新）、<code>js/h5-create-tags.js</code>、<code>admin-prototype/js/content-categories-page.js</code>，以及引用 <code>content-taxonomy-store.js</code> 的页面（版本号改为 v=3）</li>
     <li>规格：<code>docs/discover-taxonomy-spec.md</code>、本文</li>
 </ul>
 </article>
 
 <footer>
-    GOODFANS 静态原型 · 内容分类 · 2026-12-03 · 上一份：<a href="prototype-fan-club-2026-12-03.html">2026-12-03 粉丝团</a> · 分类 P0：<a href="prototype-changelog-2026-11-28.html">2026-11-28</a>
+    GOODFANS 静态原型 · 内容分类 · 2026-12-03 · 对比 master <code>1fc92ce</code> · 上一份：<a href="prototype-fan-club-2026-12-03.html">2026-12-03 粉丝团</a> · 规格：<a href="discover-taxonomy-spec.md">discover-taxonomy-spec.md</a>
 </footer>
 </div>
 </body>
