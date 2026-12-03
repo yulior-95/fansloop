@@ -321,15 +321,22 @@
     var used = posts.filter(function (p) {
       return p.categoryId === node.id || p.primaryCategory === node.id;
     });
-    var rootId = (node.kind === 'content' && node.level === 1) ? node.id : (TX.rootIdOf(node.id) || node.id);
-    var targets = (TX.getLeaves ? TX.getLeaves({ includeDisabled: true }) : []).filter(function (item) {
-      var root = item.path && item.path[0];
-      return root && root.id !== rootId && item.node.id !== node.id;
+    // 迁移目标：启用中的内容一级（落到该一级的「全部」）和启用中的二级，外加未归类。
+    // 删一级时排除它自己和它下面的二级；删二级时排除它自己，同一一级下的兄弟二级和父一级都可选。
+    var deletingL1 = level === 2;
+    var targetOpts = [];
+    (TX.getContentL1 ? TX.getContentL1() : []).forEach(function (l1) {
+      if (deletingL1 && l1.id === node.id) return;
+      targetOpts.push({ id: l1.id, label: l1.name + ' / 全部' });
+      (TX.getL2 ? TX.getL2(l1.id) : []).forEach(function (l2) {
+        if (l2.id === node.id || l2.enabled === false) return;
+        targetOpts.push({ id: l2.id, label: l1.name + ' / ' + l2.name });
+      });
     });
     var targetHtml = used.length
       ? '<div class="cc-form-row"><label>迁移到</label><select class="ant-input" id="ccMoveTarget">' +
-        targets.map(function (item) {
-          return '<option value="' + esc(item.node.id) + '">' + esc(item.path.map(function (n) { return n.name; }).join(' / ')) + '</option>';
+        targetOpts.map(function (item) {
+          return '<option value="' + esc(item.id) + '">' + esc(item.label) + '</option>';
         }).join('') +
         '<option value="uncategorized">未归类</option></select></div>'
       : '';

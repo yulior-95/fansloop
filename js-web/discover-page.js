@@ -192,9 +192,12 @@
                 ['engaged', t('disc_sort_engaged', '互动最多')]
             ]);
         var prefs = window.FL_CONTENT_PREFS && window.FL_CONTENT_PREFS.get ? window.FL_CONTENT_PREFS.get() : { showAdult: false };
+        var policy = window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.get ? window.FL_CONTENT_POLICY.get() : { adultEnabled: true };
         var guest = A.isGuest && A.isGuest();
-        bar.innerHTML += '<button type="button" class="sub-chip' + (!guest && prefs.showAdult ? ' active' : '') + '" id="discAdultToggle">' +
-            (guest ? '登录后可设置' : '18+') + '</button>';
+        if (policy.adultEnabled !== false) {
+            bar.innerHTML += '<button type="button" class="sub-chip' + (!guest && prefs.showAdult ? ' active' : '') + '" id="discAdultToggle">' +
+                (guest ? '登录后可设置' : '18+') + '</button>';
+        }
         var sortSel = bar.querySelector('select[data-filter="sort"]');
         if (sortSel) sortSel.disabled = lockSort;
     }

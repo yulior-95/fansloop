@@ -1529,6 +1529,11 @@
                             <div class="info"><div class="ti">允许分享</div><div class="sub">关闭后无法被分享到其它平台</div></div>
                             <div class="switch on" id="switchAllowShare"></div>
                         </div>
+                        <div class="setting-row" data-live-only>
+                            <div class="ic-cell"><i class="fa-solid fa-folder-tree"></i></div>
+                            <div class="info"><div class="ti">直播分类</div><div class="sub">可选。不选时，直播中仍按正在直播收录。</div></div>
+                            <select id="liveL1" style="min-width:140px"></select>
+                        </div>
                         <div class="live-config-block" id="liveConfigSection" data-live-only data-live-now-only style="display:none">
                             <div class="lc-head"><i class="fa-solid fa-display"></i> 直播配置 <span class="lc-badge">OBS 推流</span></div>
                             <div class="stream-rows">
@@ -1755,7 +1760,7 @@
 <script src="../js-web/fl-live-reservation.js"></script>
 <script src="../js-web/live-meta-store.js"></script>
 <script src="../js-web/content-policy-store.js?v=1"></script>
-<script src="../js-web/content-tag-store.js?v=1"></script>
+<script src="../js-web/content-tag-store.js?v=2"></script>
 <script src="../js-web/content-taxonomy-store.js?v=2"></script>
 <script src="../js-web/create-category-select.js?v=4"></script>
 <script src="../js/creator-subscription-store.js"></script>
@@ -1764,6 +1769,21 @@
 <script src="../js-web/create-studio.js?v=4"></script>
 <script src="../js-web/create-audience-visibility.js"></script>
 <script src="../js-web/create-studio-live.js"></script>
+<script>
+(function () {
+    var sel = document.getElementById('liveL1');
+    var TX = window.FL_CONTENT_TAXONOMY;
+    if (!sel || !TX) return;
+    var saved = '';
+    try { saved = sessionStorage.getItem('fl_live_l1_v1') || ''; } catch (e) {}
+    sel.innerHTML = '<option value="">不选择</option>' + TX.getContentL1().map(function (n) {
+        return '<option value="' + n.id + '"' + (n.id === saved ? ' selected' : '') + '>' + TX.nodeName(n) + '</option>';
+    }).join('');
+    sel.onchange = function () {
+        try { sessionStorage.setItem('fl_live_l1_v1', sel.value); } catch (e) {}
+    };
+})();
+</script>
 <script src="../js-web/home-feed-v2.js"></script>
 <script>
 if (window.location.hash === '#pending') {

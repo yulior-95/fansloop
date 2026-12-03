@@ -100,6 +100,7 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
             <li data-check="mic"><i class="fa-regular fa-circle"></i><span>麦克风 · 用于语音互动</span></li>
             <li class="done"><i class="fa-solid fa-circle-check"></i><span>标题与变现设置已从创建页带入</span></li>
         </ul>
+        <label style="display:block;margin:10px 0;font-size:13px">直播分类（可选）<select id="lhLiveL1" style="margin-left:8px"></select></label>
         <div class="lh-prep-actions">
             <button type="button" class="btn btn-primary" id="lhBtnGoLive"><i class="fa-solid fa-tower-broadcast"></i> 开始直播</button>
         </div>
@@ -262,6 +263,22 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
 <script>if (window.FLFanClubStore) FLFanClubStore.setContextHost('luna');</script>
 <script src="../js/fan-club-ui.js"></script>
 <script src="../js/h5-live-host-cohost.js"></script>
+<script src="../js-web/content-taxonomy-store.js?v=2"></script>
+<script>
+(function () {
+    var sel = document.getElementById('lhLiveL1');
+    var TX = window.FL_CONTENT_TAXONOMY;
+    if (!sel || !TX) return;
+    var saved = '';
+    try { saved = sessionStorage.getItem('fl_live_l1_v1') || ''; } catch (e) {}
+    sel.innerHTML = '<option value="">不选择</option>' + TX.getContentL1().map(function (n) {
+        return '<option value="' + n.id + '"' + (n.id === saved ? ' selected' : '') + '>' + n.name + '</option>';
+    }).join('');
+    sel.onchange = function () {
+        try { sessionStorage.setItem('fl_live_l1_v1', sel.value); } catch (e) {}
+    };
+})();
+</script>
 <script src="../js/h5-live-host-page.js"></script>
 </body>
 </html>

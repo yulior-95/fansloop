@@ -427,7 +427,7 @@
 
   inject("js/admin-auth.js", window.AdminAuth);
   inject("js/admin-todos.js?v=3", window.AdminTodos);
-  inject("js/admin-pagination.js?v=20261203off", window.AdminPager);
+  inject("js/admin-pagination.js?v=20261203tax", window.AdminPager);
   inject("js/admin-date-picker.js", window.AdminDatePicker);
   inject("js/admin-form-controls.js", window.AdminFormControls);
   inject("js/admin-filter-toolbar.js", window.AdminFilterToolbar);

@@ -65,7 +65,6 @@ textarea{min-height:100px;resize:vertical}
 .cat-sheet{width:100%;background:var(--bg-sheet);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--border-color);padding:12px}
 .cat-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cat-col{background:var(--bg-inset);border:1px solid var(--border-color);border-radius:10px;max-height:220px;overflow:auto}
-#catCol3{display:none}
 .cat-opt{padding:8px 10px;font-size:12px;color:var(--text-secondary);cursor:pointer}
 .cat-opt.on{background:rgba(168,85,247,.18);color:var(--text-primary)}
 </style>
@@ -175,7 +174,6 @@ textarea{min-height:100px;resize:vertical}
     <div class="cat-cols">
       <div class="cat-col" id="catCol1"></div>
       <div class="cat-col" id="catCol2"></div>
-      <div class="cat-col" id="catCol3"></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-secondary" id="catClearBtn">清空</button><button class="btn btn-primary" id="catConfirmBtn">确认选择</button></div>
   </div>
@@ -183,7 +181,7 @@ textarea{min-height:100px;resize:vertical}
 
 <div class="home-indicator"></div>
 <script src="../js-web/content-policy-store.js?v=1"></script>
-<script src="../js-web/content-tag-store.js?v=1"></script>
+<script src="../js-web/content-tag-store.js?v=2"></script>
 <script src="../js-web/content-taxonomy-store.js?v=2"></script>
 <script src="../js/h5-create-tags.js?v=2"></script>
 <script src="../js/digital-h5-nav.js"></script>
@@ -215,15 +213,13 @@ textarea{min-height:100px;resize:vertical}
   var catPath=['','',''],catDraft=['','',''];
   function counters(){ tc.textContent=(title.value||'').length+' / 20'; dc.textContent=(desc.value||'').length+' / 3000'; }
   function renderCatCols(){
-    var c1=document.getElementById('catCol1'), c2=document.getElementById('catCol2'), c3=document.getElementById('catCol3');
+    var c1=document.getElementById('catCol1'), c2=document.getElementById('catCol2');
     var l1=Object.keys(catData);
     c1.innerHTML=l1.map(function(n){return '<div class="cat-opt'+(catDraft[0]===n?' on':'')+'" data-lv="1">'+n+'</div>'}).join('');
     var l2=catDraft[0]?Object.keys(catData[catDraft[0]]):[];
     c2.innerHTML=l2.map(function(n){return '<div class="cat-opt'+(catDraft[1]===n?' on':'')+'" data-lv="2">'+n+'</div>'}).join('');
-    if(c3) c3.innerHTML='<div class="cat-opt" style="opacity:.55">选到二级即可</div>';
     c1.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[0]=el.textContent; catDraft[1]=''; catDraft[2]=''; renderCatCols(); }; });
     c2.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[1]=el.textContent; catDraft[2]=''; renderCatCols(); }; });
-    c3.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[2]=el.textContent; renderCatCols(); }; });
   }
   function syncMonetize(){
     var hasFree=moneyGrid.querySelector('[data-mode="free"]').classList.contains('on');

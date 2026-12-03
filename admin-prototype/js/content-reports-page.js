@@ -187,6 +187,7 @@
       var ops = '<button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-cr-act="view" data-id="' + esc(row.id) + '">详情</button>';
       if (row.status === 'pending') {
         ops +=
+          '<button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-cr-act="reclass" data-id="' + esc(row.id) + '">重新分类</button>' +
           '<button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-cr-act="handle" data-id="' + esc(row.id) + '">标记处理</button>' +
           '<button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-cr-act="ignore" data-id="' + esc(row.id) + '" style="color:#8c8c8c">忽略</button>';
       } else {
@@ -313,6 +314,15 @@
     var id = btn.getAttribute('data-id');
     var act = btn.getAttribute('data-cr-act');
     if (act === 'view') openDetail(id);
+    else if (act === 'reclass') {
+      var row = findRow(id);
+      if (row && window.FL_CONTENT_RECLASSIFY) {
+        window.FL_CONTENT_RECLASSIFY.open({
+          id: row.contentId || row.id,
+          title: row.contentTitle || row.id
+        });
+      }
+    }
     else if (act === 'handle') promptHandle(id, 'handled');
     else if (act === 'ignore') promptHandle(id, 'ignored');
     else if (act === 'reopen') updateStatus(id, 'pending', '');

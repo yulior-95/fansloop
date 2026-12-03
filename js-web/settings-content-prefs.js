@@ -15,7 +15,10 @@
         var sw = document.getElementById('adultSwitch');
         var row = document.getElementById('adult');
         var policyOn = !POL || !POL.get || POL.get().adultEnabled !== false;
-        if (row) row.hidden = !policyOn;
+        if (row) {
+            row.hidden = !policyOn;
+            row.style.display = policyOn ? '' : 'none';
+        }
         if (!sw) return;
         sw.classList.toggle('on', !!prefs.showAdult);
         sw.setAttribute('aria-checked', prefs.showAdult ? 'true' : 'false');
@@ -46,4 +49,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint);
     else paint();
     P.onChange(paint);
+    if (POL && POL.onChange) POL.onChange(paint);
 })();

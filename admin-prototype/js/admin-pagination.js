@@ -175,6 +175,11 @@
 
     mount.setAttribute("data-bound", "1");
     apply();
+    /** 页面用 innerHTML 重绘 tbody 后调用，重新计数并分页 */
+    tbody._adminPagerRefresh = function () {
+      pager.resetPage();
+      apply();
+    };
 
     return { pager: pager, refresh: apply };
   }

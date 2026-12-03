@@ -52,10 +52,19 @@
             }).slice(0, 5);
         }
         var access = global.FL_DISCOVER_ACCESS;
+        var query = String(q || '').toLowerCase();
         if (opts.sort === 'new') {
             list.sort(function (a, b) { return Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0); });
-        } else if (access && access.hotScore) {
+        } else if (opts.sort === 'hot' && access && access.hotScore) {
             list.sort(function (a, b) { return access.hotScore(b) - access.hotScore(a); });
+        } else if (query) {
+            function rel(p) {
+                var title = String(p.title || '').toLowerCase();
+                if (title === query) return 3;
+                if (title.indexOf(query) >= 0) return 2;
+                return 1;
+            }
+            list.sort(function (a, b) { return rel(b) - rel(a); });
         }
         var creators = [];
         var seen = {};
@@ -78,5 +87,38 @@
         if (TX && TX.searchNodes && q && q.charAt(0) !== '#') cats = TX.searchNodes(q).slice(0, 12);
         return { posts: list, creators: creators, topics: topics, cats: cats };
     }
-    global.FL_SEARCH_RESULTS = { search: search };
+    function scoreOf(p) {
+        var access = global.FL_DISCOVER_ACCESS;
+        if (access && access.hotScore) return access.hotScore(p);
+        return (Number(p.likes) || 0) + (Number(p.comments) || 0) * 2;
+    }
+
+    /** 热门内容一级：按当前用户能看到的帖子热度求和，降序；没有帖子的一级排在后面并保持后台顺序 */
+    function hotL1(limit) {
+        var TX = tx();
+        var l1s = TX ? TX.getContentL1() : [];
+        var sum = {};
+        posts().forEach(function (p) {
+            if (hidden(p) || !discoverable(p) || !p.primaryCategory) return;
+            sum[p.primaryCategory] = (sum[p.primaryCategory] || 0) + scoreOf(p);
+        });
+        return l1s.map(function (n, i) { return { node: n, score: sum[n.id] || 0, i: i }; })
+            .sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); })
+            .slice(0, limit || 4)
+            .map(function (x) { return x.node; });
+    }
+
+    /** 热门话题：读话题榜（topics-leaderboard-catalog.js），未引入时返回空数组。name 不带 # */
+    function hotTopics(limit) {
+        var fn = global.FL_getTopicsLeaderboardHotTopics;
+        if (typeof fn !== 'function') return [];
+        var rows = [];
+        try { rows = fn(limit || 4) || []; } catch (e) { return []; }
+        return rows.map(function (t) {
+            var raw = typeof t === 'string' ? t : (t && (t.name || t.title || t.t)) || '';
+            return { name: String(raw).replace(/^[#\s]+/, '').trim(), href: (t && t.href) || '' };
+        }).filter(function (t) { return t.name; }).slice(0, limit || 4);
+    }
+
+    global.FL_SEARCH_RESULTS = { search: search, hotL1: hotL1, hotTopics: hotTopics };
 })(typeof window !== 'undefined' ? window : this);

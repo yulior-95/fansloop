@@ -619,17 +619,22 @@
         get posts() { return posts(); },
         hashtagMap: HASHTAG_MAP,
         payOf: payOf,
+        /** 删除类目前把演示帖迁走：目标可以是内容二级、内容一级或未归类，不能是频道。合并进已有覆盖，不冲掉标签合并写入的 tags */
         reassignCategory: function (fromId, toId) {
             var TXN = global.FL_CONTENT_TAXONOMY;
             var target = TXN && TXN.getNode(toId);
-            var primary = target && target.kind === 'content' && TXN.isLeaf(toId) ? TXN.rootIdOf(toId) : null;
+            var next;
+            if (target && target.kind === 'content' && TXN.isLeaf(toId)) {
+                next = { primaryCategory: TXN.rootIdOf(toId), categoryId: toId };
+            } else if (target && target.kind === 'content' && TXN.getPath(toId).length === 1) {
+                next = { primaryCategory: toId, categoryId: null };
+            } else {
+                next = { primaryCategory: 'uncategorized', categoryId: null, needsReview: true };
+            }
             var map = readOverrides();
             posts().forEach(function (p) {
                 if (p.categoryId === fromId || p.primaryCategory === fromId) {
-                    map[p.id] = {
-                        categoryId: primary ? toId : null,
-                        primaryCategory: primary || 'uncategorized'
-                    };
+                    map[p.id] = Object.assign({}, map[p.id], next);
                 }
             });
             try { localStorage.setItem('fl_discover_post_category_overrides_v1', JSON.stringify(map)); } catch (e) { /* ignore */ }

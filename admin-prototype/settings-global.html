@@ -30,6 +30,9 @@
       </div>
       <div class="admin-alert-google" style="margin-bottom:20px"><i class="fa-brands fa-google" style="margin-top:2px"></i><div><strong>保存须谷歌验证</strong>：各子页「保存」「发布」前将弹出谷歌验证码输入框；密钥在「成员账号」创建时分配，用于登录与敏感操作二次确认。</div></div>
 
+      <h2 class="sg-section-title"><i class="fa-solid fa-shield-halved" style="margin-right:6px;color:#eb2f96"></i>内容分级</h2>
+      <div class="sg-grid" id="sgContentPolicy"></div>
+
       <h2 class="sg-section-title"><i class="fa-solid fa-coins" style="margin-right:6px;color:#fa8c16"></i>资产与限额</h2>
       <div class="sg-grid" id="sgAssetMount"></div>
 
@@ -41,7 +44,59 @@
     </main>
   </div>
 </div>
+<script src="../js-web/content-policy-store.js"></script>
 <script src="js/admin-nav.js?v=20261104c"></script>
+<script src="js/admin-modal.js"></script>
 <script src="js/settings-global.js"></script>
+<script>
+/* 内容分级：写入 fl_content_policy_v1。改完点「保存」才生效，与同页其他配置一致 */
+(function () {
+  var box = document.getElementById('sgContentPolicy');
+  var P = window.FL_CONTENT_POLICY;
+  if (!box || !P) return;
+  function toast(msg, type) {
+    if (window.AdminModal && AdminModal.toast) AdminModal.toast(msg, type);
+  }
+  function paint() {
+    var data = P.get();
+    box.innerHTML =
+      '<div class="sg-card sg-policy-card" style="grid-column:1/-1;cursor:default">' +
+        '<div class="sg-card-head"><div class="sg-card-ic purple"><i class="fa-solid fa-shield-halved"></i></div><div><h3>内容分级</h3><p>18+ 总开关、游客可见范围、新人频道天数、每帖标签上限。用户端 Web 与 H5 共用。</p></div></div>' +
+        '<div class="sg-policy-grid">' +
+          '<label class="sg-policy-item"><span class="lb">18+ 总开关</span><span class="ctl"><input type="checkbox" id="sgAdult"' + (data.adultEnabled !== false ? ' checked' : '') + '> 允许 18+ 内容</span><span class="hint">关闭后用户端不显示 18+ 开关，成人内容不可见</span></label>' +
+          '<label class="sg-policy-item"><span class="lb">游客可见分级</span><span class="ctl"><input class="ant-input" value="全年龄" disabled></span><span class="hint">固定全年龄，不可改</span></label>' +
+          '<label class="sg-policy-item"><span class="lb">新人天数</span><span class="ctl"><input class="ant-input" id="sgNewDays" type="number" min="1" max="365" value="' + (data.newCreatorDays || 30) + '"></span><span class="hint">入驻不超过该天数进「新人」频道，1–365</span></label>' +
+          '<label class="sg-policy-item"><span class="lb">每帖标签上限</span><span class="ctl"><input class="ant-input" id="sgTagMax" type="number" min="1" max="30" value="' + (data.tagMax || 10) + '"></span><span class="hint">风格标签与话题合计，1–30</span></label>' +
+        '</div>' +
+        '<div class="sg-card-foot"><span class="ant-tag ant-tag-purple">fl_content_policy_v1</span><button type="button" class="ant-btn ant-btn-primary" id="sgPolicySave">保存</button></div>' +
+      '</div>';
+    document.getElementById('sgPolicySave').onclick = save;
+  }
+  function save() {
+    var days = parseInt(document.getElementById('sgNewDays').value, 10);
+    var max = parseInt(document.getElementById('sgTagMax').value, 10);
+    if (!(days >= 1 && days <= 365)) { toast('新人天数须在 1–365 之间', 'warning'); return; }
+    if (!(max >= 1 && max <= 30)) { toast('每帖标签上限须在 1–30 之间', 'warning'); return; }
+    P.set({
+      adultEnabled: document.getElementById('sgAdult').checked,
+      newCreatorDays: days,
+      tagMax: max
+    });
+    paint();
+    toast('内容分级已保存', 'success');
+  }
+  P.onChange(function () { if (!box.contains(document.activeElement)) paint(); });
+  paint();
+})();
+</script>
+<style>
+.sg-policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; margin: 12px 0; }
+.sg-policy-item { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.sg-policy-item .lb { font-weight: 600; color: rgba(0,0,0,.85); }
+.sg-policy-item .ctl { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.sg-policy-item .ctl .ant-input { width: 100%; max-width: 180px; }
+.sg-policy-item .hint { font-size: 12px; color: rgba(0,0,0,.45); }
+.sg-policy-card .sg-card-foot { align-items: center; }
+</style>
 </body>
 </html>
