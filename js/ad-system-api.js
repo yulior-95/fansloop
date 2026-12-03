@@ -281,7 +281,7 @@
             fairWeight: true,
             closable: true,
             popupEnabled: true,
-            popupStaySec: 3,
+            popupStaySec: 5,
             popupMaskCloses: true,
             popupPerAdDaily: 3,
             popupMinIntervalHours: 1,
@@ -769,7 +769,7 @@
         else dailyTotal = num(dailyTotal, null);
         return {
             popupEnabled: slot.popupEnabled != null ? !!slot.popupEnabled : d.popupEnabled !== false,
-            popupStaySec: num(slot.popupStaySec, d.popupStaySec || 3),
+            popupStaySec: num(slot.popupStaySec, d.popupStaySec || 5),
             popupMaskCloses: slot.popupMaskCloses != null ? !!slot.popupMaskCloses : d.popupMaskCloses !== false,
             popupPerAdDaily: num(slot.popupPerAdDaily, d.popupPerAdDaily != null ? d.popupPerAdDaily : 3),
             popupMinIntervalMs: num(slot.popupMinIntervalHours, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1) * 3600000,

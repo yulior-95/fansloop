@@ -78,9 +78,9 @@
             code: 'home_banner', name: '首页 Banner', page: '首页顶部（WEB 横幅 / H5 图章 + 弹框）', types: ['品牌曝光', '活动推广'],
             spec: '三套图必传：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）；JPG/PNG/WebP，禁视频，尺寸不符报错',
             rotateSec: 5, maxPerSession: 5, dailyCap: 8, fallbackMode: 'hide', closable: true,
-            popupEnabled: true, popupStaySec: 3, popupMaskCloses: true, popupPerAdDaily: 3,
+            popupEnabled: true, popupStaySec: 5, popupMaskCloses: true, popupPerAdDaily: 3,
             popupMinIntervalHours: 1, popupSkipSearch: true, chipSlideMs: 300,
-            interval: 'Web 横幅与 H5 图章轮播 5s；同屏最多 5 条；可关闭。H5 推荐页弹框 3 秒后缩回图章',
+            interval: 'Web 横幅与 H5 图章轮播 5s；同屏最多 5 条；可关闭。H5 推荐页弹框 5 秒后缩回图章',
             cap: '同用户同广告每日最多 8 次', fallback: '隐藏广告位区域',
             enabled: true, userAllowed: true
         },
@@ -160,9 +160,9 @@
     /** 广告通知：每种业务情况各一条样例 */
     var DEMO_NOTICE_CATALOG_VERSION = 1;
     /** Banner/直播间素材规范文案（单图、禁视频、推荐尺寸） */
-    var DEMO_SLOT_SPEC_VERSION = 5;
+    var DEMO_SLOT_SPEC_VERSION = 6;
     /** 首页 Banner 演示素材补上 H5 图章 / 弹框角色图 */
-    var DEMO_H5_BANNER_MATERIAL_VERSION = 1;
+    var DEMO_H5_BANNER_MATERIAL_VERSION = 6;
 
     function syntheticAdvertisers() {
         return [
@@ -2043,28 +2043,117 @@
         ];
     }
 
+    function svgData(w, h, inner) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + inner + '</svg>';
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function demoChipSvg(spec) {
+        return svgData(168, 84,
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0" stop-color="' + spec.c1 + '"/>' +
+            '<stop offset="1" stop-color="' + spec.c2 + '"/></linearGradient></defs>' +
+            '<rect width="168" height="84" fill="url(#g)"/>' +
+            '<circle cx="140" cy="70" r="28" fill="#fff" fill-opacity=".14"/>' +
+            '<text x="18" y="56" fill="' + spec.ink + '" font-size="30" font-weight="700" font-family="PingFang SC, sans-serif">' + spec.chipTitle + '</text>');
+    }
+
+    function demoPopSvg(spec) {
+        return svgData(840, 1120,
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="' + spec.c1 + '"/>' +
+            '<stop offset="0.48" stop-color="' + spec.c2 + '"/>' +
+            '<stop offset="1" stop-color="' + spec.c3 + '"/></linearGradient></defs>' +
+            '<rect width="840" height="1120" fill="url(#g)"/>' +
+            '<circle cx="690" cy="160" r="210" fill="#fff" fill-opacity=".12"/>' +
+            '<circle cx="120" cy="980" r="160" fill="#000" fill-opacity=".06"/>' +
+            spec.popMark +
+            '<text x="72" y="860" fill="' + spec.ink + '" font-size="58" font-weight="700" font-family="PingFang SC, sans-serif">' + spec.popTitle + '</text>' +
+            '<text x="72" y="924" fill="' + spec.ink + '" fill-opacity=".78" font-size="30" font-family="PingFang SC, sans-serif">' + spec.popSub + '</text>');
+    }
+
+    var CHIP_BOTTLE =
+        '<g fill="none">' +
+        '<rect x="22" y="16" width="10" height="7" rx="2" fill="#fff"/>' +
+        '<rect x="16" y="24" width="22" height="40" rx="8" fill="#fff"/>' +
+        '<rect x="16" y="40" width="22" height="12" fill="#f9a8d4"/>' +
+        '</g>';
+    var POP_BOTTLE =
+        '<g>' +
+        '<rect x="372" y="210" width="96" height="54" rx="16" fill="#fff"/>' +
+        '<path d="M330 280h180c8 90 28 150 28 230 0 90-46 150-118 150s-118-60-118-150c0-80 20-140 28-230z" fill="#fff"/>' +
+        '<path d="M348 430h144c4 40 10 70 10 100 0 50-28 86-82 86s-82-36-82-86c0-30 6-60 10-100z" fill="#f9a8d4"/>' +
+        '<circle cx="420" cy="360" r="16" fill="#e23d9a"/>' +
+        '</g>';
+    var CHIP_GIFT =
+        '<g>' +
+        '<rect x="14" y="28" width="34" height="28" rx="4" fill="#fff"/>' +
+        '<rect x="14" y="20" width="34" height="12" rx="3" fill="#fff" fill-opacity=".9"/>' +
+        '<rect x="28" y="20" width="6" height="36" fill="#e23d9a"/>' +
+        '<path d="M31 20c-8-12-18-4-8 4M31 20c8-12 18-4 8 4" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '</g>';
+    var POP_GIFT =
+        '<g>' +
+        '<rect x="250" y="340" width="340" height="250" rx="28" fill="#fff"/>' +
+        '<rect x="250" y="250" width="340" height="100" rx="24" fill="#fff" fill-opacity=".92"/>' +
+        '<rect x="394" y="250" width="52" height="340" fill="#e23d9a"/>' +
+        '<path d="M420 250c-70-120-170-30-70 40M420 250c70-120 170-30 70 40" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>' +
+        '</g>';
+    var CHIP_STAR =
+        '<g transform="translate(16,18)">' +
+        '<path d="M18 2l4.5 10 11 .8-8.4 7 2.6 10.6L18 25l-9.7 5.4 2.6-10.6L2.5 12.8l11-.8z" fill="#fff"/>' +
+        '</g>';
+    var POP_STAR =
+        '<g transform="translate(250,180)">' +
+        '<path d="M170 20l42 96 104 8-80 66 24 102L170 240 80 292l24-102L24 124l104-8z" fill="#fff"/>' +
+        '</g>';
+
     function applyH5BannerMaterialMigration(data) {
         if (!data || (data.demoH5BannerMaterialVersion || 0) >= DEMO_H5_BANNER_MATERIAL_VERSION) return data;
         var seeds = {
-            AD20260318001: 'ad-banner-pro',
-            AD20261109002: 'ad-banner-serum',
-            AD20261109005: 'ad-banner-member',
-            'AD-T01-BANNER': 't01-banner',
-            'AD-T01-PAUSE': 't01-pause',
-            'AD-T01-START': 't01-start'
+            AD20260318001: {
+                key: 'ad-banner-pro', ink: '#fff', c1: '#312e81', c2: '#7c5cff', c3: '#e23d9a',
+                chipTitle: 'Pro', chipSub: 'Pro', chipMark: CHIP_STAR,
+                popTitle: '升级 Creator Pro', popSub: '高级数据与优先推流', popMark: POP_STAR
+            },
+            AD20261109002: {
+                key: 'ad-banner-serum', ink: '#831843', c1: '#fff5f8', c2: '#f7c6d8', c3: '#e7a0b8',
+                chipTitle: '精华', chipSub: '玻尿酸', chipMark: CHIP_BOTTLE,
+                popTitle: '玻尿酸修护精华', popSub: '深层补水 · 敏肌可用', popMark: POP_BOTTLE
+            },
+            AD20261109005: {
+                key: 'ad-banner-member', ink: '#fff', c1: '#4a044e', c2: '#db2777', c3: '#fb7185',
+                chipTitle: '会员', chipSub: '专属礼遇', chipMark: CHIP_GIFT,
+                popTitle: '会员日专属礼遇', popSub: '限定权益已开放', popMark: POP_GIFT
+            },
+            'AD-T01-BANNER': {
+                key: 't01-banner', ink: '#fff', c1: '#3b0764', c2: '#a21caf', c3: '#f59e0b',
+                chipTitle: '礼遇', chipSub: '限时开启', chipMark: CHIP_GIFT,
+                popTitle: '会员日专属礼遇', popSub: '限定权益已开放', popMark: POP_GIFT
+            },
+            'AD-T01-PAUSE': {
+                key: 't01-pause', ink: '#fff', c1: '#1e293b', c2: '#475569', c3: '#94a3b8',
+                chipTitle: '精选', chipSub: '当季主推', chipMark: CHIP_STAR,
+                popTitle: '品牌精选', popSub: '当季主推已上线', popMark: POP_STAR
+            },
+            'AD-T01-START': {
+                key: 't01-start', ink: '#fff', c1: '#052e16', c2: '#15803d', c3: '#86efac',
+                chipTitle: '新品', chipSub: '即将呈现', chipMark: CHIP_STAR,
+                popTitle: '新品开场', popSub: '即将与你见面', popMark: POP_STAR
+            }
         };
         (data.ads || []).forEach(function (ad) {
             if (!ad || ad.slotCode !== 'home_banner' || !seeds[ad.id]) return;
-            var key = seeds[ad.id];
+            var spec = seeds[ad.id];
             var mats = Array.isArray(ad.materials) ? ad.materials.slice() : [];
             var web = '';
             mats.forEach(function (m) {
                 if (!web && m && m.url && m.role !== 'h5_chip' && m.role !== 'h5_popup') web = m.url;
             });
-            web = web || ad.materialUrl || ('https://picsum.photos/seed/' + key + '/2400/300');
+            web = web || ad.materialUrl || ('https://picsum.photos/seed/' + spec.key + '/2400/300');
             var next = [{ type: 'image', role: 'web_banner', url: web }];
-            next.push({ type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/' + key + '-chip/168/84' });
-            next.push({ type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/' + key + '-pop/840/1120' });
+            next.push({ type: 'image', role: 'h5_chip', url: demoChipSvg(spec) });
+            next.push({ type: 'image', role: 'h5_popup', url: demoPopSvg(spec) });
             ad.materials = next;
             ad.materialUrl = web;
             ad.materialType = 'image';
@@ -2081,11 +2170,14 @@
         data.slots = (data.slots || []).map(function (s) {
             var fresh = byCode[s.code];
             if (!fresh) return s;
-            return Object.assign({}, s, {
+            var patch = {
                 spec: fresh.spec,
                 name: fresh.name,
                 page: fresh.page
-            });
+            };
+            if (fresh.popupStaySec != null) patch.popupStaySec = fresh.popupStaySec;
+            if (s.code === 'home_banner' && fresh.interval) patch.interval = fresh.interval;
+            return Object.assign({}, s, patch);
         });
         data.demoSlotSpecVersion = DEMO_SLOT_SPEC_VERSION;
         save(data);

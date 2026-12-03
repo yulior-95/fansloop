@@ -273,7 +273,7 @@ footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border
 </tbody></table>
 <p>权威源：<code>FLAdService.MATERIAL_RULES</code>（<code>exactSize</code> / <code>requiredWidth</code> / <code>requiredHeight</code>）。WEB 创编（设置内嵌）与 H5 <code>settings-ad</code>、运营创编共用同一校验与文案。</p>
 <p>创编还须上传 <strong style="color:#fff">品牌头像 / LOGO</strong>（<code>brandLogoUrl</code>）：用于信息流顶栏头像，建议正方形 JPG/PNG/WebP，边长 ≥ 200px；未上传不可进入下一步 / 不可提审。</p>
-<p>创编步骤「投放位置」选择后，须展示 <strong style="color:#fff">WEB / H5 样式预览</strong>（<code>#adSlotStylePreview</code>）。选 Banner / 直播间时，上传区须提示：仅 1 张图、禁视频、格式/大小、<strong style="color:#fff">标准出图像素</strong>（Banner <code>2400×300</code>，直播间 <code>1440×160</code>）及「不符报错 / 小屏等比缩小」。</p>
+<p>创编步骤「投放位置」选择后，须展示 <strong style="color:#fff">WEB / H5 样式预览</strong>（<code>#adSlotStylePreview</code>）。选首页 Banner 时，上传区须提示三套图必传：Web 横幅 <code>2400×300</code>、H5 图章 <code>168×84</code>、H5 弹框 <code>840×1120</code>。选直播间时，上传区须提示：仅 1 张图、禁视频、格式/大小、<strong style="color:#fff">标准出图像素</strong> <code>1440×160</code> 及「不符报错 / 小屏等比缩小」。</p>
 <p>不得伪装成普通 UGC；不得点击空白区域隐藏跳转。暂停 / 下架 / 到期后展示组件应同步停止（原型：<code>fl-ad-store-changed</code> 刷新）。</p>
 <h3 id="s15-7-2-可展示条件-fladservice-getdeliveringads">7.2 可展示条件（<code>FLAdService.getDeliveringAds</code>）</h3>
 <p>同时满足才进入展示候选：</p>
@@ -355,7 +355,7 @@ return top N where N = DELIVERY_RULES[slot].maxPerSession</pre>
 <h3 id="s19-7-5-h5-首页展示">7.5 H5 首页展示</h3>
 <p>脚本：<code>js/ad-system-display.js</code>（信息流）+ <code>js/ad-system-display-chip.js</code>（首页图章 / 弹框）。<code>home.html</code> 不再注入整条 <code>#flAdHomeBanner</code>。</p>
 <ul>
-<li><code>home_banner</code> → 顶栏右侧 56×28 图章（推荐 / 关注 / 直播都显示，左右滑动，5 秒一条）。进入推荐页时，若本次访问尚未评估且频控通过，先弹出 280×373（屏宽 72%）弹框，3 秒或点 × / 遮罩后缩回图章。素材按角色取 <code>h5_chip</code> / <code>h5_popup</code>，缺 H5 素材的广告不在 H5 展示。  </li>
+<li><code>home_banner</code> → 顶栏右侧 56×28 图章（推荐 / 关注 / 直播都显示，左右滑动，5 秒一条）。进入推荐页时，若本次访问尚未评估且频控通过，先弹出 280×373（屏宽 72%）弹框，5 秒或点 × / 遮罩后缩回图章。素材按角色取 <code>h5_chip</code> / <code>h5_popup</code>，缺 H5 素材的广告不在 H5 展示。  </li>
 <li><code>feed_video</code> → Feed 轨按 §7.3 密度插入原生广告页  </li>
 </ul>
 <p>频控：<code>sessionStorage fl_ad_pop_visit</code> 保证同一次访问（含刷新、站内切回）只评估一次弹框；单条每天次数与间隔在 <code>localStorage fl_ad_pop_v1</code>。图章关闭仍用 <code>fl_ad_banner_closed</code>，但刷新会清掉。</p>
@@ -647,7 +647,7 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 <li>运营 <strong style="color:#fff">免人工审核</strong> 白名单范围与安全校验清单。  </li>
 <li>（已取消）一期不做地域/语言定向；若二期恢复，以平台真实可用数据为准。  </li>
 <li>真实支付通道、对账与发票流程。</li>
-<li>H5 图章 / 弹框已并入现有首页 Banner（不新建广告位、不新增套餐）：创编上传 Web 横幅 + H5 图章 + H5 弹框三套素材，H5 预览为图章版。仍待确认的是：三套是否允许只传其一、缺 H5 素材时的展示、现有「每日 8 次」是否另计图章、以及弹窗体验的法务确认。</li>
+<li>H5 首页顶部广告的单独方案见 <a href="h5-home-ad-optimization.html">h5-home-ad-optimization.html</a>。三套素材都必填；只有 Web 横幅的旧广告在 H5 跳过；H5 图章沿用首页 Banner 原有频控。</li>
 </ol>
 <h2 id="s43-十六-文档维护">十六、文档维护</h2>
 <p>本文档为广告系统 <strong style="color:#fff">唯一需求说明入口</strong>（HTML 完整版：<code>docs/ad-system-requirements.html</code>；摘要版：<code>docs/guanggao.html</code>）。改 MD 后可执行 <code>node docs/_md2html-ad-req.js</code> 重新导出 HTML。原型迭代时同步更新本章与 <code>js/ad-system-api.js</code> / <code>js-web/ad-system-display-web.js</code> 行为，避免多份文档分叉。</p>
