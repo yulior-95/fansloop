@@ -296,12 +296,33 @@
         var pager = getPager(tbodyId, function () { renderAdTable(tbodyId, opts); });
         if (pager) pager.setTotal(list.length);
         if (!list.length) {
-            tbody.innerHTML = emptyRow(13, opts.pendingOnly ? '暂无待上架审核广告' : '暂无广告');
+            tbody.innerHTML = emptyRow(opts.manage ? 8 : 13, opts.pendingOnly ? '暂无待上架审核广告' : '暂无广告');
             return;
         }
         var pageList = pager ? pager.getSlice(list) : list;
         var start = pager ? (pager.getPage() - 1) * pager.getPageSize() : 0;
         tbody.innerHTML = pageList.map(function (a, idx) {
+            if (opts.manage) {
+                var plan = a.startAt ? String(a.startAt).slice(0, 19).replace('T', ' ') : '—';
+                var auditLabel = a.auditStatus === 'approved' ? '已通过'
+                    : a.auditStatus === 'rejected' ? '已驳回'
+                    : a.auditStatus === 'pending_review' ? '待审核' : '—';
+                var auditCls = a.auditStatus === 'approved' ? 'ok' : a.auditStatus === 'rejected' ? 'bad' : a.auditStatus === 'pending_review' ? 'warn' : 'mute';
+                var live = a.deliveryStatus === 'delivering' || a.deliveryStatus === 'active';
+                var delLabel = live ? '投放中' : a.deliveryStatus === 'removed' ? '已下架' : (FLAdStore.DELIVERY_STATUS[a.deliveryStatus] || '—');
+                var delCls = live ? 'ok' : a.deliveryStatus === 'removed' ? 'bad' : 'mute';
+                return '<tr>' +
+                    '<td>' + (list.length - start - idx) + '</td>' +
+                    '<td>' + esc(a.title || a.name || '—') + '</td>' +
+                    '<td>' + esc(slotName(a.slotCode)) + '</td>' +
+                    '<td>' + (a.source === 'platform' ? '平台' : '用户') + '</td>' +
+                    '<td><span class="ad-tag-audit ' + auditCls + '">' + auditLabel + '</span></td>' +
+                    '<td><span class="ad-tag-audit ' + delCls + '">' + esc(delLabel) + '</span></td>' +
+                    '<td>' + esc(plan) + '</td>' +
+                    '<td class="ad-cell-ops"><button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-detail="' + esc(a.id) + '">详情</button>' +
+                    (live ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-pause="' + esc(a.id) + '">暂停</button>' : '') +
+                    '</td></tr>';
+            }
             var src = FLAdStore.SOURCE[a.source] || a.source;
             var order = resolveAdOrder(a);
             var thumb = a.slotCode === 'home_banner'
@@ -563,7 +584,7 @@
         feed_video: { insertEvery: 5, maxPerSession: 3, dailyCap: 3, fallbackMode: 'skip' },
         home_banner: {
             rotateSec: 5, maxPerSession: 5, dailyCap: 8, fallbackMode: 'hide', closable: true,
-            popupEnabled: true, popupStaySec: 3, popupMaskCloses: true, popupPerAdDaily: 3,
+            popupEnabled: true, popupStaySec: 5, popupMaskCloses: true, popupPerAdDaily: 3,
             popupMinIntervalHours: 1, popupDailyTotal: '', popupSkipSearch: true,
             popupNewUserDays: 0, popupManualCloseLimit: 0, chipSlideMs: 300
         },
@@ -603,7 +624,7 @@
             fallbackMode: slot.fallbackMode || d.fallbackMode || 'skip',
             closable: slot.closable != null ? !!slot.closable : (d.closable !== false),
             popupEnabled: slot.popupEnabled != null ? !!slot.popupEnabled : d.popupEnabled !== false,
-            popupStaySec: numOr(slot.popupStaySec, d.popupStaySec != null ? d.popupStaySec : 3),
+            popupStaySec: numOr(slot.popupStaySec, d.popupStaySec != null ? d.popupStaySec : 5),
             popupMaskCloses: slot.popupMaskCloses != null ? !!slot.popupMaskCloses : d.popupMaskCloses !== false,
             popupPerAdDaily: numOr(slot.popupPerAdDaily, d.popupPerAdDaily != null ? d.popupPerAdDaily : 3),
             popupMinIntervalHours: numOr(slot.popupMinIntervalHours, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1),
@@ -776,7 +797,7 @@
             var popCool = document.getElementById('slotRuleManualCool');
             var slide = document.getElementById('slotRuleSlideMs');
             rules.popupEnabled = !(popOn && popOn.value === '0');
-            rules.popupStaySec = numOr(popStay && popStay.value, d.popupStaySec || 3);
+            rules.popupStaySec = numOr(popStay && popStay.value, d.popupStaySec || 5);
             rules.popupMaskCloses = !(popMask && popMask.value === '0');
             rules.popupPerAdDaily = numOr(popPer && popPer.value, d.popupPerAdDaily || 3);
             rules.popupMinIntervalHours = numOr(popGap && popGap.value, d.popupMinIntervalHours != null ? d.popupMinIntervalHours : 1);
@@ -1692,9 +1713,10 @@
                 matInput.multiple = slot === 'home_banner' ? false : max > 1;
             }
             var opsZone = document.getElementById('opsMaterialZone');
-            var opsRoles = document.getElementById('opsBannerRoles');
+            var opsRoles = document.getElementById('opsBannerMaterial');
             if (opsZone) opsZone.hidden = slot === 'home_banner';
             if (opsRoles) opsRoles.hidden = slot !== 'home_banner';
+            if (slot === 'home_banner' && typeof applyOpsMaterialEnd === 'function') applyOpsMaterialEnd();
             if (matAdd) matAdd.hidden = slot === 'home_banner' || matAdd.hidden;
             populatePackages();
         }
@@ -1863,25 +1885,34 @@
             { role: 'h5_chip', title: 'H5 图章', spec: '168×84 · ≤50KB' },
             { role: 'h5_popup', title: 'H5 弹框', spec: '840×1120 · ≤300KB' }
         ];
+        function opsMaterialEnd() {
+            var sel = document.getElementById('opsMaterialEnd');
+            return sel && sel.value === 'web_banner' ? 'web_banner' : 'h5';
+        }
+        function applyOpsMaterialEnd() {
+            var end = opsMaterialEnd();
+            OPS_ROLES.forEach(function (spec) {
+                var card = document.querySelector('#opsBannerMaterial [data-ops-role="' + spec.role + '"]');
+                if (!card) return;
+                var show = end === 'h5' ? spec.role !== 'web_banner' : spec.role === 'web_banner';
+                card.hidden = !show;
+            });
+            var help = document.getElementById('opsMaterialEndHelp');
+            if (help) {
+                help.textContent = end === 'h5'
+                    ? '已选 H5。请按尺寸提供：图章 168×84（≤50KB）、弹框 840×1120（≤300KB）。提交前 Web 横幅也要有。'
+                    : '已选 Web 横幅。请提供精确 2400×300（≤500KB）。H5 图章和弹框请改选 H5。';
+            }
+        }
         function ensureOpsRoles() {
-            if (document.getElementById('opsBannerRoles')) return;
-            var anchor = document.getElementById('opsMaterialZone');
-            if (!anchor || !anchor.parentNode) return;
-            var box = document.createElement('div');
-            box.id = 'opsBannerRoles';
-            box.hidden = (slotEl && slotEl.value) !== 'home_banner';
-            box.innerHTML = OPS_ROLES.map(function (spec) {
-                return '<div data-ops-role="' + spec.role + '" style="border:1px dashed #d9d9d9;border-radius:8px;padding:8px;margin-top:8px">' +
-                    '<div style="font-size:13px;font-weight:600">' + spec.title + '</div>' +
-                    '<div style="font-size:12px;color:rgba(0,0,0,.45);margin:4px 0">' + spec.spec + '</div>' +
-                    '<img data-ops-preview alt="" style="display:none;max-width:220px;max-height:90px;object-fit:contain">' +
-                    '<div style="margin-top:6px"><button type="button" class="ant-btn ant-btn-sm" data-ops-pick="' + spec.role + '">上传</button> ' +
-                    '<button type="button" class="ant-btn ant-btn-sm" data-ops-clear="' + spec.role + '">删除</button> ' +
-                    '<span data-ops-status>未上传</span></div>' +
-                    '<input type="file" data-ops-file="' + spec.role + '" accept="image/jpeg,image/png,image/webp" hidden></div>';
-            }).join('') +
-                '<button type="button" class="ant-btn ant-btn-sm" id="opsBannerDemo" style="margin-top:8px">填入三套示例</button>';
-            anchor.parentNode.insertBefore(box, anchor.nextSibling);
+            var box = document.getElementById('opsBannerMaterial');
+            if (!box || box.getAttribute('data-bound') === '1') {
+                applyOpsMaterialEnd();
+                return;
+            }
+            box.setAttribute('data-bound', '1');
+            var endSel = document.getElementById('opsMaterialEnd');
+            if (endSel) endSel.addEventListener('change', function () { applyOpsMaterialEnd(); });
             box.addEventListener('click', function (e) {
                 var pick = e.target.closest('[data-ops-pick]');
                 var clear = e.target.closest('[data-ops-clear]');
@@ -1913,10 +1944,12 @@
             });
         }
         function paintOpsRoles() {
-            var box = document.getElementById('opsBannerRoles');
+            var box = document.getElementById('opsBannerMaterial');
             if (!box) return;
+            applyOpsMaterialEnd();
             OPS_ROLES.forEach(function (spec) {
                 var card = box.querySelector('[data-ops-role="' + spec.role + '"]');
+                if (!card) return;
                 var mat = null;
                 materials.forEach(function (m) { if (m.role === spec.role) mat = m; });
                 var img = card.querySelector('[data-ops-preview]');
@@ -1960,10 +1993,11 @@
                     }, 'image/jpeg', 0.72);
                 });
             }
-            Promise.all(OPS_ROLES.map(function (s) { return sample(s.role); })).then(function (items) {
-                materials = items;
+            var roles = opsMaterialEnd() === 'h5' ? ['h5_chip', 'h5_popup'] : ['web_banner'];
+            Promise.all(roles.map(sample)).then(function (items) {
+                materials = materials.filter(function (m) { return roles.indexOf(m.role) < 0; }).concat(items);
                 paintOpsRoles();
-                toast('已填入三套示例素材');
+                toast(roles.length > 1 ? '已按 H5 尺寸填入图章和弹框' : '已按 Web 横幅尺寸填入示例');
             }).catch(function (err) { toast((err && err.message) || '示例生成失败'); });
         }
         ensureOpsRoles();
@@ -2120,10 +2154,256 @@
         });
     }
 
+    function openPlatformAdModal() {
+        var mats = {};
+        var logo = '';
+        var body =
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;font-size:13px">' +
+            '<div><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 广告位</div>' +
+            '<select class="ant-input" id="platSlot" style="width:100%"><option value="home_banner">首页 Banner</option><option value="feed_video">短视频信息流</option><option value="live_room">直播间推广</option></select></div>' +
+            '<div><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 广告标题</div>' +
+            '<input class="ant-input" id="platTitle" maxlength="120" style="width:100%"><div id="platTitleCount" style="text-align:right;color:rgba(0,0,0,.45);font-size:12px">0/120</div></div>' +
+            '<div><div style="margin-bottom:6px">品牌名称</div><input class="ant-input" id="platBrand" style="width:100%"></div>' +
+            '<div><div style="margin-bottom:6px">广告内容标签</div><input class="ant-input" id="platTags" placeholder="多个标签用逗号分隔" style="width:100%"></div>' +
+            '<div><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 点击后跳转</div>' +
+            '<select class="ant-input" id="platJump" style="width:100%"><option value="external">外部网页</option><option value="creator">进入主播主页</option></select></div>' +
+            '<div><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 落地页地址</div>' +
+            '<input class="ant-input" id="platLanding" placeholder="https://" style="width:100%"></div>' +
+            '<div style="grid-column:1/-1"><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 品牌标识</div>' +
+            '<button type="button" class="ant-btn ant-btn-sm" id="platLogoBtn">上传品牌标识</button>' +
+            '<span id="platLogoState" style="margin-left:8px;color:rgba(0,0,0,.45)">未上传</span>' +
+            '<input type="file" id="platLogoFile" accept="image/jpeg,image/png,image/webp" hidden></div>' +
+            '<div style="grid-column:1/-1"><div style="margin-bottom:6px"><span style="color:#ff4d4f">*</span> 广告素材</div>' +
+            '<div id="platMatHint" style="color:rgba(0,0,0,.45);margin-bottom:8px"></div>' +
+            '<div id="platEndRow" style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
+            '<select class="ant-input" id="platMatEnd" style="width:120px"><option value="h5">H5</option><option value="web">Web</option></select></div>' +
+            '<div id="platH5Box">' +
+            '<div style="display:flex;gap:16px;flex-wrap:wrap">' +
+            '<div><div style="margin-bottom:4px">H5 图章 · 168×84 · ≤50KB</div><button type="button" class="ant-btn ant-btn-sm" id="platChipBtn">上传素材</button> <span id="platChipState">未上传</span></div>' +
+            '<div><div style="margin-bottom:4px">H5 弹框 · 840×1120 · ≤300KB</div><button type="button" class="ant-btn ant-btn-sm" id="platPopBtn">上传素材</button> <span id="platPopState">未上传</span></div>' +
+            '</div></div>' +
+            '<div id="platWebBox" hidden><div style="margin-bottom:4px">Web 横幅 · 2400×300 · ≤500KB</div>' +
+            '<button type="button" class="ant-btn ant-btn-sm" id="platWebBtn">上传素材</button> <span id="platWebState">未上传</span></div>' +
+            '<input type="file" id="platChipFile" accept="image/jpeg,image/png,image/webp" hidden>' +
+            '<input type="file" id="platPopFile" accept="image/jpeg,image/png,image/webp" hidden>' +
+            '<input type="file" id="platWebFile" accept="image/jpeg,image/png,image/webp" hidden>' +
+            '<div style="margin-top:8px"><button type="button" class="ant-btn ant-btn-sm" id="platDemoBtn">填入当前尺寸示例</button></div>' +
+            '</div></div>';
+        AdminModal.open({
+            title: '新建平台广告',
+            width: 760,
+            body: body,
+            footer: '<button type="button" class="ant-btn" data-modal-close>取消</button>' +
+                '<button type="button" class="ant-btn" id="platDraft">保存草稿</button>' +
+                '<button type="button" class="ant-btn ant-btn-primary" id="platSubmit">提交审核</button>' +
+                '<button type="button" class="ant-btn ant-btn-primary" id="platPublish">授权直接发布</button>'
+        });
+        setTimeout(function () {
+            function readImg(file, slot, role) {
+                return new Promise(function (resolve, reject) {
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        var img = new Image();
+                        img.onload = function () {
+                            var meta = { mimeType: file.type, sizeBytes: file.size, width: img.width, height: img.height, role: role || '' };
+                            var v = window.FLAdService ? FLAdService.validateMaterial(slot, meta, role) : { ok: true };
+                            if (v && v.ok === false) { reject(new Error(v.message || '素材不符合尺寸')); return; }
+                            resolve({
+                                url: reader.result, mimeType: file.type, sizeBytes: file.size,
+                                width: img.width, height: img.height, kind: 'image', role: role || '', validated: true
+                            });
+                        };
+                        img.onerror = function () { reject(new Error('无法读取图片')); };
+                        img.src = String(reader.result || '');
+                    };
+                    reader.onerror = function () { reject(new Error('读取失败')); };
+                    reader.readAsDataURL(file);
+                });
+            }
+            function paint() {
+                var slot = (document.getElementById('platSlot') || {}).value || 'home_banner';
+                var end = (document.getElementById('platMatEnd') || {}).value || 'h5';
+                var banner = slot === 'home_banner';
+                var endRow = document.getElementById('platEndRow');
+                var h5 = document.getElementById('platH5Box');
+                var web = document.getElementById('platWebBox');
+                var hint = document.getElementById('platMatHint');
+                if (endRow) endRow.hidden = !banner;
+                if (h5) h5.hidden = !banner || end !== 'h5';
+                if (web) web.hidden = banner ? end !== 'web' : false;
+                if (hint) {
+                    hint.textContent = banner
+                        ? (end === 'h5'
+                            ? '首页 Banner 选择 H5 后，按尺寸分别上传图章 168×84（≤50KB）和弹框 840×1120（≤300KB）。提交前还需 Web 横幅 2400×300。'
+                            : '首页 Banner 选择 Web 后，上传一张 2400×300（≤500KB）横幅。H5 图章和弹框请改选 H5。')
+                        : '按该广告位的素材规范上传一张图片。';
+                }
+                function state(id, item) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = item ? ('已上传 ' + item.width + '×' + item.height) : '未上传';
+                }
+                state('platChipState', mats.h5_chip);
+                state('platPopState', mats.h5_popup);
+                state('platWebState', mats.web_banner);
+                var logoState = document.getElementById('platLogoState');
+                if (logoState) logoState.textContent = logo ? '已上传' : '未上传';
+            }
+            function bindFile(btnId, inputId, role) {
+                var btn = document.getElementById(btnId);
+                var input = document.getElementById(inputId);
+                if (!btn || !input) return;
+                btn.onclick = function () { input.click(); };
+                input.onchange = function () {
+                    var file = input.files && input.files[0];
+                    input.value = '';
+                    if (!file) return;
+                    var slot = (document.getElementById('platSlot') || {}).value || 'home_banner';
+                    readImg(file, slot, role).then(function (item) {
+                        mats[role] = item;
+                        paint();
+                    }).catch(function (err) { toast((err && err.message) || '素材不符合尺寸'); });
+                };
+            }
+            var title = document.getElementById('platTitle');
+            if (title) title.oninput = function () {
+                var n = document.getElementById('platTitleCount');
+                if (n) n.textContent = String(title.value || '').length + '/120';
+            };
+            var slotEl = document.getElementById('platSlot');
+            var endEl = document.getElementById('platMatEnd');
+            if (slotEl) slotEl.onchange = function () { mats = {}; paint(); };
+            if (endEl) endEl.onchange = paint;
+            bindFile('platChipBtn', 'platChipFile', 'h5_chip');
+            bindFile('platPopBtn', 'platPopFile', 'h5_popup');
+            bindFile('platWebBtn', 'platWebFile', 'web_banner');
+            var logoBtn = document.getElementById('platLogoBtn');
+            var logoFile = document.getElementById('platLogoFile');
+            if (logoBtn && logoFile) {
+                logoBtn.onclick = function () { logoFile.click(); };
+                logoFile.onchange = function () {
+                    var file = logoFile.files && logoFile.files[0];
+                    logoFile.value = '';
+                    if (!file) return;
+                    readImg(file, 'feed_video', '').then(function (item) {
+                        logo = item.url;
+                        paint();
+                    }).catch(function () {
+                        var reader = new FileReader();
+                        reader.onload = function () { logo = String(reader.result || ''); paint(); };
+                        reader.readAsDataURL(file);
+                    });
+                };
+            }
+            var demo = document.getElementById('platDemoBtn');
+            if (demo) demo.onclick = function () {
+                var slot = (document.getElementById('platSlot') || {}).value || 'home_banner';
+                var end = (document.getElementById('platMatEnd') || {}).value || 'h5';
+                var roles = slot === 'home_banner' ? (end === 'h5' ? ['h5_chip', 'h5_popup'] : ['web_banner']) : ['web_banner'];
+                Promise.all(roles.map(function (role) {
+                    var spec = FLAdService.materialRuleFor(slot === 'home_banner' ? 'home_banner' : slot, slot === 'home_banner' ? role : '');
+                    var w = spec.requiredWidth || 720;
+                    var h = spec.requiredHeight || 1280;
+                    var canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    var ctx = canvas.getContext('2d');
+                    ctx.fillStyle = role === 'h5_chip' ? '#0ea5e9' : (role === 'h5_popup' ? '#db2777' : '#6d28d9');
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '28px sans-serif';
+                    ctx.fillText((spec.label || role) + ' ' + w + '×' + h, 16, h / 2);
+                    return new Promise(function (resolve) {
+                        canvas.toBlob(function (blob) {
+                            var reader = new FileReader();
+                            reader.onload = function () {
+                                resolve({
+                                    url: reader.result, mimeType: 'image/jpeg', sizeBytes: blob.size,
+                                    width: w, height: h, kind: 'image', role: role, validated: true
+                                });
+                            };
+                            reader.readAsDataURL(blob);
+                        }, 'image/jpeg', 0.8);
+                    });
+                })).then(function (items) {
+                    items.forEach(function (item) { mats[item.role] = item; });
+                    paint();
+                    toast('已按当前尺寸填入示例');
+                });
+            };
+            function submit(mode) {
+                if (mode === 'publish' && window.FLAdService) {
+                    var perm = FLAdService.requireAdminPerm('publish_skip_audit');
+                    if (!perm.ok) { toast(perm.message || '需要超管'); return; }
+                }
+                var titleVal = ((document.getElementById('platTitle') || {}).value || '').trim();
+                if (!titleVal && mode !== 'draft') { toast('请填写广告标题'); return; }
+                var slot = (document.getElementById('platSlot') || {}).value || 'home_banner';
+                var jump = (document.getElementById('platJump') || {}).value || 'external';
+                var landing = ((document.getElementById('platLanding') || {}).value || '').trim();
+                if (jump === 'external' && !landing && mode !== 'draft') { toast('请填写落地页地址'); return; }
+                if (!logo && mode !== 'draft') { toast('请上传品牌标识'); return; }
+                if (slot === 'home_banner' && mode !== 'draft') {
+                    if (!mats.h5_chip) { toast('请按 168×84 上传 H5 图章'); return; }
+                    if (!mats.h5_popup) { toast('请按 840×1120 上传 H5 弹框'); return; }
+                    if (!mats.web_banner) { toast('请按 2400×300 上传 Web 横幅'); return; }
+                }
+                var list = [];
+                ['web_banner', 'h5_chip', 'h5_popup'].forEach(function (role) { if (mats[role]) list.push(mats[role]); });
+                var pkgs = (window.FLAdStore ? FLAdStore.getPackages() : []).filter(function (p) {
+                    return p.enabled && p.slotCode === slot;
+                });
+                var pkg = pkgs[0] || null;
+                var start = new Date();
+                var end = new Date(start.getTime() + ((pkg && pkg.durationDays) || 7) * 86400000);
+                var ad = FLAdAdmin.savePlatformAd({
+                    name: titleVal || '未命名平台广告',
+                    title: titleVal,
+                    brandName: ((document.getElementById('platBrand') || {}).value || '').trim(),
+                    contentTags: String((document.getElementById('platTags') || {}).value || '').split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean),
+                    brandLogoUrl: logo,
+                    slotCode: slot,
+                    type: '品牌曝光',
+                    landingType: jump,
+                    landingUrl: jump === 'creator' ? 'creator-profile.html' : landing,
+                    materials: list,
+                    materialUrl: (mats.web_banner && mats.web_banner.url) || (list[0] && list[0].url) || '',
+                    packageId: pkg ? pkg.id : '',
+                    packageName: pkg ? pkg.name : '',
+                    startAt: start.toISOString(),
+                    endAt: end.toISOString(),
+                    auditStatus: mode === 'draft' ? 'none' : (mode === 'publish' ? 'approved' : 'pending_review'),
+                    deliveryStatus: mode === 'publish' ? 'delivering' : 'pending_start',
+                    payStatus: 'none',
+                    priority: 99
+                });
+                toast(mode === 'draft' ? '草稿已保存' : (mode === 'publish' ? '已授权发布' : '已提交审核'));
+                AdminModal.close();
+                if (ad) renderAdTable('adTableBody', { showReview: false });
+            }
+            var draftBtn = document.getElementById('platDraft');
+            var submitBtn = document.getElementById('platSubmit');
+            var publishBtn = document.getElementById('platPublish');
+            if (draftBtn) draftBtn.onclick = function () { submit('draft'); };
+            if (submitBtn) submitBtn.onclick = function () { submit('review'); };
+            if (publishBtn) publishBtn.onclick = function () { submit('publish'); };
+            paint();
+        }, 0);
+    }
+
+    window.FLOpenPlatformAd = openPlatformAdModal;
+
     function init() {
         if (page === 'ads-overview') renderOverview();
         if (page === 'ads-list') {
-            renderAdTable('adTableBody', { showReview: false });
+            var neu = document.getElementById('adBtnNewPlatform');
+            if (neu && neu.getAttribute('data-plat-bound') !== '1') {
+                neu.setAttribute('data-plat-bound', '1');
+                neu.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openPlatformAdModal();
+                });
+            }
+            renderAdTable('adTableBody', { showReview: false, manage: true });
             bindTableActions('adTableBody', { showReview: false });
         }
         if (page === 'ads-review') {
@@ -2164,7 +2444,7 @@
         function refreshAdListTable() {
             var tbodyId = page === 'ads-review' ? 'adReviewBody' : 'adTableBody';
             if (pagers[tbodyId]) pagers[tbodyId].resetPage();
-            renderAdTable(tbodyId, { showReview: page === 'ads-review' });
+            renderAdTable(tbodyId, { showReview: page === 'ads-review', manage: page === 'ads-list' });
         }
         if (btnFilter) btnFilter.onclick = refreshAdListTable;
         if (btnReset) btnReset.onclick = function () {

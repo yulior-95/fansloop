@@ -166,7 +166,7 @@
         }
         if (!document.querySelector('script[src*="settings-ad-embed.js"]')) {
             var embed = document.createElement("script");
-            embed.src = base + "settings-ad-embed.js?v=20261128size2";
+            embed.src = base + "settings-ad-embed.js?v=20261202e";
             document.body.appendChild(embed);
         }
     }

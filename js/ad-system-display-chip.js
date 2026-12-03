@@ -18,6 +18,8 @@
     var leadId = '';
     var rotateTimer = null;
     var hold = false;
+    var drag = null;
+    var suppressClick = false;
     var popupOpen = false;
     var shrinking = false;
     var opening = false;
@@ -71,7 +73,7 @@
             if (window.FLAdService && FLAdService.homeBannerRuntime) return FLAdService.homeBannerRuntime();
         } catch (e) { /* ignore */ }
         return {
-            popupEnabled: true, popupStaySec: 3, popupMaskCloses: true, popupPerAdDaily: 3,
+            popupEnabled: true, popupStaySec: 5, popupMaskCloses: true, popupPerAdDaily: 3,
             popupMinIntervalMs: 3600000, popupDailyTotal: null, popupSkipSearch: true,
             rotateMs: 5000, chipSlideMs: 300, maxPerSession: 5, closable: true
         };
@@ -138,6 +140,22 @@
                 ? (FLAdService.getDeliveringAds('home_banner') || [])
                 : [];
         } catch (e) { list = []; }
+        /* 与旧首页横幅 pickSlotAds 一致：频控把候选滤空时，原型仍展示投放中的首页 Banner，避免页面上看不到图章。 */
+        if (!list.length) {
+            try {
+                var all = (window.FLAdStore && FLAdStore.getAds && FLAdStore.getAds()) || [];
+                list = all.filter(function (a) {
+                    return a.slotCode === 'home_banner' &&
+                        a.auditStatus === 'approved' &&
+                        (a.deliveryStatus === 'delivering' || a.deliveryStatus === 'active') &&
+                        (a.payStatus === 'paid' || a.payStatus === 'none') &&
+                        !a.userDeleted;
+                });
+                if (window.FLAdService && FLAdService.rankAdsForDelivery) {
+                    list = FLAdService.rankAdsForDelivery(list, 'home_banner', {});
+                }
+            } catch (e2) { list = []; }
+        }
         var max = rules().maxPerSession || 5;
         return list.filter(function (ad) { return !!roleUrl(ad, 'h5_chip'); }).slice(0, max);
     }
@@ -189,14 +207,12 @@
                 closeChip();
             });
             chipEl.querySelector('.fl-ad-chip-stage').addEventListener('click', function () {
+                if (suppressClick) { suppressClick = false; return; }
                 if (popupOpen || shrinking) return;
                 var ad = queue[index];
                 if (ad) openLanding(ad, 'chip');
             });
-            chipEl.addEventListener('pointerdown', function () { hold = true; });
-            chipEl.addEventListener('pointerup', function () { hold = false; });
-            chipEl.addEventListener('pointercancel', function () { hold = false; });
-            chipEl.addEventListener('pointerleave', function () { hold = false; });
+            bindChipSwipe(chipEl.querySelector('.fl-ad-chip-stage'));
         }
         if (!maskEl) {
             maskEl = document.createElement('div');
@@ -273,12 +289,53 @@
         startRotate();
     }
 
-    function stepChip() {
+    function applySlideTransition(track) {
+        var slideMs = rules().chipSlideMs || 300;
+        track.style.transition = reducedMotion() ? 'opacity 0.25s linear' : ('transform ' + slideMs + 'ms ease-in-out');
+        return reducedMotion() ? 200 : slideMs;
+    }
+
+    function finishManualSlide(from, toIndex) {
+        index = toIndex;
+        paintDots();
+        event('ad_chip_rotate', { fromAdId: from && from.id, toAdId: queue[index] && queue[index].id, index: index });
+        armChipShow(queue[index]);
+        startRotate();
+    }
+
+    function stepChip(dir) {
         if (popupOpen || shrinking || hold) return;
         if (document.visibilityState && document.visibilityState !== 'visible') return;
         if (queue.length < 2 || !chipEl || chipEl.hidden) return;
+        if (dir !== -1) dir = 1;
         var from = queue[index];
         var track = chipEl.querySelector('.fl-ad-chip-track');
+        var slideMs = applySlideTransition(track);
+        if (dir < 0) {
+            if (index === 0) {
+                var lastUrl = roleUrl(queue[queue.length - 1], 'h5_chip');
+                var prevClone = document.createElement('div');
+                prevClone.className = 'fl-ad-chip-slide';
+                prevClone.style.backgroundImage = "url('" + String(lastUrl).replace(/'/g, '%27') + "')";
+                track.insertBefore(prevClone, track.firstChild);
+                track.style.transition = 'none';
+                track.style.transform = 'translateX(-56px)';
+                void track.offsetWidth;
+                applySlideTransition(track);
+                track.style.transform = 'translateX(0px)';
+                setTimeout(function () {
+                    track.style.transition = 'none';
+                    if (prevClone.parentNode) prevClone.parentNode.removeChild(prevClone);
+                    index = queue.length - 1;
+                    track.style.transform = 'translateX(' + (-index * 56) + 'px)';
+                    finishManualSlide(from, index);
+                }, slideMs + 20);
+                return;
+            }
+            finishManualSlide(from, index - 1);
+            track.style.transform = 'translateX(' + (-index * 56) + 'px)';
+            return;
+        }
         var next = index + 1;
         if (next >= queue.length) {
             var firstUrl = roleUrl(queue[0], 'h5_chip');
@@ -287,24 +344,59 @@
             clone.style.backgroundImage = "url('" + String(firstUrl).replace(/'/g, '%27') + "')";
             track.appendChild(clone);
             track.style.transform = 'translateX(' + (-queue.length * 56) + 'px)';
-            var slideMs = rules().chipSlideMs || 300;
             setTimeout(function () {
                 track.style.transition = 'none';
                 index = 0;
                 if (clone.parentNode) clone.parentNode.removeChild(clone);
                 track.style.transform = 'translateX(0px)';
-                paintDots();
-                var to = queue[0];
-                event('ad_chip_rotate', { fromAdId: from && from.id, toAdId: to && to.id, index: 0 });
-                armChipShow(to);
-            }, reducedMotion() ? 200 : slideMs + 20);
+                finishManualSlide(from, 0);
+            }, slideMs + 20);
             return;
         }
-        index = next;
+        finishManualSlide(from, next);
         track.style.transform = 'translateX(' + (-index * 56) + 'px)';
-        paintDots();
-        event('ad_chip_rotate', { fromAdId: from && from.id, toAdId: queue[index] && queue[index].id, index: index });
-        armChipShow(queue[index]);
+    }
+
+    function bindChipSwipe(stage) {
+        if (!stage) return;
+        function endDrag(e) {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            var dx = drag.dx;
+            drag = null;
+            hold = false;
+            if (queue.length < 2) {
+                var track = chipEl && chipEl.querySelector('.fl-ad-chip-track');
+                if (track) track.style.transform = 'translateX(' + (-index * 56) + 'px)';
+                return;
+            }
+            if (Math.abs(dx) >= 12) {
+                suppressClick = true;
+                stepChip(dx < 0 ? 1 : -1);
+            } else if (chipEl) {
+                var back = chipEl.querySelector('.fl-ad-chip-track');
+                if (back) {
+                    applySlideTransition(back);
+                    back.style.transform = 'translateX(' + (-index * 56) + 'px)';
+                }
+            }
+        }
+        stage.addEventListener('pointerdown', function (e) {
+            if (e.button != null && e.button !== 0) return;
+            if (popupOpen || shrinking || queue.length < 2) return;
+            hold = true;
+            drag = { x: e.clientX, dx: 0, pointerId: e.pointerId };
+            var track = chipEl.querySelector('.fl-ad-chip-track');
+            if (track) track.style.transition = 'none';
+            try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        });
+        stage.addEventListener('pointermove', function (e) {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            drag.dx = e.clientX - drag.x;
+            var track = chipEl.querySelector('.fl-ad-chip-track');
+            if (track) track.style.transform = 'translateX(' + ((-index * 56) + drag.dx) + 'px)';
+        });
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
     }
 
     function paintDots() {
@@ -493,12 +585,21 @@
         ensureDom();
         if (!popEl || !maskEl || !ad) return;
         var url = roleUrl(ad, 'h5_popup');
-        var stay = Math.max(1, Number(rules().popupStaySec) || 3);
+        var stay = Math.max(1, Number(rules().popupStaySec) || 5);
         popEl._ad = ad;
         popEl._shownAt = Date.now();
         popEl.querySelector('.fl-ad-pop-art').style.backgroundImage = "url('" + String(url).replace(/'/g, '%27') + "')";
         var ring = popEl.querySelector('.fl-ad-pop-ring');
-        if (ring) ring.style.animationDuration = stay + 's';
+        if (ring && !reducedMotion()) {
+            ring.style.animation = 'none';
+            void ring.offsetWidth;
+            ring.style.animation = 'flPopRing ' + stay + 's linear forwards';
+            ring.addEventListener('animationend', function onRingEnd(ev) {
+                if (ev.target !== ring) return;
+                ring.removeEventListener('animationend', onRingEnd);
+                if (popupOpen && popEl && popEl._ad === ad) shrinkPopup('timeout');
+            });
+        }
         maskEl.hidden = false;
         maskEl.classList.remove('is-out');
         popEl.hidden = false;
@@ -520,7 +621,7 @@
         clearTimeout(popEl._timer);
         popEl._timer = setTimeout(function () {
             if (popupOpen && popEl._ad === ad) shrinkPopup('timeout');
-        }, stay * 1000);
+        }, stay * 1000 + (reducedMotion() ? 0 : 250));
     }
 
     function pickPopupAd(list) {
@@ -542,12 +643,27 @@
         return eligible[0];
     }
 
+    function navigationType() {
+        try {
+            var nav = performance.getEntriesByType('navigation')[0];
+            if (nav && nav.type) return nav.type;
+        } catch (e) { /* ignore */ }
+        try {
+            if (window.performance && performance.navigation && performance.navigation.type === 1) return 'reload';
+        } catch (e2) { /* ignore */ }
+        return 'navigate';
+    }
+
     function evaluatePopup() {
+        if (navigationType() === 'reload') {
+            markVisit();
+            return;
+        }
         if (visitDone()) return;
+        if (currentTab() !== 'rec') return;
         markVisit();
         var r = rules();
         if (!r.popupEnabled) return;
-        if (currentTab() !== 'rec') return;
         if (overlayOpen() || shortViewport()) return;
         if (r.popupSkipSearch && fromSearch()) return;
         var ad = pickPopupAd(queue);
@@ -581,7 +697,9 @@
         });
         document.addEventListener('click', function (e) {
             var tab = e.target && e.target.closest && e.target.closest('[data-feed-tab]');
-            if (tab && popupOpen) shrinkPopup('tab_switch');
+            if (!tab) return;
+            if (popupOpen) shrinkPopup('tab_switch');
+            if (tab.getAttribute('data-feed-tab') === 'rec') evaluatePopup();
         });
         var obs = new MutationObserver(function () {
             if (popupOpen && overlayOpen()) shrinkPopup('overlay');
