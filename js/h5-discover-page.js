@@ -37,7 +37,8 @@
         if (cat && cat !== TX.HOT_ID) p.set('category', cat);
         if (nextSub) p.set('sub', nextSub);
         if (nextTag) p.set('tag', nextTag);
-        location.href = 'discover.html' + (p.toString() ? '?' + p.toString() : '');
+        // 页内切换频道、二级、标签用 replace，不叠加历史：左上返回直接回到进来的页面（搜索页或其他入口）
+        location.replace('discover.html' + (p.toString() ? '?' + p.toString() : ''));
     }
 
     var pills = document.getElementById('h5Pills');
@@ -48,6 +49,15 @@
         var btn = e.target.closest('[data-cat]');
         if (btn) go(btn.getAttribute('data-cat'), '');
     });
+
+    // 选中项在横向条外时滚到中间（从搜索浮层点排在后面的频道进来时也能看到选中项）
+    function revealOn(row) {
+        var on = row && row.querySelector('button.on');
+        if (!on) return;
+        var delta = on.getBoundingClientRect().left - row.getBoundingClientRect().left;
+        row.scrollLeft += delta - (row.clientWidth - on.offsetWidth) / 2;
+    }
+    revealOn(pills);
 
     var subs = document.getElementById('h5Subs');
     var node = TX.getNode(active);
@@ -102,6 +112,7 @@
         tag = '';
     }
 
+    revealOn(subs);
     var list = A.filterFeedForDiscover(active, hotBoard ? { l1: sub } : { l2: sub, tag: tag });
     var grid = document.getElementById('h5Grid');
     if (!list.length) {
