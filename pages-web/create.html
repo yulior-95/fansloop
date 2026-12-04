@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="../js-web/fl-theme-boot.js"></script>
 <link rel="stylesheet" href="../css-web/common-web.css">
-<link rel="stylesheet" href="../css-web/create-category.css">
+<link rel="stylesheet" href="../css-web/create-category.css?v=6">
 <script>try{if(localStorage.getItem('fl_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed-pre')}catch(e){}</script>
 <style>
 .cr-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
@@ -1327,28 +1327,17 @@
                         </div>
                         <input type="file" id="mediaFileInput" accept="image/*" multiple hidden />
 
-                        <!-- 内容类别 · 三级单选 -->
+                        <!-- 内容类别 · 一级 + 二级单选 -->
                         <div class="cat-field">
                             <span class="cat-field-label"><i class="fa-solid fa-sitemap"></i> 内容类别 <span class="cat-req">必选</span></span>
                             <button type="button" class="cat-trigger is-empty" data-cat-type="image">
                                 <i class="fa-solid fa-layer-group" style="color:#C084FC"></i>
                                 <span class="cat-trigger-main">
-                                    <span class="cat-trigger-val">选择内容类别（需精确到三级）</span>
+                                    <span class="cat-trigger-val">选择内容分类（一级 + 二级）</span>
                                     <span class="cat-trigger-path">决定内容出现在发现页哪个频道</span>
                                 </span>
                                 <i class="fa-solid fa-chevron-right"></i>
                             </button>
-                        </div>
-
-                        <!-- 标签 -->
-                        <div style="margin-top: 18px">
-                            <label class="field-label" style="display: block; margin-bottom: 8px"><i class="fa-solid fa-hashtag"></i> 添加标签</label>
-                            <div class="tag-input">
-                                <span class="tag-pill"># 富士山 <span class="x">×</span></span>
-                                <span class="tag-pill"># 旅行摄影 <span class="x">×</span></span>
-                                <span class="tag-pill"># 日出 <span class="x">×</span></span>
-                                <input placeholder="输入后回车，最多 8 个" />
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -1383,13 +1372,13 @@
                             <p class="cr-cover-hint"><i class="fa-solid fa-circle-info"></i> 可与视频首帧不同；未上传时将使用转码首帧（原型演示）。</p>
                         </div>
 
-                        <!-- 内容类别 · 三级单选 -->
+                        <!-- 内容类别 · 一级 + 二级单选 -->
                         <div class="cat-field">
                             <span class="cat-field-label"><i class="fa-solid fa-sitemap"></i> 内容类别 <span class="cat-req">必选</span></span>
                             <button type="button" class="cat-trigger is-empty" data-cat-type="video">
                                 <i class="fa-solid fa-layer-group" style="color:#93C5FD"></i>
                                 <span class="cat-trigger-main">
-                                    <span class="cat-trigger-val">选择内容类别（需精确到三级）</span>
+                                    <span class="cat-trigger-val">选择内容分类（一级 + 二级）</span>
                                     <span class="cat-trigger-path">决定内容出现在发现页哪个频道</span>
                                 </span>
                                 <i class="fa-solid fa-chevron-right"></i>
@@ -1529,6 +1518,21 @@
                             <div class="info"><div class="ti">允许分享</div><div class="sub">关闭后无法被分享到其它平台</div></div>
                             <div class="switch on" id="switchAllowShare"></div>
                         </div>
+                        <div class="setting-row live-cat-row" data-live-only data-live-now-only>
+                            <div class="ic-cell"><i class="fa-solid fa-folder-tree"></i></div>
+                            <div class="info"><div class="ti">直播分类 <span class="live-req">*</span></div><div class="sub">内容一级必选，二级选填。直播会同时出现在「直播中」和所选分类里。</div></div>
+                            <div class="live-cat-selects">
+                                <select id="liveL1" aria-label="内容一级"></select>
+                                <select id="liveL2" aria-label="内容二级"></select>
+                            </div>
+                        </div>
+                        <div class="setting-row live-cat-row" data-live-only data-live-now-only>
+                            <div class="ic-cell"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div class="info"><div class="ti">内容分级 <span class="live-req">*</span></div><div class="sub">18+ 直播只对已开启 18+ 的观众出现。</div></div>
+                            <div id="liveRating"></div>
+                        </div>
+                        <p class="live-cat-tip" id="liveAdultTip" data-live-only data-live-now-only hidden>18+ 内容需符合平台规范；未开启 18+ 的用户看不到这场直播。</p>
+                        <p class="live-cat-hint" id="liveCatHint" data-live-only data-live-now-only hidden></p>
                         <div class="live-config-block" id="liveConfigSection" data-live-only data-live-now-only style="display:none">
                             <div class="lc-head"><i class="fa-solid fa-display"></i> 直播配置 <span class="lc-badge">OBS 推流</span></div>
                             <div class="stream-rows">
@@ -1690,13 +1694,13 @@
     <div class="cd-panel" role="dialog" aria-modal="true" aria-labelledby="catDrawerTitle">
         <div class="cd-head">
             <div>
-                <h3 id="catDrawerTitle"><i class="fa-solid fa-sitemap" style="color:var(--brand-purple);margin-right:8px"></i>选择内容类别</h3>
-                <p>当前内容：<span id="catDrawerScope">图文动态</span> · 单选，需逐级选到<strong style="color:#fff">三级类目</strong></p>
+                <h3 id="catDrawerTitle"><i class="fa-solid fa-sitemap" style="color:var(--brand-purple);margin-right:8px"></i>选择内容分类</h3>
+                <p>当前内容：<span id="catDrawerScope">图文动态</span> · 选到<strong style="color:#fff">一级和二级</strong></p>
             </div>
             <button type="button" class="cd-close" id="catDrawerClose">关闭</button>
         </div>
         <div class="cd-search">
-            <input type="search" id="catDrawerSearch" placeholder="搜索三级类目，如「人像写真」「链上科普」" autocomplete="off" />
+            <input type="search" id="catDrawerSearch" placeholder="搜索分类，如「人像写真」「舞蹈」" autocomplete="off" />
         </div>
         <div class="cd-cols">
             <div class="cd-col" id="catColL1"></div>
@@ -1753,15 +1757,51 @@
 <div class="obs-guide-overlay" id="crObsGuideOverlay"><iframe src="modal-live-obs-guide.html" title="OBS 配置说明"></iframe></div>
 
 <script src="../js-web/fl-live-reservation.js"></script>
-<script src="../js-web/live-meta-store.js"></script>
-<script src="../js-web/content-taxonomy-store.js"></script>
-<script src="../js-web/create-category-select.js"></script>
+<script src="../js-web/live-meta-store.js?v=2"></script>
+<script src="../js-web/content-policy-store.js?v=1"></script>
+<script src="../js-web/content-tag-store.js?v=3"></script>
+<script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js-web/create-category-select.js?v=8"></script>
 <script src="../js/creator-subscription-store.js"></script>
 <script src="../js-web/dev-glass-viewport.js"></script>
 <script src="../js-web/create-cover-upload.js"></script>
-<script src="../js-web/create-studio.js"></script>
+<script src="../js-web/create-studio.js?v=6"></script>
 <script src="../js-web/create-audience-visibility.js"></script>
 <script src="../js-web/create-studio-live.js"></script>
+<script src="../js-web/live-category.js?v=1"></script>
+<script>
+(function () {
+    var LC = window.FL_LIVE_CATEGORY;
+    if (!LC) return;
+    function liveNowActive() {
+        var panel = document.getElementById('panelLive');
+        var isLive = panel && panel.style.display !== 'none';
+        return !!isLive && (!window.crGetLiveMode || window.crGetLiveMode() === 'now');
+    }
+    var api = LC.mount({
+        l1: document.getElementById('liveL1'),
+        l2: document.getElementById('liveL2'),
+        rating: document.getElementById('liveRating'),
+        adultTip: document.getElementById('liveAdultTip'),
+        hint: document.getElementById('liveCatHint'),
+        button: document.getElementById('btnPublishMain'),
+        isActive: liveNowActive,
+        toast: function (m) { if (window.crShowToast) window.crShowToast(m); }
+    });
+    if (!api) return;
+    ['crToggleLiveOnlyUI', 'crUpdatePublishButton'].forEach(function (fn) {
+        var orig = window[fn];
+        if (typeof orig !== 'function') return;
+        window[fn] = function () {
+            var out = orig.apply(this, arguments);
+            api.refresh();
+            return out;
+        };
+    });
+    document.getElementById('liveModeSeg')?.addEventListener('click', function () { setTimeout(api.refresh, 0); });
+    api.refresh();
+})();
+</script>
 <script src="../js-web/home-feed-v2.js"></script>
 <script>
 if (window.location.hash === '#pending') {

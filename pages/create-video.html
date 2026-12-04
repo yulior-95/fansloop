@@ -10,7 +10,7 @@
 <script src="../js/h5-theme-boot.js"></script>
 <style>
 .nav-bar{background:var(--bg-primary)}
-.app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height)) 16px 100px}
+body.page-no-tab-bar .app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height)) 16px 150px !important}
 .field{margin-top:12px}
 .lb{font-size:12px;color:var(--text-secondary);margin-bottom:8px;display:flex;justify-content:space-between}
 input,textarea,select{width:100%;background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;color:var(--text-primary);font-size:13px;padding:10px 12px;outline:none}
@@ -63,13 +63,25 @@ textarea{min-height:100px;resize:vertical}
 .cat-ovl{position:absolute;inset:0;background:rgba(0,0,0,.64);display:none;align-items:flex-end;z-index:95}
 .cat-ovl.open{display:flex}
 .cat-sheet{width:100%;background:var(--bg-sheet);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--border-color);padding:12px}
-.cat-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.cat-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cat-col{background:var(--bg-inset);border:1px solid var(--border-color);border-radius:10px;max-height:220px;overflow:auto}
 .cat-opt{padding:8px 10px;font-size:12px;color:var(--text-secondary);cursor:pointer}
 .cat-opt.on{background:rgba(168,85,247,.18);color:var(--text-primary)}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/h5-audience-perm.css">
+<style>
+.cat-ovl,.perm-ovl,.ovl{z-index:130}
+.cat-sheet,.perm-sheet{max-height:88%;overflow:auto;padding-bottom:30px}
+.cat-empty{padding:16px 10px;font-size:12px;line-height:1.5;color:var(--text-tertiary);text-align:center}
+.cat-row.is-invalid,#h5Ai.is-invalid{border-color:rgba(239,68,68,.6)!important;box-shadow:0 0 0 2px rgba(239,68,68,.18)}
+#catConfirmBtn:disabled{opacity:.5;cursor:not-allowed}
+.h5-field-note{font-size:12px;line-height:1.5;color:var(--text-tertiary);margin-top:6px}
+.h5-field-note[hidden],#h5AiErr[hidden]{display:none}
+.h5-tag-chip,.h5-tag-sug{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.3;cursor:pointer}
+.h5-tag-chip{background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.32);color:#C084FC}
+.h5-tag-sug{background:transparent;border:1px dashed var(--border-color);color:var(--text-secondary)}
+</style>
 </head>
 <body>
 <input id="videoInput" type="file" accept="video/*" hidden>
@@ -110,7 +122,28 @@ textarea{min-height:100px;resize:vertical}
 
   <div class="card">
     <div class="lb" style="margin:0 0 8px"><span><i class="fa-solid fa-sitemap" style="color:#93c5fd"></i> 内容类别</span><span id="catHint">未选择</span></div>
-    <div class="cat-row" id="catRow"><span id="catValue" class="v">选择内容类别（需精确到三级）</span><i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-tertiary)"></i></div>
+    <div class="cat-row" id="catRow"><span id="catValue" class="v">选择内容分类（一级 + 二级）</span><i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-tertiary)"></i></div>
+    <div class="lb" style="margin:12px 0 8px"><span>内容分级</span></div>
+    <select id="h5Rating" aria-label="内容分级" style="width:100%;padding:8px;border-radius:8px">
+      <option value="all">全年龄</option>
+      <option value="sensitive">敏感</option>
+      <option value="adult">18+</option>
+    </select>
+    <div id="h5RatingNote" class="h5-field-note" hidden></div>
+    <div id="h5AdultTip" class="h5-field-note" hidden>18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</div>
+    <div class="lb" style="margin:12px 0 8px"><span>AI 标记</span></div>
+    <select id="h5Ai" aria-label="AI 标记" style="width:100%;padding:8px;border-radius:8px">
+      <option value="">请选择</option>
+      <option value="none">非 AI</option>
+      <option value="assisted">AI 辅助</option>
+      <option value="generated">AI 生成</option>
+    </select>
+    <div id="h5AiErr" hidden style="font-size:12px;color:#fca5a5;margin-top:6px">请选择 AI 标记后再发布</div>
+    <div class="lb" style="margin:12px 0 4px"><span>标签与话题</span><span id="h5TagCount">0 / 10</span></div>
+    <p style="margin:0 0 8px;font-size:12px;color:rgba(255,255,255,.5)">标签用于搜索和推荐，选与作品相关的词。</p>
+    <div id="h5Suggest" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    <div id="h5Chosen" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+    <input id="h5TagInput" placeholder="输入标签，或 #话题 后回车" style="width:100%;margin-top:6px">
   </div>
 
   <div class="card">
@@ -146,17 +179,22 @@ textarea{min-height:100px;resize:vertical}
 
 <div class="cat-ovl" id="catOvl">
   <div class="cat-sheet">
-    <div class="hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>选择内容类别</strong><button class="sbtn" id="catCloseBtn">关闭</button></div>
+    <div class="hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>选择内容分类（一级 + 二级）</strong><button class="sbtn" id="catCloseBtn">关闭</button></div>
     <div class="cat-cols">
       <div class="cat-col" id="catCol1"></div>
       <div class="cat-col" id="catCol2"></div>
-      <div class="cat-col" id="catCol3"></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-secondary" id="catClearBtn">清空</button><button class="btn btn-primary" id="catConfirmBtn">确认选择</button></div>
   </div>
 </div>
 
 <div class="home-indicator"></div>
+<script src="../js-web/content-policy-store.js?v=1"></script>
+<script src="../js-web/content-tag-store.js?v=3"></script>
+<script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js/h5-create-tags.js?v=3"></script>
+<script src="../js/h5-create-locale.js?v=2"></script>
+<script src="../js/h5-create-category.js?v=1"></script>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js/h5-audience-perm-picker.js"></script>
 <script src="../js/creator-subscription-store.js"></script>
@@ -167,28 +205,9 @@ textarea{min-height:100px;resize:vertical}
   var zone=document.getElementById('videoZone'), input=document.getElementById('videoInput'), status=document.getElementById('videoStatus');
   var title=document.getElementById('titleInput'), desc=document.getElementById('descInput');
   var tc=document.getElementById('titleCount'), dc=document.getElementById('descCount');
-  var catOvl=document.getElementById('catOvl'), catRow=document.getElementById('catRow'), catValue=document.getElementById('catValue'), catHint=document.getElementById('catHint');
   var moneyGrid=document.getElementById('moneyGrid'), rowPpv=document.getElementById('rowPpv');
   var allowComment=true, allowShare=true;
-  var catData={
-    '视觉美学': {'写真摄影':['人像写真','胶片私房','日常街拍'],'影像叙事':['剧情短片','Vlog日记','幕后花絮']},
-    '创作者生活': {'日常分享':['学习记录','工作日常','旅行生活'],'互动内容':['粉丝问答','主题征集','抽奖活动']},
-    '知识技能': {'教程课程':['拍摄教程','剪辑教程','运营教程'],'行业洞察':['平台观察','变现方法','案例拆解']}
-  };
-  var catPath=['','',''],catDraft=['','',''];
   function counters(){ tc.textContent=(title.value||'').length+' / 20'; dc.textContent=(desc.value||'').length+' / 3000'; }
-  function renderCatCols(){
-    var c1=document.getElementById('catCol1'), c2=document.getElementById('catCol2'), c3=document.getElementById('catCol3');
-    var l1=Object.keys(catData);
-    c1.innerHTML=l1.map(function(n){return '<div class="cat-opt'+(catDraft[0]===n?' on':'')+'" data-lv="1">'+n+'</div>'}).join('');
-    var l2=catDraft[0]?Object.keys(catData[catDraft[0]]):[];
-    c2.innerHTML=l2.map(function(n){return '<div class="cat-opt'+(catDraft[1]===n?' on':'')+'" data-lv="2">'+n+'</div>'}).join('');
-    var l3=(catDraft[0]&&catDraft[1])?catData[catDraft[0]][catDraft[1]]:[];
-    c3.innerHTML=l3.map(function(n){return '<div class="cat-opt'+(catDraft[2]===n?' on':'')+'" data-lv="3">'+n+'</div>'}).join('');
-    c1.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[0]=el.textContent; catDraft[1]=''; catDraft[2]=''; renderCatCols(); }; });
-    c2.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[1]=el.textContent; catDraft[2]=''; renderCatCols(); }; });
-    c3.querySelectorAll('.cat-opt').forEach(function(el){ el.onclick=function(){ catDraft[2]=el.textContent; renderCatCols(); }; });
-  }
   function syncMonetize(){
     var hasFree=moneyGrid.querySelector('[data-mode="free"]').classList.contains('on');
     var hasSub=moneyGrid.querySelector('[data-mode="sub"]').classList.contains('on');
@@ -255,21 +274,11 @@ textarea{min-height:100px;resize:vertical}
   });
   if(window.CreateMonetizeGate) CreateMonetizeGate.syncSubCell(moneyGrid);
   syncMonetize();
-  catRow.onclick=function(){ catDraft=[catPath[0],catPath[1],catPath[2]]; renderCatCols(); catOvl.classList.add('open'); };
-  document.getElementById('catCloseBtn').onclick=function(){ catOvl.classList.remove('open'); };
-  document.getElementById('catClearBtn').onclick=function(){ catPath=['','','']; catValue.textContent='选择内容类别（需精确到三级）'; catHint.textContent='未选择'; catOvl.classList.remove('open'); };
-  document.getElementById('catConfirmBtn').onclick=function(){
-    if(!catDraft[0]||!catDraft[1]||!catDraft[2]) return toast('请精确选择到三级类目');
-    catPath=[catDraft[0],catDraft[1],catDraft[2]];
-    catValue.textContent=catPath.join(' / ');
-    catHint.textContent='已选择';
-    catOvl.classList.remove('open');
-  };
-  catOvl.onclick=function(e){ if(e.target===catOvl) catOvl.classList.remove('open'); };
   document.getElementById('saveDraftBtn').onclick=function(){ toast('已存草稿'); };
   document.getElementById('publishBtn').onclick=function(){
     if(!zone.classList.contains('ok')) return toast('请先上传视频');
-    if(!catPath[2]) return toast('请先选择内容类别');
+    if(window.FL_H5_CREATE_CAT && !FL_H5_CREATE_CAT.validate(toast)) return;
+    if(window.FL_H5_CREATE_TAGS && FL_H5_CREATE_TAGS.commitInput && !FL_H5_CREATE_TAGS.commitInput()) return;
     toast('视频已提交审核并发布（原型）');
   };
 })();

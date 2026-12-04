@@ -193,6 +193,8 @@
     function beginLive() {
         isLive = true;
         session.started = true;
+        // 开播后发现页「直播中」和所选一级里出现本场（js-web/live-category.js）
+        if (window.FL_LIVE_CATEGORY) window.FL_LIVE_CATEGORY.publishLivePost({ title: title });
         try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
         if (livePill) {
             livePill.classList.remove('is-prep');
@@ -746,6 +748,7 @@
 
     document.getElementById('lhEndConfirm')?.addEventListener('click', function () {
         isLive = false;
+        if (window.FL_LIVE_CATEGORY) window.FL_LIVE_CATEGORY.endLivePost();
         if (window.H5LiveHostCohost && H5LiveHostCohost.exitCohost) H5LiveHostCohost.exitCohost();
         if (micSimTimer) clearTimeout(micSimTimer);
         micQueue = [];

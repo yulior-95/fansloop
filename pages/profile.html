@@ -502,7 +502,8 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
 .pf-ovl {
     position: absolute;
     inset: 0;
-    z-index: 150;
+    /* 盖住底栏（.tab-bar z-index 200），否则面板底部的表单和按钮被底栏挡住 */
+    z-index: 210;
     background: var(--bg-overlay);
     display: none;
     align-items: flex-end;
@@ -562,6 +563,51 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
     color: var(--text-primary);
     font-size: 13px;
     padding: 10px 12px;
+}
+/* 昵称下的分类行压在封面图上：用深色玻璃底保证可读 */
+#pfCatRow .fl-ctax-chip,
+#pfCatRow .fl-ctax-empty {
+    background: rgba(0, 0, 0, .42);
+    border-color: rgba(255, 255, 255, .32);
+    color: #fff;
+    opacity: 1;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+.pf-edit-form .pf-tax-line {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+.pf-edit-form .pf-tax-line select {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 13px;
+    padding: 9px 10px;
+}
+.pf-edit-form .pf-tax-hint {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin: -2px 0 0 72px;
+}
+.pf-edit-form .field .pf-tax-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+.pf-edit-form .field .pf-tax-check input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    flex: 0 0 auto;
 }
 .pf-edit-form .field textarea {
     min-height: 88px;
@@ -884,6 +930,7 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
                     <div style="font-size:12px; color:var(--text-secondary); margin-top:4px">
                         @alex_k · 加入 128 天
                     </div>
+                    <div id="pfCatRow" hidden></div>
                     <div class="pf-role-line" id="profileRoleLine">用户 · 0x7A3F...3F2C</div>
                     <div class="id-row">
                         <span class="badge badge-crypto"><i class="fa-solid fa-bolt"></i> Lv.5 资深用户</span>
@@ -993,7 +1040,7 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
                 </div>
             </div>
             <div class="works-grid" id="worksGridPublished">
-                <article class="work-card is-pinned" data-work-id="hw1" data-go-h5="video-detail.html" data-published-at="2026-05-23T08:30:00+09:00">
+                <article class="work-card is-pinned" data-work-id="hw1" data-post-id="p57" data-go-h5="video-detail.html" data-published-at="2026-05-23T08:30:00+09:00">
                     <span class="work-pin-badge"><i class="fa-solid fa-thumbtack"></i> 置顶</span>
                     <div class="work-thumb" style="background-image:url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&q=80')">
                         <div class="thumb-meta"><span><i class="fa-solid fa-heart"></i> 1.2k</span><span><i class="fa-regular fa-comment"></i> 86</span></div>
@@ -1007,7 +1054,7 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
                         <button type="button" class="work-act danger" data-act="takedown" aria-label="下架" title="下架"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></button>
                     </div>
                 </article>
-                <article class="work-card" data-work-id="hw2" data-go-h5="video-detail.html" data-published-at="2026-05-19T14:00:00+09:00">
+                <article class="work-card" data-work-id="hw2" data-post-id="p58" data-go-h5="video-detail.html" data-published-at="2026-05-19T14:00:00+09:00">
                     <span class="work-pin-badge"><i class="fa-solid fa-thumbtack"></i> 置顶</span>
                     <div class="work-thumb" style="background-image:url('https://images.unsplash.com/photo-1512070679279-c7e7efd83c57?w=800&q=80')">
                         <div class="thumb-meta"><span><i class="fa-solid fa-play"></i> 01:12</span><span><i class="fa-solid fa-heart"></i> 2.4k</span></div>
@@ -1407,6 +1454,9 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
                     <label for="pfEditSite">个人站点</label>
                     <input id="pfEditSite" type="url" inputmode="url" placeholder="https://luna.studio" autocomplete="url">
                 </div>
+                <div class="field" id="pfTaxBox">
+                    <label>发现分类</label>
+                </div>
             </div>
             <div class="pf-actions">
                 <button type="button" class="btn" id="pfEditCancel">取消</button>
@@ -1454,6 +1504,14 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
 <script src="../js-web/auth-ui-sync.js"></script>
 <script src="../js-web/profile-cover-store.js"></script>
 <script src="../js-web/profile-cover-sync.js"></script>
+<script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js-web/creator-taxonomy-store.js?v=2"></script>
+<script src="../js-web/discover-taxonomy.js?v=17"></script>
+<script src="../js-web/creator-taxonomy-badge.js?v=2"></script>
+<script src="../js-web/post-category-overrides.js?v=1"></script>
+<script src="../js-web/post-category-edit.js?v=2"></script>
+<script>FL_POST_CATEGORY_EDIT.mount({ compact: true, plainName: true, toast: function (m) { if (window.DigitalH5Nav && DigitalH5Nav.toast) DigitalH5Nav.toast(m); } });</script>
+<script src="../js/h5-profile-taxonomy.js?v=2"></script>
 <script src="../js-web/profile-creator-cert.js"></script>
 <script src="../js-web/mall-commerce-config-store.js"></script>
 <script src="../js-web/mall-vouchers-store.js"></script>

@@ -22,7 +22,8 @@
             { cover: 'photo-1514933651103-005eec06c04b', top: '<i class="fa-solid fa-image"></i> 6 张', title: '东京地铁里的色彩与故事', meta: '<span><i class="fa-regular fa-heart"></i> 1.2K</span>' },
             { cover: 'photo-1493612276216-ee3925520721', top: '<i class="fa-solid fa-image"></i> 4 张', title: '五合目咖啡馆地图与心情', meta: '<span><i class="fa-regular fa-eye"></i> 860</span>' },
             { cover: 'photo-1506905925346-21bda4d32df4', top: '<i class="fa-solid fa-image"></i> 8 张', title: '河口湖晨雾与胶片质感', meta: '<span><i class="fa-regular fa-heart"></i> 940</span>' },
-            { cover: 'photo-1469474968028-56623f02e42e', top: '<i class="fa-solid fa-image"></i> 11 张', title: '箱根温泉街 · 雨夜霓虹', meta: '<span><i class="fa-regular fa-heart"></i> 1.1K</span>' }
+            { cover: 'photo-1469474968028-56623f02e42e', top: '<i class="fa-solid fa-image"></i> 11 张', title: '箱根温泉街 · 雨夜霓虹', meta: '<span><i class="fa-regular fa-heart"></i> 1.1K</span>', id: 'cp-w6', rating: 'sensitive' },
+            { cover: 'photo-1515886657613-9f3515b0c78f', top: '<i class="fa-solid fa-image"></i> 7 张', title: '私房写真 · 雨夜胶片', meta: '<span><i class="fa-regular fa-heart"></i> 2.0K</span>', id: 'cp-w7', rating: 'adult' }
         ],
         videos: [
             { cover: 'photo-1542642745-f03d8e3aa54c', top: '<i class="fa-solid fa-video"></i> 4:32', title: '凌晨登顶富士山 vlog 全记录', meta: '<span><i class="fa-regular fa-eye"></i> 18.2K</span>' },
@@ -85,7 +86,11 @@
             var mask = item.locked
                 ? '<div class="paid-mask"><div class="lk"><i class="fa-solid fa-crown"></i></div><div class="tx">订阅可见</div></div>'
                 : '';
-            html += '<div class="work" role="button" tabindex="0" data-work-title="' + esc(item.title) + '">' +
+            // 分级：别人的主页按当前用户的 18+ 与敏感设置过滤（规格 §11，content-rating-view.js）
+            var rated = item.rating && item.rating !== 'all'
+                ? ' data-rating="' + esc(item.rating) + '" data-rating-id="' + esc(item.id || item.title) + '"'
+                : '';
+            html += '<div class="work" role="button" tabindex="0" data-work-title="' + esc(item.title) + '"' + rated + '>' +
                 '<div class="cv" style="background-image:url(\'https://images.unsplash.com/' + item.cover + '?w=600\')">' +
                 mask +
                 '<div class="top' + topCls + '">' + top + '</div>' +
@@ -184,6 +189,7 @@
         }
         var items = TAB_CONTENT[tabId] || [];
         panel.innerHTML = renderWorkGrid(items);
+        if (global.FL_RATING_VIEW) global.FL_RATING_VIEW.apply(panel, { mask: '.cv' });
         panel.querySelectorAll('.work').forEach(function (el, idx) {
             el.addEventListener('click', function () {
                 openWorkDetail(tabId, items[idx]);

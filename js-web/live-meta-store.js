@@ -71,6 +71,8 @@
             write(Object.assign(read(), { status: "ended", endedAt: Date.now() }));
             try {
                 localStorage.removeItem("goodfans_host_pip");
+                // 发现页「直播中」里的本场直播帖（js-web/live-category.js 写入）
+                localStorage.removeItem("fl_discover_local_live_v1");
             } catch (e) {}
             return read();
         },

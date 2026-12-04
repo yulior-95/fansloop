@@ -267,13 +267,30 @@
 
         var CAT = window.FL_CreateCategory;
 
-        if (!CAT || CAT.validate(type)) return true;
+        if (!CAT) {
+            showToast('分类组件未加载，请刷新页面后再发布');
+            return false;
+        }
 
-        showToast('请先选择内容类别（需精确到三级）');
+        if (!CAT.get(type)) {
+            showToast('请先选择内容分类（一级 + 二级）');
+            CAT.open(type);
+            return false;
+        }
 
-        CAT.open(type);
+        if (!CAT.getAiLabel(type)) {
+            showToast('请选择 AI 标记后再发布');
+            var field = document.querySelector('[data-cat-extra="' + type + '"] [data-field="ai"]');
+            if (field) {
+                field.classList.add('is-invalid');
+                field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return false;
+        }
 
-        return false;
+        if (CAT.commitTags && !CAT.commitTags(type)) return false;
+
+        return true;
 
     }
 
@@ -293,6 +310,20 @@
 
         var label = kind === 'video' ? '视频' : '图文';
 
+        var CAT = window.FL_CreateCategory;
+        var rating = CAT && CAT.getRating ? CAT.getRating(kind) : 'all';
+        var note = rating === 'adult'
+            ? '18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。'
+            : rating === 'sensitive'
+                ? '敏感内容在发现页默认隐藏，用户放宽敏感过滤后才能看到。'
+                : '';
+        if (note) {
+            return (pricing.free ? label + '已免费发布。' : getPublishPricingMessageBase(kind, pricing, ppv, label)) + note;
+        }
+        return getPublishPricingMessageBase(kind, pricing, ppv, label);
+    }
+
+    function getPublishPricingMessageBase(kind, pricing, ppv, label) {
         if (pricing.free) return label + '已公开发布，所有人可在发现页查看完整内容。';
 
         if (pricing.sub && pricing.ppv) {
@@ -506,6 +537,11 @@
             text: panel.querySelector('.editor-text')?.value || '',
 
             categoryId: window.FL_CreateCategory ? window.FL_CreateCategory.get(type) : null,
+            primaryCategory: window.FL_CreateCategory ? window.FL_CreateCategory.getRoot(type) : null,
+            rating: window.FL_CreateCategory ? window.FL_CreateCategory.getRating(type) : null,
+            aiLabel: window.FL_CreateCategory ? window.FL_CreateCategory.getAiLabel(type) : null,
+            tags: window.FL_CreateCategory ? window.FL_CreateCategory.getTags(type) : [],
+            hashtags: window.FL_CreateCategory && window.FL_CreateCategory.getHashtags ? window.FL_CreateCategory.getHashtags(type) : [],
 
             savedAt: Date.now()
 
@@ -1255,8 +1291,14 @@
                 openSuccess('直播预告已作为图文动态发布到 Feed，计划开播时间 ' + label + '，请注意开播时间。');
                 showToast('直播预告已发布（图文）');
             } else {
+                // 规格 §7.1：开播必选分级和内容一级
+                if (window.FL_LIVE_CATEGORY && !window.FL_LIVE_CATEGORY.validate(showToast)) return;
+                var liveMeta = null;
                 if (window.LiveMetaStore && window.LiveMetaStore.saveFromCreateForm) {
-                    window.LiveMetaStore.saveFromCreateForm();
+                    liveMeta = window.LiveMetaStore.saveFromCreateForm();
+                }
+                if (window.FL_LIVE_CATEGORY) {
+                    window.FL_LIVE_CATEGORY.publishLivePost(liveMeta && liveMeta.title ? { title: liveMeta.title } : null);
                 }
                 location.href = 'create-live-host.html';
             }

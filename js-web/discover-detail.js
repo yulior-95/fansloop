@@ -149,6 +149,23 @@
     function buildTagsHtml(p) {
         var html = '';
         if (p.live) html += '<span class="tg live">● LIVE</span>';
+        if (window.FL_CONTENT_TAXONOMY && p.categoryId) {
+            var label = window.FL_CONTENT_TAXONOMY.getPathLabel(p.categoryId);
+            if (label) {
+                var TXd = window.FL_CONTENT_TAXONOMY;
+                var root = TXd.rootIdOf(p.categoryId);
+                // 停用的类目只显示名称，不可点击（规格 §6.3）
+                if (TXd.isOpen && !TXd.isOpen(p.categoryId)) {
+                    html += '<span class="tg tg-cat-off">' + esc(label) + '</span>';
+                } else {
+                    html += '<a class="tg" href="discover.html?category=' + encodeURIComponent(root || '') +
+                        '&sub=' + encodeURIComponent(p.categoryId) + '">' + esc(label) + '</a>';
+                }
+            }
+        }
+        (p.tags || []).forEach(function (tag) {
+            html += '<span class="tg">' + esc(tag) + '</span>';
+        });
         (p.hashtags || []).forEach(function (h) {
             html += '<span class="tg">#' + esc(h) + '</span>';
         });
@@ -518,6 +535,7 @@
     function open(id) {
         var p = getPost(id);
         if (!p) return;
+        if (global.FL_DISCOVER_ACCESS && global.FL_DISCOVER_ACCESS.markSeen) global.FL_DISCOVER_ACCESS.markSeen(p.id);
         if (global.FL_ContentReport && global.FL_ContentReport.isReported(p.id)) {
             toast('该内容已举报，不再展示');
             return;
@@ -568,10 +586,27 @@
         if (VP && VP.refreshFromGrid) VP.refreshFromGrid();
     }
 
+    /** 标准档的敏感卡片：第一次点击只解除模糊（写入 fl_sensitive_unlock_v1），不打开详情 */
+    function unlockIfMasked(tile) {
+        if (!tile.classList.contains('content-tile--sensitive')) return false;
+        var P = global.FL_CONTENT_PREFS;
+        if (P && P.unlockSensitive) P.unlockSensitive(tile.getAttribute('data-post-id'));
+        var page = global.FL_DISCOVER_PAGE;
+        if (page && page.renderPosts) page.renderPosts();
+        else tile.classList.remove('content-tile--sensitive');
+        return true;
+    }
+
     function onGridClick(e) {
-        if (isVideoControl(e.target)) return;
         var tile = e.target.closest('.content-tile[data-post-id]');
         if (!tile || !document.getElementById('discContentGrid').contains(tile)) return;
+        if (tile.classList.contains('content-tile--sensitive')) {
+            e.preventDefault();
+            e.stopPropagation();
+            unlockIfMasked(tile);
+            return;
+        }
+        if (isVideoControl(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
         open(tile.getAttribute('data-post-id'));
@@ -595,6 +630,7 @@
             if (!tile) return;
             if (isVideoControl(e.target)) return;
             e.preventDefault();
+            if (unlockIfMasked(tile)) return;
             open(tile.getAttribute('data-post-id'));
         });
     }
@@ -603,7 +639,11 @@
         if (!ensureDom()) return;
         bindGrid();
         var post = new URLSearchParams(location.search).get('post');
-        if (post && getPost(post) && stage.hidden) open(post);
+        // 深链只打开当前用户按分级能看到的帖子（规格 §6.2 第 2 步）
+        var P = global.FL_CONTENT_PREFS;
+        var hit = post && getPost(post);
+        if (hit && P && P.hiddenByRating && P.hiddenByRating(hit)) hit = null;
+        if (hit && stage.hidden) open(post);
     }
 
     api.open = open;

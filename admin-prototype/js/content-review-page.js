@@ -30,6 +30,11 @@
       userNickname: "Test01 🎯",
       auditUpdatedAt: "—",
       lastAuditor: "—",
+      primaryCategory: "lifestyle",
+      categoryId: "ls-travel",
+      rating: "all",
+      aiLabel: "none",
+      legacyNeedsReview: true,
       submission: {
         text: "外滩三个机位，订阅后看完整参数。研发样例，待人工审核。",
         images: [
@@ -390,7 +395,9 @@
   function filterRows() {
     return ROWS.filter(function (row) {
       if (state.tab === "manual" && row.status !== "manual_review") return false;
-      if (state.status && row.status !== state.status) return false;
+      if (state.status === "needs_review") {
+        if (!row.legacyNeedsReview || overrideOf(row)) return false;
+      } else if (state.status && row.status !== state.status) return false;
       if (state.type && row.type !== state.type) return false;
       if (!inDateRange(row.submittedAt, state.submitStart, state.submitEnd)) return false;
       if (state.auditStart || state.auditEnd) {
@@ -399,6 +406,12 @@
       return true;
     });
   }
+
+  function overrideOf(row) {
+    return window.FL_CONTENT_RECLASSIFY ? FL_CONTENT_RECLASSIFY.read()[row.id] || null : null;
+  }
+
+  var AI_LABELS = { none: "非 AI", assisted: "AI 辅助", generated: "AI 生成" };
 
   function manualCount() {
     return ROWS.filter(function (r) { return r.status === "manual_review"; }).length;
@@ -414,6 +427,19 @@
     if (s.visibility) html += "<dt>可见范围</dt><dd>" + esc(s.visibility) + "</dd>";
     if (s.location) html += "<dt>定位</dt><dd>" + esc(s.location) + "</dd>";
     if (s.tags && s.tags.length) html += "<dt>标签</dt><dd>" + esc(s.tags.join(" ")) + "</dd>";
+    var TX = window.FL_CONTENT_TAXONOMY;
+    var ov = overrideOf(row);
+    var l1 = (ov && ov.primaryCategory) || row.primaryCategory;
+    var l2 = (ov && ov.categoryId) || row.categoryId;
+    var rating = (ov && ov.rating) || row.rating;
+    if (l1 || l2) {
+      html += "<dt>分类</dt><dd>" + esc(TX && TX.nodeName ? (TX.nodeName(l1) + " / " + TX.nodeName(l2)) : ((l1 || "") + " / " + (l2 || ""))) + "</dd>";
+    }
+    if (rating) html += "<dt>分级</dt><dd>" + esc(rating === "adult" ? "18+" : rating === "sensitive" ? "敏感" : "全年龄") + "</dd>";
+    if (row.aiLabel) html += "<dt>AI 标记</dt><dd>" + esc(AI_LABELS[row.aiLabel] || row.aiLabel) + "</dd>";
+    if (row.legacyNeedsReview && !ov) html += "<dt>复核</dt><dd>旧类目迁入，待复核</dd>";
+    if (ov) html += "<dt>分类覆盖</dt><dd>" + esc((ov.operator || "运营") + " · " + String(ov.at || "").replace("T", " ").slice(0, 16)) + "</dd>";
+    html += '<dt></dt><dd><button type="button" class="ant-btn ant-btn-sm" id="crReclassBtn">改分类</button></dd>';
     if (s.videoDuration) html += "<dt>视频时长</dt><dd>" + esc(s.videoDuration) + "</dd>";
     html += "</dl>";
     html += '<div class="cr-detail-media">';
@@ -596,6 +622,28 @@
     return html;
   }
 
+  /** 改分类面板与详情共用一个弹窗：保存或取消后重新打开原来的详情 / 审核弹窗 */
+  function bindReclass(bodyEl, row, reopen) {
+    var btn = bodyEl.querySelector("#crReclassBtn");
+    if (!btn) return;
+    if (!window.FL_CONTENT_RECLASSIFY || !window.FL_CONTENT_TAXONOMY) {
+      btn.disabled = true;
+      return;
+    }
+    btn.onclick = function () {
+      closeMediaPreview();
+      window.FL_CONTENT_RECLASSIFY.open({
+        id: row.id,
+        title: row.title,
+        primaryCategory: row.primaryCategory,
+        categoryId: row.categoryId,
+        rating: row.rating,
+        onSave: function () { renderTable(); reopen(); },
+        onCancel: reopen
+      });
+    };
+  }
+
   function openDetail(row) {
     M.open({
       title: "内容详情 · " + row.id,
@@ -628,6 +676,7 @@
       }],
       onMount: function (bodyEl) {
         bindMediaPreview(bodyEl);
+        bindReclass(bodyEl, row, function () { openDetail(row); });
       }
     });
   }
@@ -655,6 +704,7 @@
       body: body,
       onMount: function (bodyEl) {
         bindMediaPreview(bodyEl);
+        bindReclass(bodyEl, row, function () { openReview(row); });
       },
       footer: [
         { text: "取消", onClick: closeReview },
@@ -696,6 +746,7 @@
     if (!rows.length) {
       tbody.innerHTML = "";
       if (empty) empty.hidden = false;
+      if (tbody._adminPagerRefresh) tbody._adminPagerRefresh();
       return;
     }
     if (empty) empty.hidden = true;
@@ -728,6 +779,7 @@
         );
       })
       .join("");
+    if (tbody._adminPagerRefresh) tbody._adminPagerRefresh();
   }
 
   function syncTabUi() {
@@ -754,6 +806,25 @@
     return null;
   }
 
+  /** admin-filter-toolbar.js 由 admin-nav.js 异步注入，绑定时可能还没加载，等它就绪再注册查询 / 重置 */
+  function bindFilterToolbar(tries) {
+    var FT = window.AdminFilterToolbar;
+    if (!FT) {
+      if (tries < 200) setTimeout(function () { bindFilterToolbar(tries + 1); }, 50);
+      return;
+    }
+    FT.onQuery("btnCrFilter", function () {
+      readFilters();
+      renderTable();
+      M.toast("筛选已应用");
+    });
+    FT.onReset("btnCrReset", function () {
+      readFilters();
+      renderTable();
+      M.toast("筛选已重置");
+    });
+  }
+
   function bind() {
     document.querySelectorAll(".cr-card-tabs [data-cr-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -763,19 +834,7 @@
       });
     });
 
-    var FT = window.AdminFilterToolbar;
-    if (FT) {
-      FT.onQuery("btnCrFilter", function () {
-        readFilters();
-        renderTable();
-        M.toast("筛选已应用");
-      });
-      FT.onReset("btnCrReset", function () {
-        readFilters();
-        renderTable();
-        M.toast("筛选已重置");
-      });
-    }
+    bindFilterToolbar(0);
 
     document.getElementById("crTableBody").addEventListener("click", function (e) {
       var detailBtn = e.target.closest(".js-cr-detail");
