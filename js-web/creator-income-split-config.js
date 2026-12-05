@@ -10,14 +10,16 @@
         { id: 'subscription', name: '付费订阅', desc: '按月 / 按年结算', settlementLabel: 'T+3' },
         { id: 'tip_feed', name: '粉丝打赏', desc: '单帖 / 评论 / 私信', settlementLabel: 'T+1' },
         { id: 'tip_live', name: '直播礼物', desc: '直播间打赏与送礼', settlementLabel: 'T+1' },
-        { id: 'ppv', name: '付费内容', desc: '单次解锁', settlementLabel: 'T+3' }
+        { id: 'ppv', name: '付费内容', desc: '单次解锁', settlementLabel: 'T+3' },
+        { id: 'fan_club', name: '粉丝团入团费', desc: '付费入团 / 再入团', settlementLabel: 'T+1' }
     ];
 
     var DEFAULT_RULES = {
         subscription: { creatorPercent: 85 },
         tip_feed: { creatorPercent: 80 },
         tip_live: { creatorPercent: 80 },
-        ppv: { creatorPercent: 85 }
+        ppv: { creatorPercent: 85 },
+        fan_club: { creatorPercent: 85 }
     };
 
     var DEFAULT_CONFIG = {

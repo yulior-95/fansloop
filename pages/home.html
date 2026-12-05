@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
 <link rel="stylesheet" href="../css/live-send-mode.css?v=20261203mode2">
-<link rel="stylesheet" href="../css/fan-club.css?v=20261203fc11">
+<link rel="stylesheet" href="../css/fan-club.css?v=20261205fx2">
 <link rel="stylesheet" href="../css-web/content-report.css">
 <link rel="stylesheet" href="../css-web/live-player-volume.css">
 <link rel="stylesheet" href="../css/h5-content-report.css">
@@ -3071,7 +3071,7 @@ body.h5-search-open .top-nav {
             <ul class="fc-priv">
                 <li>
                     <span class="fc-priv-ic" data-ic="badge" aria-hidden="true"><i class="fa-solid fa-id-badge"></i></span>
-                    <span><b>粉丝灯牌</b><em>公屏发言时，昵称旁展示等级 ICON</em></span>
+                    <span><b>粉丝灯牌</b><em>出现在公屏发言、弹幕昵称旁与送礼横条上；飘屏弹幕另走等级样式</em><span class="fc-board-demo" id="fcPrivBoardDemo"></span></span>
                 </li>
                 <li>
                     <span class="fc-priv-ic" data-ic="fx" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
@@ -3086,10 +3086,11 @@ body.h5-search-open .top-nav {
                 <div class="fc-priv-head">如何获得亲密值</div>
                 <p class="fc-rules-lead">入团后，以下行为会给<strong>当前主播</strong>累计亲密值；达到阈值即可升级。后台可调整分值与上限。</p>
                 <ul class="fc-rules-list" id="fcJoinRulesList"></ul>
-                <p class="fc-rules-foot">未入团前的互动不计。关注、订阅、上麦、举报不计。每日上限按自然日重置，亲密值不跨主播。</p>
+                <p class="fc-rules-foot">未入团前的互动不计。关注、订阅、上麦、举报不计。每日上限按自然日重置，亲密值不跨主播。粉丝团身份不过期；灯牌连续 7 日无互动会熄灭（身份仍保留）。可随时退团，费用不退。</p>
             </div>
             <div class="fc-wallet" id="fcJoinBal"></div>
             <button type="button" class="fc-sheet-cta" id="fcJoinOk">确认加入</button>
+            <button type="button" class="fc-leave-btn" id="fcJoinLeave" hidden>退出粉丝团</button>
         </div>
         <div class="lms-body fc-pay-step" id="fcPayRecharge">
             <div class="fc-pay-warn"><i class="fa-solid fa-circle-exclamation"></i><span id="fcPayNeedText">余额不足，请先充值后再加入粉丝团。</span></div>
@@ -3148,8 +3149,8 @@ body.h5-search-open .top-nav {
 <script src="../js/live-send-mode.js"></script>
 <script src="../js-web/live-wallet-store.js"></script>
 <script src="../js-web/pay-password-store.js"></script>
-<script src="../js/fan-club-store.js?v=20261203fc5"></script>
-<script src="../js/fan-club-ui.js?v=20261203fc11"></script>
+<script src="../js/fan-club-store.js?v=20261205sys1"></script>
+<script src="../js/fan-club-ui.js?v=20261205fx2"></script>
 <script>
 (function () {
     function esc(s) {
@@ -3501,9 +3502,9 @@ body.h5-search-open .top-nav {
     var LIVE_CHAT_FAKE_USERS = [
         { name: 'Mila', lv: 2 }, { name: 'NeoMaster', lv: 8 }, { name: 'Aria', lv: 5 },
         { name: 'Echo', lv: 1 }, { name: 'Maya', lv: 4 }, { name: 'WhaleX', lv: 10 },
-        { name: 'Luna', lv: 6 }, { name: 'BlockTrader', lv: 9 }, { name: 'Fan_88', lv: 3 },
+        { name: 'Lina', lv: 6 }, { name: 'BlockTrader', lv: 9 }, { name: 'Fan_88', lv: 3 },
         { name: '星河', lv: 7 }, { name: '阿K', lv: 1 }, { name: 'Vivi', lv: 5 },
-        { name: 'Ryan', lv: 0 }, { name: '可可', lv: 8 }, { name: '小鱼', lv: 6 }, { name: 'Nova', lv: 9 }
+        { name: 'Ryan', lv: 0 }, { name: '可可', lv: 8 }, { name: '小鱼', lv: 6 }, { name: 'Nori', lv: 9 }
     ];
     var LIVE_CHAT_FAKE_GIFTS = ['玫瑰 ×1', '钻石 ×1', '火箭 ×1', '小心心 ×9', '啤酒 ×1', '蛋糕 ×1'];
     var LIVE_CHAT_FAKE_TEXTS = [
@@ -4103,7 +4104,10 @@ body.h5-search-open .top-nav {
         var lang = dmLangSelect ? dmLangSelect.value : '简体中文';
         line.textContent = liveTranslateOn ? (text + ' · ' + lang) : text;
         layer.appendChild(line);
-        if (window.FLFanClub && String(text).indexOf('我') === 0) FLFanClub.applyDanmuStyle(line);
+        if (window.FLFanClub && FLFanClub.applyDanmuStyle) {
+            var who = String(text).indexOf('我') === 0 ? '我' : '';
+            if (who) FLFanClub.applyDanmuStyle(line, who);
+        }
         setTimeout(function () { line.remove(); }, Math.ceil(dur * 1000) + 200);
     }
     function startDanmu(item) {
@@ -4139,8 +4143,9 @@ body.h5-search-open .top-nav {
         }
         var board = '';
         var lv = levelObj;
-        if (!lv && (name === '我' || name === '你') && window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
-            lv = FLFanClub.snap().level;
+        if (!lv && (name === '我' || name === '你') && window.FLFanClub && FLFanClub.snap) {
+            var selfSnap = FLFanClub.snap();
+            if (selfSnap && selfSnap.level && selfSnap.boardLit !== false) lv = selfSnap.level;
         }
         if (lv && window.FLFanClub && FLFanClub.lightboardHtml) board = FLFanClub.lightboardHtml(lv);
         return (
@@ -4176,13 +4181,27 @@ body.h5-search-open .top-nav {
         } catch (err) { /* ignore */ }
         location.href = 'creator-profile.html?u=' + encodeURIComponent(handle);
     }
+    function liveChatIsHostName(name) {
+        name = String(name || '').replace(/^@/, '').trim();
+        if (!name || name === '系统') return false;
+        if (name === '主播') return true;
+        var item = activeLiveFeed || {};
+        var creator = String(item.creator || '').replace(/^@/, '').trim().toLowerCase();
+        var hostName = String(item.hostName || item.name || '').replace(/^@/, '').trim();
+        var n = name.toLowerCase();
+        if (creator && (n === creator || n === creator.replace(/_/g, ''))) return true;
+        if (hostName && (name === hostName || hostName.indexOf(name) === 0)) return true;
+        return false;
+    }
     function renderLiveChat(item) {
         if (!liveChatStream) return;
         var welcome = '<div class="live-chat-msg live-chat-sys"><b>系统:</b>欢迎进入直播间，请文明发言</div>';
-        var base = (item && item.comments ? item.comments : []).slice(0, 6);
+        var base = (item && item.comments ? item.comments : []).filter(function (m) {
+            return m && !liveChatIsHostName(m.name);
+        }).slice(0, 6);
         if (!base.length) {
             base = [
-                { name: (item && item.creator) ? String(item.creator).replace(/^@/, '') : '主播', text: '欢迎来到直播间，点歌走弹幕～' },
+                { name: 'Mason', text: '欢迎来到直播间，点歌走弹幕～' },
                 { name: 'Fan_01', text: '来了来了！' },
                 { name: 'Mila', text: '声音好治愈' }
             ];
@@ -4214,6 +4233,7 @@ body.h5-search-open .top-nav {
             liveChatInput.focus();
             return;
         }
+        if (window.FLFanClub && FLFanClub.guardSpeak && !FLFanClub.guardSpeak()) return;
         var asDanmu = window.FLLiveSendMode && FLLiveSendMode.isDanmu();
         if (asDanmu) {
             pushDanmu('我：' + txt);
@@ -4598,7 +4618,8 @@ body.h5-search-open .top-nav {
             if (window.FLFanClub) {
                 FLFanClub.setHost(activeLiveFeed.hostSlug || activeLiveFeed.creator || activeLiveFeed.hostName);
                 FLFanClub.refresh && FLFanClub.refresh();
-                FLFanClub.playEntrance && FLFanClub.playEntrance(false);
+                if (FLFanClub.startPrivilegeExamples) FLFanClub.startPrivilegeExamples();
+                else if (FLFanClub.playEntrance) FLFanClub.playEntrance(false);
             }
         } catch (err) { /* 粉丝团不得挡住进房 */ }
     }

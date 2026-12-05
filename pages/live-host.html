@@ -8,8 +8,8 @@
 <title>主播直播中</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
-<link rel="stylesheet" href="../css/h5-live-host.css">
-<link rel="stylesheet" href="../css/fan-club.css?v=20261203fc">
+<link rel="stylesheet" href="../css/h5-live-host.css?v=20261205sys1">
+<link rel="stylesheet" href="../css/fan-club.css?v=20261205fx2">
 <script src="../js/h5-theme-boot.js"></script>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <style>
@@ -108,29 +108,62 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
 
 <!-- 更多 -->
 <div class="lh-sheet-ovl" id="lhMoreSheet">
-    <div class="lh-sheet">
-        <div class="sh"><h3>直播工具</h3><button type="button" id="lhMoreClose">关闭</button></div>
+    <div class="lh-sheet lh-sheet-tools">
+        <div class="lh-sheet-grabber" aria-hidden="true"></div>
+        <div class="sh">
+            <h3>直播工具</h3>
+            <button type="button" class="lh-sheet-x" id="lhMoreClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
         <div class="lh-more-grid">
-            <button type="button" class="lh-more-item" data-lh-more="chat"><span class="ic"><i class="fa-regular fa-comments"></i></span>弹幕</button>
-            <button type="button" class="lh-more-item" data-lh-more="cohost"><span class="ic"><i class="fa-solid fa-link"></i></span>连麦&amp;PK</button>
-            <button type="button" class="lh-more-item" data-lh-more="admin"><span class="ic"><i class="fa-solid fa-user-shield"></i></span>房管</button>
-            <button type="button" class="lh-more-item" data-lh-more="fanclub"><span class="ic"><i class="fa-solid fa-fan"></i></span>粉丝团</button>
-            <button type="button" class="lh-more-item" data-lh-more="share"><span class="ic"><i class="fa-solid fa-share-nodes"></i></span>分享</button>
+            <button type="button" class="lh-more-item" data-lh-more="chat">
+                <span class="ic tone-chat"><i class="fa-regular fa-comments"></i></span>
+                <span class="lb">公屏</span>
+            </button>
+            <button type="button" class="lh-more-item" data-lh-more="cohost">
+                <span class="ic tone-cohost"><i class="fa-solid fa-link"></i></span>
+                <span class="lb">连麦 PK</span>
+            </button>
+            <button type="button" class="lh-more-item" data-lh-more="admin">
+                <span class="ic tone-admin"><i class="fa-solid fa-user-shield"></i></span>
+                <span class="lb">房管</span>
+            </button>
+            <button type="button" class="lh-more-item" data-lh-more="fanclub">
+                <span class="ic tone-fan"><i class="fa-solid fa-fan"></i></span>
+                <span class="lb">粉丝团</span>
+            </button>
+            <button type="button" class="lh-more-item" data-lh-more="share">
+                <span class="ic tone-share"><i class="fa-solid fa-share-nodes"></i></span>
+                <span class="lb">分享</span>
+            </button>
         </div>
     </div>
 </div>
 
 <div class="lh-sheet-ovl" id="lhChatSheet">
-    <div class="lh-sheet">
-        <div class="sh"><h3>弹幕管理</h3><button type="button" data-lh-sheet-close="lhChatSheet">关闭</button></div>
-        <p class="lh-sheet-lead">与 Web 主播控制台弹幕区一致 · 可屏蔽礼物飘字。</p>
+    <div class="lh-sheet lh-sheet-tall">
+        <div class="sh"><h3>公屏</h3><button type="button" data-lh-sheet-close="lhChatSheet">关闭</button></div>
+        <p class="lh-sheet-lead">发言与弹幕同列，入团显示灯牌。点一条可管理。主播用语音互动，不发文字；房管可代发公屏。</p>
         <div class="lh-switch-row">
-            <span>显示弹幕</span>
+            <span>显示飘屏</span>
             <button type="button" class="lh-switch on" id="lhSwitchDanmaku" aria-pressed="true">开</button>
         </div>
         <div class="lh-switch-row">
             <span>礼物飘字</span>
             <button type="button" class="lh-switch on" id="lhSwitchGiftFloat" aria-pressed="true">开</button>
+        </div>
+        <div class="lh-chat-feed" id="lhChatFeed">
+            <div class="lh-chat-inner" id="chatFeedInner"></div>
+        </div>
+        <div class="lh-mod-bar">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSimSpeak">模拟发言</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSimChat">模拟弹幕</button>
+        </div>
+        <div class="lh-admin-compose" id="lhAdminCompose">
+            <p class="lh-admin-compose-empty" id="lhAdminComposeEmpty">暂无房管 · 请到「房管」任命后再发文字</p>
+            <div class="lh-admin-compose-row" id="lhAdminComposeRow" hidden>
+                <input type="text" id="lhAdminChatInput" placeholder="以房管身份发言…" maxlength="120" enterkeyhint="send" autocomplete="off">
+                <button type="button" class="btn btn-primary btn-sm" id="lhAdminChatSend">发送</button>
+            </div>
         </div>
     </div>
 </div>
@@ -189,19 +222,11 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
 
 <div class="lh-sheet-ovl" id="lhFanClubSheet">
     <div class="lh-sheet">
-        <div class="sh"><h3>粉丝团设置</h3><button type="button" data-lh-sheet-close="lhFanClubSheet">关闭</button></div>
-        <p class="lh-sheet-lead">观看者申请加入时使用此统一规则。等级阈值由运营后台配置。</p>
-        <div class="fc-host-card">
-            <div class="fc-host-row">
-                <span>加入需收费</span>
-                <button type="button" class="fc-switch" id="fcHostPaidSwitch" aria-pressed="false"></button>
-            </div>
-            <div class="fc-host-row">
-                <span>入团金额 USDT</span>
-                <input type="number" id="fcHostPrice" min="0" step="0.1" value="0">
-            </div>
-            <button type="button" class="btn btn-primary btn-block" id="fcHostSave">保存设置</button>
-        </div>
+        <div class="sh"><h3>本场新入团</h3><button type="button" data-lh-sheet-close="lhFanClubSheet">关闭</button></div>
+        <p class="lh-sheet-lead">本场在团 <b id="fcHostLiveCount">—</b> 人 · 新入团 <b id="fcSessionJoinCount">0</b></p>
+        <ul class="fc-session-joins" id="fcSessionJoinList"></ul>
+        <p class="fc-session-empty" id="fcSessionJoinEmpty">暂无新成员入团</p>
+        <button type="button" class="btn btn-secondary btn-block" id="btnSimFcJoin" style="margin-top:10px">模拟入团</button>
     </div>
 </div>
 
@@ -258,10 +283,10 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
 <div class="home-indicator"></div>
 </div><!-- .lh-stage -->
 <script src="../js/digital-h5-nav.js"></script>
-<script src="../js/fan-club-store.js"></script>
+<script src="../js/fan-club-store.js?v=20261205sys1"></script>
 <script>if (window.FLFanClubStore) FLFanClubStore.setContextHost('luna');</script>
-<script src="../js/fan-club-ui.js"></script>
+<script src="../js/fan-club-ui.js?v=20261205fx2"></script>
 <script src="../js/h5-live-host-cohost.js"></script>
-<script src="../js/h5-live-host-page.js"></script>
+<script src="../js/h5-live-host-page.js?v=20261205sys1"></script>
 </body>
 </html>

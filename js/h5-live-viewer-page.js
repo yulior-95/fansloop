@@ -27,6 +27,9 @@
 
     var cfg = PRESETS[host] || PRESETS.luna;
     if (window.FLFanClubStore) FLFanClubStore.setContextHost(host);
+    if (window.FLFanClub && FLFanClub.startPrivilegeExamples) {
+        setTimeout(function () { FLFanClub.startPrivilegeExamples(); }, 400);
+    }
     if (creator && creator !== cfg.name) cfg = Object.assign({}, cfg, { name: creator });
 
     function toast(msg) {
@@ -55,7 +58,7 @@
     var chat = document.getElementById('lvChat');
     var seeds = [
         { sys: true, text: '欢迎进入直播间，请文明发言' },
-        { user: cfg.name.split(' ')[0], text: '今晚即兴爵士～感谢来到直播间' },
+        { user: 'Mason', text: '欢迎来到直播间，点歌走弹幕～' },
         { user: 'Fan_01', text: '来了来了！' },
         { user: 'Mila', text: '声音好治愈 🎹' }
     ];
@@ -118,7 +121,9 @@
         line.style.top = (8 + Math.random() * 70) + '%';
         line.textContent = text;
         danmuLayer.appendChild(line);
-        if (window.FLFanClub && String(text).indexOf('我') === 0) FLFanClub.applyDanmuStyle(line);
+        if (window.FLFanClub && FLFanClub.applyDanmuStyle && String(text).indexOf('我') === 0) {
+            FLFanClub.applyDanmuStyle(line, '我');
+        }
         setTimeout(function () { if (line.parentNode) line.parentNode.removeChild(line); }, 7200);
     }
     function sendChat() {
@@ -128,6 +133,7 @@
             if (input) input.focus();
             return;
         }
+        if (window.FLFanClub && FLFanClub.guardSpeak && !FLFanClub.guardSpeak()) return;
         if (window.FLLiveSendMode && FLLiveSendMode.isDanmu()) {
             pushDanmu('我：' + t);
             toast('弹幕已发送');

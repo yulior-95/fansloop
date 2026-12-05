@@ -217,6 +217,7 @@
         if (window.FLFanClub) {
             FLFanClub.setHost(slug);
             FLFanClub.boot();
+            if (FLFanClub.startPrivilegeExamples) FLFanClub.startPrivilegeExamples();
         }
         applyAbLiveFeatures(slug);
         if (
@@ -529,7 +530,7 @@
         var el = document.createElement("div");
         el.className = "fly chat";
         el.textContent = user + "：" + text;
-        if (window.FLFanClub) FLFanClub.applyDanmuStyle(el);
+        if (window.FLFanClub && FLFanClub.applyDanmuStyle) FLFanClub.applyDanmuStyle(el, user);
         if (dmAreaMode === "top") el.style.top = 8 + Math.random() * 22 + "%";
         else if (dmAreaMode === "bottom") el.style.top = 66 + Math.random() * 22 + "%";
         else el.style.top = 12 + Math.random() * 62 + "%";
@@ -1196,7 +1197,9 @@
         var row = document.createElement("div");
         row.className = "ld-ab-msg";
         var nm = "Luna 🌙";
-        if (window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
+        if (window.FLFanClub && FLFanClub.prefixBadge) {
+            nm = FLFanClub.prefixBadge(nm);
+        } else if (window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
             nm = FLFanClub.lightboardHtml(FLFanClub.snap().level) + nm;
         }
         row.innerHTML =
@@ -1213,6 +1216,7 @@
         if (!chatInput) return;
         var v = chatInput.value.trim();
         if (!v) return;
+        if (window.FLFanClub && FLFanClub.guardSpeak && !FLFanClub.guardSpeak()) return;
         if (window.FLLiveSendMode && FLLiveSendMode.isDanmu()) {
             spawnChatDanmu("Luna 🌙", v);
             if (window.FLFanClub) FLFanClub.notifyDanmu();

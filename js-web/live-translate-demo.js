@@ -6,7 +6,7 @@
         { user: 'Aria', av: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80', text: '这把太稳了，三连胜！', lang: 'zh-CN' },
         { user: 'Maya', av: 'https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80', text: '主播大佬走 A，这个角度可以打到他！', lang: 'zh-CN' },
         { user: 'Echo', av: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80', text: '声音感觉有点小，可以调一下吗？', lang: 'zh-CN' },
-        { user: 'NovaPlay', av: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80', text: '收到，刚刚调高了一点，现在能听清吗？', lang: 'zh-CN', host: true },
+        { user: 'Mason', av: 'https://images.unsplash.com/photo-1463453091185-61582044d556?w=80', text: '主播已调高麦音，大家听下现在还小吗？', lang: 'zh-CN', mod: true },
         { user: 'Ken', av: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80', text: 'Nice clutch! That was insane 🔥', lang: 'en' }
     ];
 
@@ -40,7 +40,7 @@
             var showOrig = dual && tr.text !== m.text;
             return '<div class="lt-chat-msg" data-translated="' + (c.liveTranslateChat ? '1' : '0') + '">' +
                 '<div class="av" style="background-image:url(\'' + m.av + '\')"></div>' +
-                '<div class="body"><span class="nm">' + m.user + (m.host ? ' <span class="ga-badge">主播</span>' : '') + '</span>' +
+                '<div class="body"><span class="nm">' + m.user + (m.mod ? ' <span class="ga-badge">管理</span>' : '') + '</span>' +
                 '<div class="tx-main">' + (c.liveTranslateChat ? esc(tr.text) : esc(m.text)) +
                 (c.liveTranslateChat ? ' <span class="ga-badge"><i class="fa-solid fa-language"></i> 译</span>' : '') + '</div>' +
                 (showOrig && c.liveTranslateChat ? '<div class="tx-orig">' + esc(m.text) + '</div>' : '') +

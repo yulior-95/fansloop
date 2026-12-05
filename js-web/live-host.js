@@ -77,13 +77,52 @@
         }
     }
 
+    function fanBoard(name, compact) {
+        if (!window.FLFanClub || !FLFanClub.boardHtmlForName) return "";
+        return FLFanClub.boardHtmlForName(name, { compact: compact !== false }) || "";
+    }
+
+    function paintGiftBoards() {
+        if (!giftInner) return;
+        giftInner.querySelectorAll(".gift-toast").forEach(function (el) {
+            if (el.querySelector(".fc-lightboard")) return;
+            var user = el.getAttribute("data-gift-user") || "";
+            var board = fanBoard(user);
+            if (board) el.insertAdjacentHTML("afterbegin", board);
+        });
+    }
+
+    function paintChatDecor() {
+        if (!chatInner) return;
+        chatInner.querySelectorAll(".chat-line").forEach(function (el) {
+            var user = el.getAttribute("data-user") || "";
+            var kind = el.getAttribute("data-kind") || (el.classList.contains("is-danmu") ? "danmu" : "chat");
+            var msg = el.querySelector(".chat-msg");
+            if (!msg || el.classList.contains("is-system")) return;
+            var meta = msg.querySelector(".chat-meta") || msg;
+            if (!msg.querySelector(".fc-lightboard")) {
+                var board = fanBoard(user, true);
+                if (board) {
+                    var nameEl = meta.querySelector(".u");
+                    if (nameEl) nameEl.insertAdjacentHTML("beforebegin", board);
+                    else meta.insertAdjacentHTML("afterbegin", board);
+                }
+            }
+            if (kind === "danmu" && window.FLFanClub && FLFanClub.danmuClassForName) {
+                var dm = FLFanClub.danmuClassForName(user);
+                if (dm) el.classList.add(dm);
+            }
+        });
+    }
+
     function appendGift(user, gift, usdt) {
         if (banned[user]) return;
         giftTotal += usdt;
         if (giftTotalEl) giftTotalEl.textContent = giftTotal.toFixed(1) + " USDT";
         var el = document.createElement("div");
         el.className = "gift-toast feed-item-enter";
-        el.innerHTML = '<i class="fa-solid fa-gift"></i> ' + user + " 送出 <b>" + gift + "</b> · " + usdt + " USDT";
+        el.setAttribute("data-gift-user", user);
+        el.innerHTML = fanBoard(user) + '<i class="fa-solid fa-gift"></i> ' + user + " 送出 <b>" + gift + "</b> · " + usdt + " USDT";
         var atBottom = isNearBottom(giftScroll);
         giftInner.appendChild(el);
         trimFeed(giftInner, 80);
@@ -275,6 +314,7 @@
         el.dataset.user = user;
         if (opts.av) el.dataset.av = opts.av;
         if (sensitive) el.dataset.sensitive = "1";
+        if (opts.kind) el.dataset.kind = opts.kind;
         if (opts.quote) {
             try {
                 el.dataset.quote = JSON.stringify(opts.quote);
@@ -291,6 +331,15 @@
                 '<button type="button" class="chat-op danger" title="移出直播间" data-act="kick"><i class="fa-solid fa-user-slash"></i></button>' +
                 "</div>";
         }
+        var kind = opts.system ? "sys" : (opts.kind === "danmu" ? "danmu" : "chat");
+        el.dataset.kind = kind;
+        el.classList.add("is-" + kind);
+        var dmCls = kind === "danmu" && window.FLFanClub && FLFanClub.danmuClassForName
+            ? FLFanClub.danmuClassForName(user)
+            : "";
+        if (dmCls) el.classList.add(dmCls);
+        var board = opts.system ? "" : fanBoard(user, true);
+        var kindTag = opts.system ? "" : '<span class="chat-kind chat-kind--' + kind + '">' + (kind === "danmu" ? "弹幕" : "发言") + "</span>";
         var msgClass = sensitive ? "m m-masked" : "m";
         var msgTitle = sensitive ? ' title="原文已脱敏"' : "";
         var quoteHtml = buildQuoteRefHtml(opts.quote);
@@ -301,7 +350,7 @@
                   '<span class="chat-av" style="background-image:url(\'' + av + "')\"></span>" +
                   '<div class="chat-stack">' +
                   quoteHtml +
-                  '<div class="chat-msg"><span class="u">' + user + '</span><span class="' + msgClass + '"' + msgTitle + ">" + displayText + "</span></div>" +
+                  '<div class="chat-msg"><div class="chat-meta">' + kindTag + board + '<span class="u">' + user + '</span></div><span class="' + msgClass + '"' + msgTitle + ">" + displayText + "</span></div>" +
                   "</div></div>";
         el.innerHTML = main + ops;
         if (window.FLWebIcons && window.FLWebIcons.refresh) {
@@ -485,9 +534,10 @@
 
     document.getElementById("btnSimGift").addEventListener("click", function () {
         var demos = [
-            ["River", "荧光棒 ×10", 8],
-            ["Sora", "皇冠", 99],
-            ["Alex", "星光 ×5", 12]
+            ["Owl", "荧光棒 ×10", 8],
+            ["BlockTrader", "皇冠", 99],
+            ["Yuki", "星光 ×5", 12],
+            ["Alex", "小心心", 2]
         ];
         var d = demos[Math.floor(Math.random() * demos.length)];
         appendGift(d[0], d[1], d[2]);
@@ -502,8 +552,28 @@
             ["Nova", "已打赏，求点名"]
         ];
         var d = demos[Math.floor(Math.random() * demos.length)];
-        appendChat(d[0], d[1], d[2] || {});
+        var extra = d[2] || {};
+        extra.kind = "danmu";
+        appendChat(d[0], d[1], extra);
     });
+    var btnSimSpeak = document.getElementById("btnSimSpeak");
+    if (btnSimSpeak) {
+        var speakSeq = 0;
+        btnSimSpeak.addEventListener("click", function () {
+            var demos = [
+                ["Aria", "好"],
+                ["Yuki", "可以点《Autumn Leaves》吗"],
+                ["Owl", "灯牌粉来支持了，今晚音色太稳。"],
+                ["Mint", "从推荐页划过来的，先听两首再决定要不要入团。"],
+                ["BlockTrader", "刚入团。钢琴铺底很干净，希望能再来一首慢的，最好带一点即兴。"],
+                ["Neo", "主播今晚状态很好，想听完整版《夜曲》或者把刚才那一段再走一遍，中间那段转调和弦特别抓耳，弹完方便的话在公屏回一句歌名。"],
+                ["Sage", "想点两首：一首慢爵士给刚进来的人暖场，一首稍微快一点的即兴。如果时间够，最后再把《Autumn Leaves》走完整，副歌那句可以再拖一点，我们跟得上。"]
+            ];
+            var d = demos[speakSeq % demos.length];
+            speakSeq += 1;
+            appendChat(d[0], d[1], { kind: "chat" });
+        });
+    }
 
     document.getElementById("btnClearRisk").addEventListener("click", function () {
         var n = 0;
@@ -515,7 +585,7 @@
     });
 
     /* 原型：定时模拟新消息 */
-    var demoUsers = ["Lena", "Chris", "Hana", "Zoe", "Leo", "Mika", "Nova"];
+    var demoUsers = ["Lena", "Chris", "Hana", "Zoe", "Leo", "Mika", "Nova", "Yuki", "Owl"];
     var demoTexts = ["太好听了！", "刚订阅支持一下", "可以再来一首吗", "声音好治愈", "从推荐页来的"];
     var demoGifts = [
         ["玫瑰 ×1", 2], ["啤酒 ×3", 6], ["火箭", 28], ["星光 ×5", 12]
@@ -523,7 +593,9 @@
     setInterval(function () {
         if (Math.random() < 0.45) {
             var u = demoUsers[Math.floor(Math.random() * demoUsers.length)];
-            appendChat(u, demoTexts[Math.floor(Math.random() * demoTexts.length)]);
+            appendChat(u, demoTexts[Math.floor(Math.random() * demoTexts.length)], {
+                kind: Math.random() < 0.5 ? "danmu" : "chat"
+            });
         }
         if (Math.random() < 0.28) {
             var u2 = demoUsers[Math.floor(Math.random() * demoUsers.length)];
@@ -723,6 +795,24 @@
     if (metaStore && metaStore.applyToHostStage) metaStore.applyToHostStage();
     refreshAdminList();
     syncAllAdminStates();
+    paintGiftBoards();
+    paintChatDecor();
+
+    (function bindFcJoinsToggle() {
+        var card = document.getElementById("hostFcJoins");
+        var btn = document.getElementById("btnFcJoinsToggle");
+        var bd = document.getElementById("fcSessionJoinBd");
+        if (!card || !btn || !bd) return;
+        function setOpen(open) {
+            card.classList.toggle("is-collapsed", !open);
+            bd.hidden = !open;
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        setOpen(false);
+        btn.addEventListener("click", function () {
+            setOpen(card.classList.contains("is-collapsed"));
+        });
+    })();
 
     /* 初始滚到底部 */
     scrollToBottom(giftScroll, false);

@@ -210,30 +210,75 @@
         startDanmakuSim();
         toast('直播已开始 · 观众可见');
         onLiveStarted();
+        if (window.FLFanClub && FLFanClub.startPrivilegeExamples) FLFanClub.startPrivilegeExamples();
     }
 
     var DM_SAMPLES = [
-        { u: 'Nova', m: '今晚音色太绝了！' },
-        { u: 'Ken', m: '已订阅，求 Encore 🎹' },
-        { u: 'Yuki', m: '可以点《Autumn Leaves》吗' },
+        { u: 'Nova', m: '今晚音色太绝了！', kind: 'danmu' },
+        { u: 'Ken', m: '已订阅，求 Encore 🎹', kind: 'chat' },
+        { u: 'Yuki', m: '可以点《Autumn Leaves》吗', kind: 'chat' },
         { u: '系统', m: '欢迎新订阅者 @River', sys: true },
-        { u: 'Alex', m: '送出星光 ×5', gift: true }
+        { u: 'Yuki', m: '送出星光 ×5', gift: true }
     ];
+    var chatInner = document.getElementById('chatFeedInner');
+
+    function fanBoard(name) {
+        if (!window.FLFanClub || !FLFanClub.boardHtmlForName) return '';
+        return FLFanClub.boardHtmlForName(name, { compact: true }) || '';
+    }
+
+    function appendPublicLine(user, text, opts) {
+        opts = opts || {};
+        if (!chatInner) return;
+        var kind = opts.system ? 'sys' : (opts.kind === 'danmu' ? 'danmu' : 'chat');
+        var el = document.createElement('div');
+        el.className = 'chat-line is-' + (opts.system ? 'system' : kind);
+        el.dataset.user = user;
+        el.dataset.kind = kind;
+        if (opts.system) {
+            el.innerHTML = '<div class="chat-main"><div class="chat-msg"><span class="u">' + user + '</span><span class="m">' + text + '</span></div></div>';
+        } else {
+            var board = fanBoard(user);
+            var tag = '<span class="chat-kind chat-kind--' + kind + '">' + (kind === 'danmu' ? '弹幕' : '发言') + '</span>';
+            el.innerHTML =
+                '<div class="chat-main"><div class="chat-msg">' +
+                '<div class="chat-meta">' + tag + board + '<span class="u">' + user + '</span></div>' +
+                '<span class="m">' + text + '</span></div></div>' +
+                '<div class="chat-ops">' +
+                '<button type="button" class="chat-op" data-act="del" title="删除"><i class="fa-regular fa-trash-can"></i></button>' +
+                '<button type="button" class="chat-op" data-act="kick" title="移出"><i class="fa-solid fa-user-slash"></i></button>' +
+                '</div>';
+        }
+        chatInner.appendChild(el);
+        while (chatInner.children.length > 80) chatInner.removeChild(chatInner.firstChild);
+        chatInner.parentNode.scrollTop = chatInner.parentNode.scrollHeight;
+        registerAudienceUser(user);
+    }
 
     function pushDanmaku(item) {
-        if (!danmaku) return;
-        var el = document.createElement('div');
-        el.className = 'lh-dm' + (item.gift ? ' gift' : '');
-        el.innerHTML = item.gift
-            ? '<i class="fa-solid fa-gift"></i> ' + item.u + ' ' + item.m
-            : '<span class="u">' + item.u + '</span>' + item.m;
-        danmaku.appendChild(el);
-        while (danmaku.children.length > 6) danmaku.removeChild(danmaku.firstChild);
+        if (danmakuOn && danmaku && !item.gift) {
+            var kind = item.sys ? 'sys' : (item.kind === 'chat' ? 'chat' : 'danmu');
+            var el = document.createElement('div');
+            el.className = 'lh-dm' + (kind === 'chat' ? ' is-chat' : '');
+            if (item.sys) {
+                el.innerHTML = '<span class="u">系统</span>' + item.m;
+            } else {
+                el.innerHTML = (kind === 'danmu' ? '<span class="chat-kind chat-kind--danmu">弹幕</span>' : '<span class="chat-kind chat-kind--chat">发言</span>') +
+                    fanBoard(item.u) + '<span class="u">' + item.u + '</span>' + item.m;
+            }
+            danmaku.appendChild(el);
+            while (danmaku.children.length > 6) danmaku.removeChild(danmaku.firstChild);
+        }
+        if (!item.gift) {
+            appendPublicLine(item.u, item.m, { system: !!item.sys, kind: item.kind || 'danmu' });
+        }
     }
 
     function showGiftFloat(text) {
-        if (!giftFloat) return;
-        giftFloat.innerHTML = '<div class="lh-gift-card"><i class="fa-solid fa-gift"></i> ' + text + '</div>';
+        if (!giftFloatOn || !giftFloat) return;
+        var user = String(text || "").split(" ")[0] || "";
+        var board = fanBoard(user);
+        giftFloat.innerHTML = '<div class="lh-gift-card">' + board + '<i class="fa-solid fa-gift"></i> ' + text + '</div>';
         clearTimeout(showGiftFloat._t);
         showGiftFloat._t = setTimeout(function () { giftFloat.innerHTML = ''; }, 3200);
         giftTotal += Math.floor(Math.random() * 8) + 2;
@@ -384,7 +429,7 @@
             closeSheet(btn.getAttribute('data-lh-sheet-close'));
         });
     });
-    ['lhChatSheet', 'lhCohostSheet', 'lhAdminSheet', 'lhShareSheet', 'lhMoreSheet'].forEach(function (id) {
+    ['lhChatSheet', 'lhCohostSheet', 'lhAdminSheet', 'lhShareSheet', 'lhMoreSheet', 'lhFanClubSheet'].forEach(function (id) {
         var ovl = document.getElementById(id);
         if (!ovl) return;
         ovl.addEventListener('click', function (e) {
@@ -411,6 +456,55 @@
         giftFloatOn = on;
         if (!on && giftFloat) giftFloat.innerHTML = '';
     });
+
+    if (chatInner) {
+        chatInner.addEventListener('click', function (e) {
+            var line = e.target.closest('.chat-line');
+            if (!line || line.classList.contains('is-system')) return;
+            var act = e.target.closest('[data-act]');
+            if (act) {
+                var user = line.dataset.user;
+                if (act.getAttribute('data-act') === 'del') {
+                    line.remove();
+                    toast('已删除该条');
+                } else if (act.getAttribute('data-act') === 'kick') {
+                    line.remove();
+                    toast('已移出 ' + user);
+                }
+                return;
+            }
+            chatInner.querySelectorAll('.is-ops').forEach(function (el) {
+                if (el !== line) el.classList.remove('is-ops');
+            });
+            line.classList.toggle('is-ops');
+        });
+    }
+    var speakSeq = 0;
+    document.getElementById('btnSimSpeak')?.addEventListener('click', function () {
+        var demos = [
+            ['Aria', '好'],
+            ['Yuki', '可以点《Autumn Leaves》吗'],
+            ['Owl', '灯牌粉来支持了，今晚音色太稳。'],
+            ['Mint', '从推荐页划过来的，先听两首再决定要不要入团。'],
+            ['BlockTrader', '刚入团。钢琴铺底很干净，希望能再来一首慢的，最好带一点即兴。'],
+            ['Neo', '主播今晚状态很好，想听完整版《夜曲》或者把刚才那一段再走一遍，中间那段转调和弦特别抓耳，弹完方便的话在公屏回一句歌名。'],
+            ['Sage', '想点两首：一首慢爵士给刚进来的人暖场，一首稍微快一点的即兴。如果时间够，最后再把《Autumn Leaves》走完整，副歌那句可以再拖一点，我们跟得上。']
+        ];
+        var d = demos[speakSeq % demos.length];
+        speakSeq += 1;
+        var item = { u: d[0], m: d[1], kind: 'chat' };
+        pushDanmaku(item);
+    });
+    document.getElementById('btnSimChat')?.addEventListener('click', function () {
+        var demos = [
+            ['Mika', '主播今天状态太好了'],
+            ['Ken', '可以唱一首慢歌吗'],
+            ['Nova', '已打赏，求点名']
+        ];
+        var d = demos[Math.floor(Math.random() * demos.length)];
+        pushDanmaku({ u: d[0], m: d[1], kind: 'danmu' });
+    });
+
     function setMicApplyOnState(on, silent) {
         if (on && window.H5LiveHostCohost && H5LiveHostCohost.isCohostMode && H5LiveHostCohost.isCohostMode()) {
             toast('主播连麦进行中，不可与观众上麦同时开启');
@@ -615,6 +709,7 @@
         if (!admins.length) {
             list.innerHTML = '<li class="lh-admin-empty" style="justify-content:center;color:var(--text-tertiary)">暂无房管 · 请从上方添加</li>';
             updateAdminCap();
+            syncAdminCompose();
             return;
         }
         list.innerHTML = admins.map(function (a, idx) {
@@ -634,6 +729,33 @@
             });
         });
         updateAdminCap();
+        syncAdminCompose();
+    }
+
+    function syncAdminCompose() {
+        var empty = document.getElementById('lhAdminComposeEmpty');
+        var row = document.getElementById('lhAdminComposeRow');
+        var has = admins.length > 0;
+        if (empty) empty.hidden = has;
+        if (row) row.hidden = !has;
+        var input = document.getElementById('lhAdminChatInput');
+        if (input && has) input.placeholder = '以房管 ' + admins[0].name + ' 身份发言…';
+    }
+
+    function sendAdminChat() {
+        var input = document.getElementById('lhAdminChatInput');
+        var t = input ? String(input.value || '').trim() : '';
+        if (!t) {
+            toast('先输入内容');
+            return;
+        }
+        if (!admins.length) {
+            toast('请先任命房管后再发送文字发言');
+            return;
+        }
+        if (input) input.value = '';
+        appendPublicLine(admins[0].name, t, { kind: 'chat' });
+        toast('房管 ' + admins[0].name + ' 发言已发送');
     }
 
     document.getElementById('lhAdminSearch')?.addEventListener('input', renderAdminCandidates);
@@ -656,6 +778,17 @@
     updateMicLiveChrome();
     renderAdmins();
     renderAdminCandidates();
+    var adminSend = document.getElementById('lhAdminChatSend');
+    var adminInput = document.getElementById('lhAdminChatInput');
+    if (adminSend) adminSend.addEventListener('click', sendAdminChat);
+    if (adminInput) {
+        adminInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendAdminChat();
+            }
+        });
+    }
 
     document.getElementById('lhMicApplyAccept')?.addEventListener('click', function () {
         var banner = document.getElementById('lhMicApplyBanner');
@@ -699,7 +832,11 @@
             if (action === 'chat') openSheet('lhChatSheet');
             else if (action === 'cohost') openSheet('lhCohostSheet');
             else if (action === 'admin') openSheet('lhAdminSheet');
-            else if (action === 'fanclub') openSheet('lhFanClubSheet');
+            else if (action === 'fanclub') {
+                if (window.FLFanClub && FLFanClub.fillSessionJoins) FLFanClub.fillSessionJoins();
+                if (window.FLFanClub && FLFanClub.fillHostDashboard) FLFanClub.fillHostDashboard();
+                openSheet('lhFanClubSheet');
+            }
             else if (action === 'share') openSheet('lhShareSheet');
         });
     });

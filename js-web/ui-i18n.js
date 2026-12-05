@@ -53,6 +53,7 @@
         nav_notifications: L('通知', '通知', 'Notifications', 'Benachrichtigungen'),
         nav_wallet: L('钱包', '錢包', 'Wallet', 'Wallet'),
         nav_creator_income: L('创作者收入', '創作者收入', 'Creator income', 'Creator-Einnahmen'),
+        nav_creator_fan_club: L('粉丝团管理', '粉絲團管理', 'Fan club', 'Fanclub'),
         nav_points_mall: L('积分商城', '積分商城', 'Points mall', 'Punkte-Shop'),
         nav_transactions: L('账变记录', '帳變記錄', 'Transactions', 'Transaktionen'),
         nav_profile: L('我的主页', '我的主頁', 'My profile', 'Mein Profil'),

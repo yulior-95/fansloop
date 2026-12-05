@@ -28,7 +28,7 @@
 
     var STORAGE_KEY = 'fl_sidebar_collapsed';
     var NAV_CONTEXT_KEY = 'fl_sidebar_nav_context';
-    var SIDEBAR_SHELL_CACHE_KEY = 'fl_sidebar_shell_v6';
+    var SIDEBAR_SHELL_CACHE_KEY = 'fl_sidebar_shell_v7';
     var SIDEBAR_LEGACY_NAV_IDS = { 'my-appeals': true };
 
     function detectScriptBase() {
@@ -177,6 +177,7 @@
             items: [
                 { id: 'wallet', label: '钱包', i18nKey: 'nav_wallet', href: 'wallet.html', icon: 'fa-solid fa-wallet' },
                 { id: 'creator-income', label: '创作者收入', i18nKey: 'nav_creator_income', href: 'creator-income.html', icon: 'fa-solid fa-coins' },
+                { id: 'creator-fan-club', label: '粉丝团管理', i18nKey: 'nav_creator_fan_club', href: 'creator-fan-club.html', icon: 'fa-solid fa-fan' },
                 { id: 'points-mall', label: '积分商城', i18nKey: 'nav_points_mall', href: 'points-mall.html', icon: 'fa-solid fa-store' },
                 { id: 'transactions', label: '账变记录', i18nKey: 'nav_transactions', href: 'transactions.html', icon: 'fa-solid fa-list-ul' }
             ]
@@ -247,6 +248,7 @@
             var showcaseCtx = readNavContext();
             return showcaseCtx || 'profile';
         }
+        if (page === 'creator-fan-club.html') return 'creator-fan-club';
         if (page.indexOf('create') === 0) return 'create';
         if (page.indexOf('messages') === 0) return 'messages';
         if (page.indexOf('notification') === 0) return 'notifications';
@@ -683,6 +685,9 @@
             '創作者收入': 'creator-income.html',
             'Creator income': 'creator-income.html',
             'Creator-Einnahmen': 'creator-income.html',
+            '粉丝团管理': 'creator-fan-club.html',
+            '粉絲團管理': 'creator-fan-club.html',
+            'Fan club': 'creator-fan-club.html',
             '积分商城': 'points-mall.html',
             '積分商城': 'points-mall.html',
             'Points mall': 'points-mall.html',

@@ -228,13 +228,8 @@
         el.innerHTML = esc(name) + badge;
     }
 
-    function setHostChatNames(name) {
-        document.querySelectorAll(".chat-msg .nm.creator").forEach(function (el) {
-            var badge = el.querySelector(".badge.creator");
-            el.innerHTML = "";
-            if (badge) el.appendChild(badge);
-            el.appendChild(document.createTextNode(name));
-        });
+    function setHostChatNames() {
+        /* 主播不发文字公屏；管理员 Tab 只展示房管发言，不把演示消息改成当前主播名 */
     }
 
     function stashPendingSlug(slug) {
@@ -397,11 +392,6 @@
         }
 
         setHostChatNames(h.name);
-
-        document.querySelectorAll(".chat-msg[data-filter='host'] .av").forEach(function (el) {
-            el.style.backgroundImage =
-                "url('https://images.unsplash.com/" + h.av + "?w=80')";
-        });
 
         if (global.LiveMetaStore && global.LiveMetaStore.save) {
             global.LiveMetaStore.save({

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOODFANS 需求说明 · 2026-12-05</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #fbbf24;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.35); color: #fde68a; font-size: 12px; font-weight: 600; }
+.badge-h5 { margin-left: 8px; background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { margin-left: 8px; background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { margin-left: 8px; background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+article h2 { font-size: 19px; font-weight: 700; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; font-size: 14px; }
+article p { font-size: 14px; margin: 8px 0; color: var(--muted); }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article a { color: #93c5fd; }
+article strong { color: #fff; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(251,191,36,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; border: none; padding: 0; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+.tag-new { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>需求说明 · 2026-12-05</h1>
+    <p>对比基准：2026-12-03 粉丝团摘录（已并入专篇）· 上期正式记录 <a href="prototype-changelog-2026-11-28.html">2026-11-28</a> · 粉丝团完整口径 <a href="prototype-fan-club-2026-12-05.html">prototype-fan-club-2026-12-05.html</a></p>
+    <p>范围：当日粉丝团与开播 / 观看端联动调整。粉丝团完整功能点以独立文档为准，本文只记今天改了什么。</p>
+    <span class="badge">当日增量 · 2026-12-05</span>
+    <span class="badge badge-admin">后台</span>
+    <span class="badge badge-web">WEB</span>
+    <span class="badge badge-h5">H5</span>
+</header>
+
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+        <li><a href="#intro">说明</a></li>
+        <li><a href="#club">粉丝团</a></li>
+        <li><a href="#host">开播控制台</a></li>
+        <li><a href="#viewer">观看端直播间</a></li>
+        <li><a href="#verify">建议验收</a></li>
+        <li><a href="#files">主要文件</a></li>
+    </ol>
+</nav>
+
+<article>
+<h2 id="intro">1. 说明</h2>
+<blockquote>
+    相对 12-03：已有入团、亲密值、灯牌与后台档位。12-05 把<strong style="color:#fff">团务与收入拆开</strong>，补齐禁言 / 欢迎语 / 本场入团，并同步 WEB 与 H5 开播、观看体验（发言弹幕、进场不被挡住、主播不发文字公屏）。
+</blockquote>
+<ul>
+    <li>粉丝团完整口径：<a href="prototype-fan-club-2026-12-05.html">prototype-fan-club-2026-12-05.html</a></li>
+    <li>数据仍是 <code>fl_fan_club_v1</code>。重置：<code>localStorage.removeItem('fl_fan_club_v1')</code></li>
+</ul>
+
+<h2 id="club">2. 粉丝团 <span class="tag-new">改</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>创作者收入与粉丝团管理拆开：入团费记「粉丝团」来源；团员礼物仍记直播收入</td>
+            <td><a href="../pages-web/creator-income.html">WEB 创作者收入</a> · <a href="../pages/creator-income.html">H5 创作者收入</a></td>
+        </tr>
+        <tr>
+            <td>独立「粉丝团管理」：收费开关、金额、欢迎语、搜索、分页名单、禁言、移出。只管理自己的团，去掉主播切换与顶栏收入 / 开播跳转。无返回上级</td>
+            <td>
+                <a href="../pages-web/creator-fan-club.html">WEB 粉丝团管理</a> ·
+                <a href="../pages/creator-fan-club.html">H5 粉丝团管理</a>
+            </td>
+        </tr>
+        <tr>
+            <td>欢迎语最多 80 字；仅入团成功后系统写入公屏。申请弹层 /「我的粉丝团」不展示。空则不发</td>
+            <td>管理页 + 观看端公屏</td>
+        </tr>
+        <tr>
+            <td>成员禁言：1 小时 / 3 小时 / 1 天，或自定义（1 小时～30 天）。期间不能发言、弹幕。可提前解除</td>
+            <td>粉丝团管理 · 观看端发送拦截</td>
+        </tr>
+        <tr>
+            <td>保存成功 toast。团务区样式收紧。成员分页 20 / 50 / 100</td>
+            <td>同上</td>
+        </tr>
+        <tr>
+            <td>后台 <code>join</code> 文案改为「每个主播只发 1 次」；上限列「仅一次」。进场 / 礼物 / 皮肤可上传素材</td>
+            <td><a href="../admin-prototype/fan-club-config.html">后台粉丝团配置</a></td>
+        </tr>
+        <tr>
+            <td>文案去掉 INT，统一「亲密值」</td>
+            <td>入团弹层 · 管理页 · 后台</td>
+        </tr>
+        <tr>
+            <td>开播页不再嵌全量团务。H5 去掉「打开粉丝团管理」</td>
+            <td>
+                <a href="../pages-web/create-live-host.html">WEB 开播</a> ·
+                <a href="../pages/live-host.html">H5 开播</a>
+            </td>
+        </tr>
+        <tr>
+            <td>开播侧看本场新入团（可折叠）+ 礼物动态灯牌。公屏发言 / 弹幕同列带标签与灯牌</td>
+            <td>WEB / H5 开播</td>
+        </tr>
+        <tr>
+            <td>主播踢出 = 退团；再入再付、入团奖励不再发；二次确认</td>
+            <td>管理页移出 · 观看端再入</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="host">3. 开播控制台 <span class="tag-new">改</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>工作区无返回上级。WEB「连麦 &amp; PK」收成一行紧凑操作</td>
+            <td><a href="../pages-web/create-live-host.html">WEB 开播控制台</a></td>
+        </tr>
+        <tr>
+            <td>H5「直播工具」半层改版，能力与 WEB 对齐（本场入团、公屏、不跳转团务）</td>
+            <td><a href="../pages/live-host.html">H5 开播</a></td>
+        </tr>
+        <tr>
+            <td>主播不发文字公屏。演示气泡改为房管，不用「主播 夜雨听弦」发言</td>
+            <td>WEB / H5 开播公屏</td>
+        </tr>
+        <tr>
+            <td>悬浮操作不挤压公屏文字（遮罩不抢点击）</td>
+            <td>开播 overlay</td>
+        </tr>
+        <tr>
+            <td>模拟发言长短混排，避免每条一样长</td>
+            <td>开播公屏模拟</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="viewer">4. 观看端直播间 <span class="tag-new">改</span></h2>
+<table>
+    <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>进房演示后台配置的弹幕样式与进场档位（Aria / Owl / WhaleX；普通 / 豪华 / 传说）</td>
+            <td>
+                <a href="../pages-web/live-detail.html">WEB 直播详情</a> ·
+                <a href="../pages/home.html">H5 Overlay</a> ·
+                <a href="../pages/live-detail.html">H5 独立直播间</a>
+            </td>
+        </tr>
+        <tr>
+            <td>进场特效不再被顶栏 / 入团按钮 / 播放器叠层挡住：特效层提高，横幅下移到主播条下方，传说进场仍在画面中部</td>
+            <td><code>css/fan-club.css</code> · <code>js/fan-club-ui.js</code></td>
+        </tr>
+        <tr>
+            <td>发言 / 弹幕切换、灯牌、送礼横条与 12-03 一致，并与 H5 对齐</td>
+            <td>WEB / H5 观看页</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="verify">5. 建议验收</h2>
+<ol>
+    <li>后台改弹幕 / 进场档并保存 → 打开 WEB 直播详情，应看到对应演示，进场条不被 LIVE 行挡住。</li>
+    <li>WEB / H5 粉丝团管理：改欢迎语并保存有 toast；入团后公屏出现该句，弹层里没有欢迎语。</li>
+    <li>禁言一名成员 → 观看端无法发言 / 弹幕；解除后恢复。</li>
+    <li>移出后再入：需确认并再付费；亲密值入团奖励不重复。</li>
+    <li>WEB / H5 开播：能看本场新入团与灯牌，没有全量成员表，没有「打开粉丝团管理」。</li>
+    <li>开播公屏没有主播自己发的文字气泡。</li>
+</ol>
+
+<h2 id="files">6. 主要文件</h2>
+<ul>
+    <li>粉丝团：<code>js/fan-club-store.js</code> · <code>js/fan-club-ui.js</code> · <code>css/fan-club.css</code></li>
+    <li>团务：<code>pages-web/creator-fan-club.html</code> · <code>pages/creator-fan-club.html</code></li>
+    <li>开播：<code>pages-web/create-live-host.html</code> · <code>js-web/live-host.js</code> · <code>pages/live-host.html</code> · <code>js/h5-live-host-page.js</code></li>
+    <li>观看：<code>pages-web/live-detail.html</code> · <code>pages/home.html</code> · <code>pages/live-detail.html</code></li>
+    <li>后台：<code>admin-prototype/fan-club-config.html</code></li>
+    <li>粉丝团需求：<a href="prototype-fan-club-2026-12-05.html">prototype-fan-club-2026-12-05.html</a></li>
+</ul>
+</article>
+
+<footer>
+    GOODFANS 静态原型 · 需求说明 2026-12-05 · 上期：<a href="prototype-changelog-2026-11-28.html">2026-11-28</a> · 粉丝团专篇：<a href="prototype-fan-club-2026-12-05.html">2026-12-05 粉丝团</a>
+</footer>
+</div>
+</body>
+</html>

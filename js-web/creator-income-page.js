@@ -2,11 +2,12 @@
  * 创作者收入页 · 账变筛选 / 来源分布周期 / 弹窗导出与规则 / 明细跳转
  */
 (function () {
-    var DIST_KEYS = ['sub', 'tip', 'live', 'ppv', 'mall'];
+    var DIST_KEYS = ['sub', 'tip', 'live', 'fanclub', 'ppv', 'mall'];
     var DIST_COLORS = {
         sub: '#A855F7',
         tip: '#EC4899',
         live: '#10B981',
+        fanclub: '#F97316',
         ppv: '#3B82F6',
         mall: '#38BDF8',
         gift: '#F59E0B'
@@ -201,6 +202,23 @@
         return Number(String(am || '0').replace(/[^0-9.-]/g, '')) || 0;
     }
 
+    function fanClubHostId() {
+        if (window.FLFanClubStore && window.FLFanClubStore.resolveHostId) {
+            return window.FLFanClubStore.resolveHostId('luna');
+        }
+        return 'luna';
+    }
+
+    function getFanClubJoinUsdt() {
+        try {
+            if (!window.FLFanClubStore || !window.FLFanClubStore.hostOverview) return 0;
+            var ov = window.FLFanClubStore.hostOverview(fanClubHostId());
+            return ov && ov.joinIncome > 0 ? ov.joinIncome : 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
     function getLiveMallParts() {
         var dig = 0;
         var aff = 0;
@@ -228,6 +246,7 @@
         var factor = periodScale(period);
         var live = getLiveMallParts();
         var mallAmt = Math.round(live.total * factor * 100) / 100;
+        var fanAmt = Math.round(getFanClubJoinUsdt() * factor * 100) / 100;
         var monthly = window.FLCreatorIncomeStore && window.FLCreatorIncomeStore.getMonthlyUsdt
             ? window.FLCreatorIncomeStore.getMonthlyUsdt()
             : 0;
@@ -236,10 +255,10 @@
             ? window.FLIdentity.isCreator(user)
             : user && user.role === 'Creator';
         var coreTotal = (isCreator && monthly > 0) ? monthly * factor : (PROTOTYPE_DIST_TOTAL[period] || PROTOTYPE_DIST_TOTAL['30']);
-        if (!(coreTotal > 0) && !(mallAmt > 0)) return null;
+        if (!(coreTotal > 0) && !(mallAmt > 0) && !(fanAmt > 0)) return null;
 
         var baseKeys = ['sub', 'tip', 'live', 'ppv'];
-        var newTotal = coreTotal + mallAmt;
+        var newTotal = coreTotal + mallAmt + fanAmt;
         var out = { total: fmtUsdt(newTotal), isPrototypeCore: !(isCreator && monthly > 0) };
         baseKeys.forEach(function (k) {
             var amt = Math.round(coreTotal * (DIST_CORE_SHARE[k] || 0) * 100) / 100;
@@ -255,6 +274,12 @@
             am: fmtUsdt(mallAmt) + ' USDT',
             pc: mallPct.toFixed(1) + '%',
             pct: mallPct
+        };
+        var fanPct = newTotal > 0 ? (fanAmt / newTotal) * 100 : 0;
+        out.fanclub = {
+            am: fmtUsdt(fanAmt) + ' USDT',
+            pc: fanPct.toFixed(1) + '%',
+            pct: fanPct
         };
         return out;
     }
@@ -393,6 +418,7 @@
         if (row.querySelector('.tag.live')) return 'live';
         if (row.querySelector('.tag.ppv') || row.querySelector('.tag.paid')) return 'paid';
         if (row.querySelector('.tag.digital') || row.querySelector('.tag.aff') || row.querySelector('.tag.mall')) return 'mall';
+        if (row.querySelector('.tag.fanclub')) return 'fanclub';
         return 'all';
     }
 
@@ -413,7 +439,7 @@
     }
 
     function bindListTabs() {
-        var map = { '全部': 'all', '订阅': 'sub', '打赏': 'tip', '直播': 'live', '付费': 'paid', '商城': 'mall' };
+        var map = { '全部': 'all', '订阅': 'sub', '打赏': 'tip', '直播': 'live', '粉丝团': 'fanclub', '付费': 'paid', '商城': 'mall' };
         document.querySelectorAll('.list-card .fl-tabs .ft').forEach(function (tab) {
             tab.addEventListener('click', function () {
                 document.querySelectorAll('.list-card .fl-tabs .ft').forEach(function (t) { t.classList.remove('active'); });
@@ -429,6 +455,29 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
+    }
+
+    function renderFanClubIncomeRows() {
+        var host = document.getElementById('ciFanClubIncomeRows');
+        if (!host) return;
+        var html = '';
+        try {
+            if (window.FLFanClubStore && window.FLFanClubStore.hostOverview) {
+                var ov = window.FLFanClubStore.hostOverview(fanClubHostId());
+                (ov.members || []).filter(function (m) {
+                    return Number(m.paidAmount) > 0;
+                }).slice(0, 12).forEach(function (m, i) {
+                    html +=
+                        '<div class="income-row" data-cat="fanclub" data-tx="tx_fc_' + escHtml(m.uid || i) + '">' +
+                        '<div class="av" style="background:linear-gradient(135deg,#F97316,#EA580C);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-fan" style="color:#fff"></i></div>' +
+                        '<div class="info"><div class="nm">' + escHtml(m.name || m.uid) + ' <span class="tag fanclub">粉丝团</span></div>' +
+                        '<div class="meta">加入粉丝团 · 入团费 · ' + (m.status === 'active' ? '在团' : '已退团（费用不退）') + '</div></div>' +
+                        '<div class="right"><div class="am">+' + fmtUsdt(m.paidAmount) + ' USDT</div><div class="stt">已结算</div></div>' +
+                        '</div>';
+                });
+            }
+        } catch (e) { /* ignore */ }
+        host.innerHTML = html;
     }
 
     function renderMallIncomeRows() {
@@ -645,6 +694,7 @@
             live: '直播收入',
             ppv: '付费内容',
             mall: '商品收益',
+            fanclub: '粉丝团',
             gift: '私信礼物'
         };
         document.querySelectorAll('.dist-legend .dist-row').forEach(function (row) {
@@ -657,6 +707,7 @@
                 var tabName = key === 'sub' ? '订阅'
                     : key === 'tip' ? '打赏'
                     : key === 'live' ? '直播'
+                    : key === 'fanclub' ? '粉丝团'
                     : key === 'ppv' ? '付费'
                     : key === 'mall' ? '商城'
                     : '全部';
@@ -724,6 +775,7 @@
         bindPeriodTabs();
         bindListTabs();
         renderTipIncomeRows();
+        renderFanClubIncomeRows();
         renderMallIncomeRows();
         bindIncomeRows();
         bindHeaderActions();
@@ -758,6 +810,13 @@
         bindIncomeRows();
         syncCommerceCard();
         applyCreatorIncomeForUser();
+    });
+
+    window.addEventListener('fl-fan-club-changed', function () {
+        renderFanClubIncomeRows();
+        bindIncomeRows();
+        applyCreatorIncomeForUser();
+        paintDistPieChart();
     });
 
     window.addEventListener('goodfans-auth-change', function () {

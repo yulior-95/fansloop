@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="../js/force-http-preview.js"></script>
+<meta charset="UTF-8">
+<title>粉丝团管理 · GOODFANS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="../js-web/fl-theme-boot.js"></script>
+<link rel="stylesheet" href="../css-web/common-web.css">
+<script>try{if(localStorage.getItem('fl_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed-pre')}catch(e){}</script>
+<link rel="stylesheet" href="../css/fan-club.css?v=20261205welcome">
+<link rel="stylesheet" href="../css-web/host-live-pip-global.css">
+</head>
+<body class="page-creator-fan-club">
+
+<div class="app-shell">
+    <aside class="app-sidebar">
+        <div class="s-brand"><div class="logo"><i class="fa-solid fa-infinity"></i></div><div class="name">GOODFANS<span>Web3 Creator</span></div></div>
+        <div class="s-section">主导航</div>
+        <div class="s-item" onclick="location.href='home.html'"><span class="ic"><i class="fa-solid fa-house"></i></span><span class="lb">首页</span></div>
+        <div class="s-item" onclick="location.href='subscriptions.html'"><span class="ic"><i class="fa-solid fa-crown"></i></span><span class="lb">订阅</span></div>
+        <div class="s-item" onclick="location.href='discover.html'"><span class="ic"><i class="fa-solid fa-compass"></i></span><span class="lb">发现</span></div>
+        <div class="s-item" onclick="location.href='create.html'"><span class="ic"><i class="fa-solid fa-pen-to-square"></i></span><span class="lb">创建内容</span></div>
+        <div class="s-section">互动</div>
+        <div class="s-item" onclick="location.href='messages.html'"><span class="ic"><i class="fa-regular fa-comments"></i></span><span class="lb">消息</span><span class="badge">8</span></div>
+        <div class="s-item" onclick="location.href='notifications.html?tab=unread'"><span class="ic"><i class="fa-regular fa-bell"></i></span><span class="lb">通知</span><span class="badge">12</span></div>
+        <div class="s-section">资产</div>
+        <div class="s-item" onclick="location.href='wallet.html'"><span class="ic"><i class="fa-solid fa-wallet"></i></span><span class="lb">钱包</span></div>
+        <div class="s-item" onclick="location.href='creator-income.html'"><span class="ic"><i class="fa-solid fa-coins"></i></span><span class="lb">创作者收入</span></div>
+        <div class="s-item active" onclick="location.href='creator-fan-club.html'"><span class="ic"><i class="fa-solid fa-fan"></i></span><span class="lb">粉丝团管理</span></div>
+        <div class="s-item" onclick="location.href='transactions.html'"><span class="ic"><i class="fa-solid fa-list-ul"></i></span><span class="lb">账变记录</span></div>
+        <div class="s-section">个人</div>
+        <div class="s-item" onclick="location.href='profile.html'"><span class="ic"><i class="fa-regular fa-user"></i></span><span class="lb">我的主页</span></div>
+        <div class="s-item" onclick="location.href='settings.html'"><span class="ic"><i class="fa-solid fa-gear"></i></span><span class="lb">设置</span></div>
+        <div class="s-bottom">
+            <div class="s-user"><div class="av" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80')"></div><div class="info"><div class="n">Luna 🌙</div><div class="e">Creator</div></div></div>
+        </div>
+    </aside>
+
+    <header class="app-header">
+        <div class="h-search h-search-live h-search-unified">
+            <div class="hs-inner">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" placeholder="搜索…" autocomplete="off" />
+            </div>
+            <div class="gs-drop"></div>
+        </div>
+        <div class="h-actions"><button class="h-icon"><i class="fa-regular fa-bell"></i></button><div class="h-avatar" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80')"></div></div>
+    </header>
+
+    <main class="app-main">
+        <div class="page-head">
+            <div class="ph-l">
+                <div class="crumb"><a href="home.html">GOODFANS</a><i class="fa-solid fa-chevron-right"></i><span class="curr">粉丝团管理</span></div>
+                <h1 id="fcHostDashTitle">粉丝团管理</h1>
+                <p>维护入团收费、欢迎语与成员。人数与贡献在此查看；入团费会计入创作者收入的「粉丝团」分类。</p>
+            </div>
+        </div>
+        <div class="card fc-manage-card fc-host-card">
+            <div class="fc-manage-hd">
+                <div class="fc-manage-hd-l">
+                    <span class="fc-manage-ic"><i class="fa-solid fa-sliders"></i></span>
+                    <div>
+                        <h3>团务设置</h3>
+                        <p>入团规则立即对<strong>新申请</strong>生效，已入团成员不受影响。</p>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="fcHostSave"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
+            </div>
+            <button type="button" class="fc-switch" id="fcHostPaidSwitch" hidden aria-hidden="true"></button>
+
+            <div class="fc-manage-block">
+                <div class="fc-manage-k">入团方式</div>
+                <div class="fc-join-seg" role="tablist" aria-label="入团方式">
+                    <button type="button" class="fc-join-seg-btn" data-fc-join-mode="free">免费加入</button>
+                    <button type="button" class="fc-join-seg-btn" data-fc-join-mode="paid">付费入团</button>
+                </div>
+                <div class="fc-join-amount" id="fcJoinAmountBlock" hidden>
+                    <div class="fc-price-field">
+                        <input type="number" id="fcHostPrice" min="0.01" step="0.01" value="6.6" aria-label="入团金额">
+                        <span>USDT</span>
+                    </div>
+                    <div class="fc-price-chips">
+                        <button type="button" class="fc-price-chip" data-fc-price="1.99">1.99</button>
+                        <button type="button" class="fc-price-chip" data-fc-price="6.6">6.60</button>
+                        <button type="button" class="fc-price-chip" data-fc-price="9.9">9.90</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fc-manage-block">
+                <div class="fc-manage-k">
+                    入团欢迎语
+                    <span class="fc-welcome-count" id="fcWelcomeCount">0/80</span>
+                </div>
+                <textarea id="fcHostWelcome" maxlength="80" placeholder="看播、发言、送礼可涨亲密值，7 日内互动即点亮灯牌。"></textarea>
+                <p class="fc-manage-hint">入团成功后出现在直播间公屏。不填则不发。</p>
+            </div>
+        </div>
+        <div class="card" style="padding:22px 24px">
+            <div id="fcHostDash" class="fc-host-dash"></div>
+        </div>
+    </main>
+</div>
+
+<script src="../js-web/global-search.js"></script>
+<script src="../js-web/host-live-pip-global.js"></script>
+<script src="../js-web/app-sidebar-global.js"></script>
+<script src="../js/fan-club-store.js?v=20261205welcome"></script>
+<script src="../js/fan-club-ui.js?v=20261205sys1"></script>
+<script>
+(function () {
+    var id = window.FLFanClubStore && FLFanClubStore.selfHostId ? FLFanClubStore.selfHostId() : "luna";
+    if (window.FLFanClub && FLFanClub.syncHostManage) FLFanClub.syncHostManage(id);
+    else if (window.FLFanClub && FLFanClub.fillHostDashboard) FLFanClub.fillHostDashboard(id);
+})();
+</script>
+<script src="../js-web/web-icons.js"></script>
+</body>
+</html>

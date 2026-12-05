@@ -288,6 +288,7 @@ body.page-creator-income-h5 {
 .di-row .left .pc.sub { background: #A855F7; }
 .di-row .left .pc.tip { background: #EC4899; }
 .di-row .left .pc.live { background: #3B82F6; }
+.di-row .left .pc.fanclub { background: #F97316; }
 .di-row .v {
     color: #fff;
     font-weight: 700;
@@ -318,6 +319,7 @@ body.page-creator-income-h5 {
 .src-item .s-ic.sub { background: linear-gradient(135deg, #A855F7, #7C3AED); }
 .src-item .s-ic.tip { background: linear-gradient(135deg, #EC4899, #BE185D); }
 .src-item .s-ic.live { background: linear-gradient(135deg, #3B82F6, #1D4ED8); }
+.src-item .s-ic.fanclub { background: linear-gradient(135deg, #F97316, #EA580C); }
 
 .src-item .s-m { flex: 1; min-width: 0; }
 .src-item .s-m .t {
@@ -346,6 +348,7 @@ body.page-creator-income-h5 {
 .src-item.sub .bar .fill { background: linear-gradient(90deg, #A855F7, #7C3AED); width: 60%; }
 .src-item.tip .bar .fill { background: linear-gradient(90deg, #EC4899, #BE185D); width: 26%; }
 .src-item.live .bar .fill { background: linear-gradient(90deg, #3B82F6, #1D4ED8); width: 14%; }
+.src-item.fanclub .bar .fill { background: linear-gradient(90deg, #F97316, #EA580C); width: 12%; }
 
 .src-item .s-r {
     text-align: right;
@@ -571,6 +574,7 @@ body.page-creator-income-h5 {
 .detail-item .av .type-dot.sub { background: #A855F7; }
 .detail-item .av .type-dot.tip { background: #EC4899; }
 .detail-item .av .type-dot.live { background: #3B82F6; }
+.detail-item .av .type-dot.fanclub { background: #F97316; }
 
 .detail-item .m { flex: 1; min-width: 0; }
 .detail-item .m .n {
@@ -588,6 +592,7 @@ body.page-creator-income-h5 {
 .detail-item .m .n .badge.sub { background: rgba(168,85,247,0.18); color: #C084FC; border-color: rgba(168,85,247,0.35); }
 .detail-item .m .n .badge.tip { background: rgba(236,72,153,0.18); color: #F472B6; border-color: rgba(236,72,153,0.35); }
 .detail-item .m .n .badge.live { background: rgba(59,130,246,0.18); color: #60A5FA; border-color: rgba(59,130,246,0.35); }
+.detail-item .m .n .badge.fanclub { background: rgba(249,115,22,0.18); color: #FDBA74; border-color: rgba(249,115,22,0.35); }
 .detail-item .m .meta {
     font-size: 10px;
     color: var(--text-tertiary);
@@ -820,6 +825,10 @@ body.page-creator-income-h5 {
                     <div class="left"><span class="pc live"></span>直播</div>
                     <div class="v">$54.07<span class="pct">14%</span></div>
                 </div>
+                <div class="di-row">
+                    <div class="left"><span class="pc fanclub"></span>粉丝团</div>
+                    <div class="v" id="h5FcDiAmt">$0.00<span class="pct">0%</span></div>
+                </div>
             </div>
         </div>
 
@@ -855,6 +864,17 @@ body.page-creator-income-h5 {
                 <div class="s-r">
                     <div class="v">$54.07</div>
                     <div class="d"><i class="fa-solid fa-caret-up"></i>+8%</div>
+                </div>
+            </div>
+            <div class="src-item fanclub">
+                <div class="s-ic fanclub"><i class="fa-solid fa-fan"></i></div>
+                <div class="s-m">
+                    <div class="t">粉丝团入团费 <span class="cnt" id="h5FcCnt">—</span></div>
+                    <div class="bar"><div class="fill"></div></div>
+                </div>
+                <div class="s-r">
+                    <div class="v" id="h5FcAmt">$0.00</div>
+                    <div class="d">USDT</div>
                 </div>
             </div>
         </div>
@@ -938,6 +958,7 @@ body.page-creator-income-h5 {
             <div class="dt" role="tab" tabindex="0" aria-selected="false"><i class="fa-regular fa-heart"></i> 订阅 <span class="cnt">86</span></div>
             <div class="dt" role="tab" tabindex="0" aria-selected="false"><i class="fa-solid fa-gift"></i> 打赏 <span class="cnt">142</span></div>
             <div class="dt" role="tab" tabindex="0" aria-selected="false"><i class="fa-solid fa-video"></i> 直播 <span class="cnt">9</span></div>
+            <div class="dt" role="tab" tabindex="0" aria-selected="false"><i class="fa-solid fa-fan"></i> 粉丝团 <span class="cnt" id="h5FcTabCnt">0</span></div>
         </div>
 
         <div class="detail-group-label">今天 · 2026-04-23</div>
@@ -997,6 +1018,8 @@ body.page-creator-income-h5 {
                 <div class="t">8.8 USDT</div>
             </div>
         </div>
+
+        <div id="h5FcDetailHost"></div>
 
         <div class="detail-group-label">昨天 · 2026-04-22</div>
 
@@ -1073,6 +1096,7 @@ body.page-creator-income-h5 {
 
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
+<script src="../js/fan-club-store.js?v=20261205welcome"></script>
 <script>
 (function () {
     function openTxDetail(type, order) {
@@ -1098,6 +1122,39 @@ body.page-creator-income-h5 {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goAll(); }
         });
     }
+    (function paintFanClubIncome() {
+        if (!window.FLFanClubStore || !FLFanClubStore.hostOverview) return;
+        var ov = FLFanClubStore.hostOverview('luna');
+        var amt = ov.joinIncome || 0;
+        var paidN = (ov.members || []).filter(function (m) { return Number(m.paidAmount) > 0; }).length;
+        var amtEl = document.getElementById('h5FcAmt');
+        var cntEl = document.getElementById('h5FcCnt');
+        var tabCnt = document.getElementById('h5FcTabCnt');
+        var di = document.getElementById('h5FcDiAmt');
+        if (amtEl) amtEl.textContent = '$' + amt.toFixed(2);
+        if (cntEl) cntEl.textContent = paidN + ' 笔入团';
+        if (tabCnt) tabCnt.textContent = String(paidN);
+        if (di) di.innerHTML = '$' + amt.toFixed(2) + '<span class="pct">入团费</span>';
+        var host = document.getElementById('h5FcDetailHost');
+        if (host) {
+            host.innerHTML = (ov.members || []).filter(function (m) {
+                return Number(m.paidAmount) > 0;
+            }).slice(0, 6).map(function (m) {
+                return '<div class="detail-item" data-tx-type="fanclub" data-tx-order="FC' + String(m.uid || '') + '" role="button" tabindex="0">' +
+                    '<div class="av" style="background:linear-gradient(135deg,#F97316,#EA580C)"><span class="type-dot fanclub"><i class="fa-solid fa-fan"></i></span></div>' +
+                    '<div class="m"><div class="n">' + String(m.name || m.uid) + ' <span class="badge fanclub">粉丝团</span></div>' +
+                    '<div class="meta"><i class="fa-regular fa-clock"></i>入团费 · ' + (m.status === 'active' ? '在团' : '已退团') + '</div></div>' +
+                    '<div class="r"><div class="v">+$' + Number(m.paidAmount).toFixed(2) + '</div><div class="t">' + Number(m.paidAmount).toFixed(2) + ' USDT</div></div></div>';
+            }).join('');
+            host.querySelectorAll('.detail-item[data-tx-type]').forEach(function (row) {
+                function go() {
+                    openTxDetail(row.getAttribute('data-tx-type'), row.getAttribute('data-tx-order'));
+                }
+                row.addEventListener('click', go);
+            });
+        }
+    })();
+
     document.querySelectorAll('.detail-tabs.pm-tabs .dt').forEach(function (tab) {
         function activate() {
             document.querySelectorAll('.detail-tabs.pm-tabs .dt').forEach(function (t) {

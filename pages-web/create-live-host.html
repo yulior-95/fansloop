@@ -9,8 +9,8 @@
 <script src="../js-web/fl-theme-boot.js"></script>
 <link rel="stylesheet" href="../css-web/common-web.css">
 <script>try{if(localStorage.getItem('fl_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed-pre')}catch(e){}</script>
-<link rel="stylesheet" href="../css-web/live-host.css">
-<link rel="stylesheet" href="../css/fan-club.css?v=20261203fc">
+<link rel="stylesheet" href="../css-web/live-host.css?v=20261205cohost1">
+<link rel="stylesheet" href="../css/fan-club.css?v=20261205fx2">
 <link rel="stylesheet" href="../css-web/obs-cohost-pk.css">
 <link rel="stylesheet" href="../css-web/dev-glass-note.css">
 <link rel="stylesheet" href="../css-web/live-pip-placeholder.css">
@@ -131,8 +131,6 @@
                             <div class="host-cohost-toolbar">
                                 <button type="button" class="btn btn-primary btn-sm" id="btnObsRandomMatch"><i class="fa-solid fa-shuffle"></i> 随机匹配</button>
                                 <button type="button" class="btn btn-secondary btn-sm" id="btnObsDirected"><i class="fa-solid fa-user-plus"></i> 指定连麦</button>
-                            </div>
-                            <div class="host-cohost-toolbar">
                                 <button type="button" class="btn btn-secondary btn-sm" id="btnObsAudienceMic"><i class="fa-solid fa-microphone-lines"></i> 观众上麦</button>
                                 <button type="button" class="btn btn-secondary btn-sm" id="btnObsPk" disabled title="需先完成主播连麦"><i class="fa-solid fa-hand-fist"></i> 发起 PK</button>
                             </div>
@@ -147,8 +145,8 @@
                         <div class="feed-viewport host-gift-feed">
                             <div class="feed-scroll" id="giftFeedScroll">
                                 <div class="feed-inner" id="giftFeedInner">
-                                    <div class="gift-toast"><i class="fa-solid fa-gift"></i> Alex 送出 <b>星光 ×5</b> · 12 USDT</div>
-                                    <div class="gift-toast"><i class="fa-solid fa-gift"></i> Mika 送出 <b>火箭</b> · 28 USDT</div>
+                                    <div class="gift-toast" data-gift-user="Owl"><i class="fa-solid fa-gift"></i> Owl 送出 <b>星光 ×5</b> · 12 USDT</div>
+                                    <div class="gift-toast" data-gift-user="Alex"><i class="fa-solid fa-gift"></i> Alex 送出 <b>火箭</b> · 28 USDT</div>
                                 </div>
                             </div>
                             <button type="button" class="feed-new-hint" id="giftFeedHint"><i class="fa-solid fa-arrow-down"></i> 新礼物</button>
@@ -161,28 +159,25 @@
             </div>
 
             <aside class="host-side">
-                <div class="card fc-host-card host-side-stat">
-                    <div class="card-hd"><span class="hd-l"><i class="fa-solid fa-fan" style="color:#FBBF24"></i> 粉丝团设置</span></div>
-                    <div class="card-bd">
-                        <div class="fc-host-row">
-                            <span>加入需收费</span>
-                            <button type="button" class="fc-switch" id="fcHostPaidSwitch" aria-pressed="false" title="切换是否收费"></button>
-                        </div>
-                        <div class="fc-host-row">
-                            <span>入团金额 USDT</span>
-                            <input type="number" id="fcHostPrice" min="0" step="0.1" value="0" aria-label="入团金额">
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-sm" id="fcHostSave" style="width:100%"><i class="fa-solid fa-floppy-disk"></i> 保存设置</button>
-                        <p style="font-size:11px;color:var(--t-tertiary);margin:8px 0 0;line-height:1.45">对所有新申请统一生效。等级阈值由运营后台配置。</p>
-                    </div>
-                </div>
-
                 <div class="card card-stat card-stat--compact host-side-stat">
                     <div class="card-hd"><span class="hd-l"><i class="fa-solid fa-chart-simple" style="color:#6EE7B7"></i> 实时数据</span></div>
                     <div class="card-bd card-bd-align">
                         <div class="stat-row"><span>峰值在线</span><b>1,420</b></div>
                         <div class="stat-row"><span>礼物收益</span><b id="giftTotalUsdt" style="color:#FBBF24">40.0 USDT</b></div>
                         <div class="stat-row"><span>新增关注</span><b style="color:var(--success-light)">+52</b></div>
+                        <div class="stat-row"><span>粉丝团</span><b id="fcHostLiveCount">—</b></div>
+                    </div>
+                </div>
+
+                <div class="card host-side-stat host-fc-joins is-collapsed" id="hostFcJoins">
+                    <button type="button" class="card-hd host-fc-joins-toggle" id="btnFcJoinsToggle" aria-expanded="false">
+                        <span class="hd-l"><i class="fa-solid fa-fan" style="color:#FBBF24"></i> 本场新入团</span>
+                        <span class="hd-r"><b id="fcSessionJoinCount">0</b><i class="fa-solid fa-chevron-down host-fc-joins-caret"></i></span>
+                    </button>
+                    <div class="card-bd" id="fcSessionJoinBd" hidden>
+                        <ul class="fc-session-joins" id="fcSessionJoinList"></ul>
+                        <p class="fc-session-empty" id="fcSessionJoinEmpty">暂无新成员入团</p>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnSimFcJoin" style="width:100%;margin-top:10px">模拟入团</button>
                     </div>
                 </div>
 
@@ -190,16 +185,16 @@
                     <div class="card-hd host-interact-hd">
                         <div class="host-interact-tabs" role="tablist" aria-label="互动管理">
                             <button type="button" role="tab" class="host-interact-tab is-active" data-interact-tab="chat" aria-selected="true" id="hostTabChat">
-                                <i class="fa-regular fa-comments"></i> 弹幕管理
+                                <i class="fa-regular fa-comments"></i> 公屏
                             </button>
                             <button type="button" role="tab" class="host-interact-tab" data-interact-tab="admin" aria-selected="false" id="hostTabAdmin">
                                 <i class="fa-solid fa-user-shield"></i> 房管设置
                             </button>
                         </div>
                         <span class="hd-r-wrap host-interact-hd-meta">
-                            <span class="host-interact-hint is-show" data-interact-hint="chat">悬停 · 回复 / 删除 / 踢出</span>
+                            <span class="host-interact-hint is-show" data-interact-hint="chat">发言 / 弹幕同列</span>
                             <span class="host-interact-hint" data-interact-hint="admin">从弹幕任命房管</span>
-                            <span class="dev-glass-wrap dev-glass-wrap--align-end dev-glass-wrap--pop-below host-interact-dev" data-interact-dev="chat">
+                            <span class="dev-glass-wrap dev-glass-wrap--align-end dev-glass-wrap--pop-below dev-glass-wrap--overlay host-interact-dev" data-interact-dev="chat">
                                 <span class="dev-glass-sphere" tabindex="0" aria-describedby="devHostChatTip">
                                     <span class="dev-glass-sphere-shine"></span>
                                     <span class="dev-glass-sphere-txt">To 研发</span>
@@ -211,7 +206,7 @@
                                     4. 支持对单条发言进行删除，或者对异常发言用户踢出直播间
                                 </span>
                             </span>
-                            <span class="dev-glass-wrap dev-glass-wrap--align-end dev-glass-wrap--pop-below host-interact-dev" data-interact-dev="admin" hidden>
+                            <span class="dev-glass-wrap dev-glass-wrap--align-end dev-glass-wrap--pop-below dev-glass-wrap--overlay host-interact-dev" data-interact-dev="admin" hidden>
                                 <span class="dev-glass-sphere" tabindex="0" aria-describedby="devHostAdminTip">
                                     <span class="dev-glass-sphere-shine"></span>
                                     <span class="dev-glass-sphere-txt">To 研发</span>
@@ -230,11 +225,11 @@
                     <div class="feed-viewport tall host-chat-feed">
                         <div class="feed-scroll" id="chatFeedScroll">
                             <div class="feed-inner" id="chatFeedInner">
-                                <div class="chat-line" data-id="c1" data-user="Nova" data-av="https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80">
+                                <div class="chat-line is-danmu" data-kind="danmu" data-id="c1" data-user="Nova" data-av="https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80">
                                     <div class="chat-main" data-act="manage" title="点击管理用户">
                                         <span class="chat-av" style="background-image:url('https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80')"></span>
                                         <div class="chat-stack">
-                                            <div class="chat-msg"><span class="u">Nova</span><span class="m">今晚音色太绝了！</span></div>
+                                            <div class="chat-msg"><div class="chat-meta"><span class="chat-kind chat-kind--danmu">弹幕</span><span class="u">Nova</span></div><span class="m">今晚音色太绝了！</span></div>
                                         </div>
                                     </div>
                                     <div class="chat-ops">
@@ -244,11 +239,11 @@
                                         <button type="button" class="chat-op danger" title="移出直播间" data-act="kick"><i class="fa-solid fa-user-slash"></i></button>
                                     </div>
                                 </div>
-                                <div class="chat-line" data-id="c2" data-user="Ken" data-av="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80">
+                                <div class="chat-line is-chat" data-kind="chat" data-id="c2" data-user="Ken" data-av="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80">
                                     <div class="chat-main" data-act="manage" title="点击管理用户">
                                         <span class="chat-av" style="background-image:url('https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80')"></span>
                                         <div class="chat-stack">
-                                            <div class="chat-msg"><span class="u">Ken</span><span class="m">已订阅，求 Encore</span></div>
+                                            <div class="chat-msg"><div class="chat-meta"><span class="chat-kind chat-kind--chat">发言</span><span class="u">Ken</span></div><span class="m">已订阅，求 Encore</span></div>
                                         </div>
                                     </div>
                                     <div class="chat-ops">
@@ -258,11 +253,11 @@
                                         <button type="button" class="chat-op danger" data-act="kick"><i class="fa-solid fa-user-slash"></i></button>
                                     </div>
                                 </div>
-                                <div class="chat-line" data-id="c3" data-user="Yuki" data-av="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80">
+                                <div class="chat-line is-chat" data-kind="chat" data-id="c3" data-user="Yuki" data-av="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80">
                                     <div class="chat-main" data-act="manage" title="点击管理用户">
                                         <span class="chat-av" style="background-image:url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80')"></span>
                                         <div class="chat-stack">
-                                            <div class="chat-msg"><span class="u">Yuki</span><span class="m">可以点《Autumn Leaves》吗</span></div>
+                                            <div class="chat-msg"><div class="chat-meta"><span class="chat-kind chat-kind--chat">发言</span><span class="u">Yuki</span></div><span class="m">可以点《Autumn Leaves》吗</span></div>
                                         </div>
                                     </div>
                                     <div class="chat-ops">
@@ -279,7 +274,7 @@
                                     <div class="chat-main" data-act="manage" title="点击管理用户">
                                         <span class="chat-av" style="background-image:url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80')"></span>
                                         <div class="chat-stack">
-                                            <div class="chat-msg"><span class="u">spam_bot</span><span class="m m-masked" title="原文已脱敏">████████████████（敏感词已脱敏）</span></div>
+                                            <div class="chat-msg"><div class="chat-meta"><span class="chat-kind chat-kind--danmu">弹幕</span><span class="u">spam_bot</span></div><span class="m m-masked" title="原文已脱敏">████████████████（敏感词已脱敏）</span></div>
                                         </div>
                                     </div>
                                     <div class="chat-ops">
@@ -291,9 +286,10 @@
                                 </div>
                             </div>
                         </div>
-                        <button type="button" class="feed-new-hint" id="chatFeedHint"><i class="fa-solid fa-arrow-down"></i> 新弹幕</button>
+                        <button type="button" class="feed-new-hint" id="chatFeedHint"><i class="fa-solid fa-arrow-down"></i> 新消息</button>
                     </div>
                     <div class="host-mod-bar">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnSimSpeak"><i class="fa-solid fa-plus"></i> 模拟发言</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnSimChat"><i class="fa-solid fa-plus"></i> 模拟弹幕</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnClearRisk"><i class="fa-solid fa-shield-halved"></i> 清除异常</button>
                     </div>
@@ -401,10 +397,10 @@
 <script src="../js-web/live-pip-placeholder.js"></script>
 <script src="../js-web/sensitive-risk-store.js"></script>
 <script src="../js-web/chat-sensitive-words-store.js"></script>
-<script src="../js/fan-club-store.js"></script>
+<script src="../js/fan-club-store.js?v=20261205welcome"></script>
 <script>if (window.FLFanClubStore) FLFanClubStore.setContextHost('luna');</script>
-<script src="../js/fan-club-ui.js"></script>
-<script src="../js-web/live-host.js"></script>
+<script src="../js/fan-club-ui.js?v=20261205fx2"></script>
+<script src="../js-web/live-host.js?v=20261205speaklen"></script>
 <script src="../js-web/live-host-cohost.js"></script>
 <script src="../js-web/live-host-pip.js"></script>
 <script src="../js-web/app-sidebar-global.js"></script>

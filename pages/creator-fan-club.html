@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="../js/force-http-preview.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>粉丝团管理</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/h5-theme-boot.js"></script>
+<link rel="stylesheet" href="../css/fan-club.css?v=20261205sys1">
+<style>
+.app-content { padding: calc(var(--status-bar-height) + 56px) 16px 24px; }
+.fc-manage-card { border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.03); }
+</style>
+</head>
+<body class="page-creator-fan-club">
+<div class="nav-bar blur">
+    <button type="button" class="nb-back" onclick="history.back()"><i class="fa-solid fa-chevron-left"></i></button>
+    <div class="nb-title" id="fcHostDashTitle">粉丝团管理</div>
+</div>
+<div class="app-content">
+    <div class="fc-host-card fc-manage-card">
+        <div class="fc-manage-hd">
+            <div class="fc-manage-hd-l">
+                <span class="fc-manage-ic"><i class="fa-solid fa-sliders"></i></span>
+                <div>
+                    <h3>团务设置</h3>
+                    <p>仅对新申请生效</p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="fcHostSave">保存</button>
+        </div>
+        <button type="button" class="fc-switch" id="fcHostPaidSwitch" hidden aria-hidden="true"></button>
+        <div class="fc-manage-block">
+            <div class="fc-manage-k">入团方式</div>
+            <div class="fc-join-seg">
+                <button type="button" class="fc-join-seg-btn" data-fc-join-mode="free">免费加入</button>
+                <button type="button" class="fc-join-seg-btn" data-fc-join-mode="paid">付费入团</button>
+            </div>
+            <div class="fc-join-amount" id="fcJoinAmountBlock" hidden>
+                <div class="fc-price-field">
+                    <input type="number" id="fcHostPrice" min="0.01" step="0.01" value="6.6" aria-label="入团金额">
+                    <span>USDT</span>
+                </div>
+                <div class="fc-price-chips">
+                    <button type="button" class="fc-price-chip" data-fc-price="1.99">1.99</button>
+                    <button type="button" class="fc-price-chip" data-fc-price="6.6">6.60</button>
+                    <button type="button" class="fc-price-chip" data-fc-price="9.9">9.90</button>
+                </div>
+            </div>
+        </div>
+        <div class="fc-manage-block">
+            <div class="fc-manage-k">入团欢迎语 <span class="fc-welcome-count" id="fcWelcomeCount">0/80</span></div>
+            <textarea id="fcHostWelcome" maxlength="80" placeholder="看播、发言、送礼可涨亲密值，7 日内互动即点亮灯牌。"></textarea>
+            <p class="fc-manage-hint">入团成功后出现在公屏。不填则不发。</p>
+        </div>
+    </div>
+    <div id="fcHostDash" class="fc-host-dash"></div>
+</div>
+<script src="../js/digital-h5-nav.js"></script>
+<script src="../js/fan-club-store.js?v=20261205welcome"></script>
+<script src="../js/fan-club-ui.js?v=20261205sys1"></script>
+<script>
+(function () {
+    var id = window.FLFanClubStore && FLFanClubStore.selfHostId ? FLFanClubStore.selfHostId() : "luna";
+    if (window.FLFanClub && FLFanClub.syncHostManage) FLFanClub.syncHostManage(id);
+    else if (window.FLFanClub && FLFanClub.fillHostDashboard) FLFanClub.fillHostDashboard(id);
+})();
+</script>
+</body>
+</html>

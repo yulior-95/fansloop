@@ -101,6 +101,7 @@
         if (window.FLFanClub && window.LiveViewHost && LiveViewHost.getCurrent) {
             FLFanClub.setHost(LiveViewHost.getCurrent().slug);
             FLFanClub.boot();
+            if (FLFanClub.startPrivilegeExamples) FLFanClub.startPrivilegeExamples();
         }
     }
     if (document.readyState === "loading") {
@@ -694,7 +695,7 @@
         var el = document.createElement("div");
         el.className = "danmaku-item chat";
         el.textContent = user + "：" + text;
-        if (window.FLFanClub && (user === "你" || user === "我")) FLFanClub.applyDanmuStyle(el);
+        if (window.FLFanClub && FLFanClub.applyDanmuStyle) FLFanClub.applyDanmuStyle(el, user);
         if (dmAreaMode === "top") el.style.top = 8 + Math.random() * 22 + "%";
         else if (dmAreaMode === "bottom") el.style.top = 66 + Math.random() * 22 + "%";
         else el.style.top = 12 + Math.random() * 62 + "%";
@@ -891,7 +892,6 @@
         var wrap = document.createElement("div");
         wrap.className = "chat-msg" + (opts.gift ? " gift-msg" : "") + (opts.filter === "sub" ? " sub-msg" : "") + (sensitive ? " is-sensitive" : "");
         if (opts.filter) wrap.setAttribute("data-filter", opts.filter);
-        else if (window.LiveViewHost && user === window.LiveViewHost.getCurrent().name) wrap.setAttribute("data-filter", "host");
         if (opts.gift) wrap.setAttribute("data-filter", "gift");
         if (sensitive) wrap.setAttribute("data-sensitive", "1");
         var av = opts.self
@@ -900,7 +900,9 @@
         var textClass = sensitive ? "text m-masked" : "text";
         var textTitle = sensitive ? ' title="原文已脱敏"' : "";
         var nm = user;
-        if (opts.self && window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
+        if (opts.self && window.FLFanClub && FLFanClub.prefixBadge) {
+            nm = FLFanClub.prefixBadge(user);
+        } else if (opts.self && window.FLFanClub && FLFanClub.snap && FLFanClub.snap().level) {
             nm = FLFanClub.lightboardHtml(FLFanClub.snap().level) + user;
         }
         wrap.innerHTML =
@@ -915,6 +917,7 @@
         function sendChat() {
             var t = (chatInput.value || "").trim();
             if (!t) return;
+            if (window.FLFanClub && FLFanClub.guardSpeak && !FLFanClub.guardSpeak()) return;
             chatInput.value = "";
             if (window.FLLiveSendMode && FLLiveSendMode.isDanmu()) {
                 spawnChatDanmu("你", t);
