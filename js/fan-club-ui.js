@@ -298,7 +298,7 @@
         else el.className = "dm-line";
         el.style.top = (10 + Math.random() * 58) + "%";
         if (id === "danmakuLayer" || id === "ldAbGiftFly") {
-            el.style.animationDuration = (7 + Math.random() * 4) + "s";
+            el.style.setProperty("--dm-fly-dur", (7 + Math.random() * 4) + "s");
         }
         paintDanmuEl(el, user, text, levelObj);
         host.appendChild(el);
