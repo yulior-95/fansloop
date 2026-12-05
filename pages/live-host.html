@@ -16,6 +16,23 @@
 body.page-h5-live-host .status-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 100; color: #fff; background: transparent; }
 body.page-h5-live-host .status-bar .time,
 body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+/* 开播前的分类与分级（规格 §7.1） */
+.lh-live-cat { margin: 12px 0 4px; display: flex; flex-direction: column; gap: 10px; }
+.lh-live-cat .lbl { font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.lh-live-cat .lbl b { color: #F87171; }
+.lh-live-cat .lbl small { font-weight: 400; color: var(--text-tertiary); margin-left: 4px; }
+.lh-live-cat .row { display: flex; gap: 8px; }
+.lh-live-cat select { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border-color, rgba(255,255,255,.12)); background: var(--bg-input, rgba(255,255,255,.05)); color: var(--text-primary); font-size: 13px; }
+.lh-live-cat select:disabled { opacity: .5; }
+.lh-live-cat .cat-seg { display: flex; gap: 6px; }
+.lh-live-cat .cat-seg-opt { flex: 1; position: relative; }
+.lh-live-cat .cat-seg-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.lh-live-cat .cat-seg-opt span { display: block; text-align: center; padding: 8px 0; border-radius: 10px; border: 1px solid var(--border-color, rgba(255,255,255,.12)); font-size: 13px; color: var(--text-secondary); }
+.lh-live-cat .cat-seg-opt input:checked + span { border-color: #A855F7; background: rgba(168,85,247,.16); color: var(--text-primary); font-weight: 700; }
+.lh-live-cat .tip { margin: 0; font-size: 12px; color: #FCA5A5; }
+.lh-live-cat .hint { margin: 0; font-size: 12px; color: #FBBF24; }
+.lh-live-cat [hidden] { display: none !important; }
+#lhBtnGoLive.is-gated { opacity: .5; }
 </style>
 </head>
 <body class="page-h5-live-host">
@@ -100,6 +117,18 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
             <li data-check="mic"><i class="fa-regular fa-circle"></i><span>麦克风 · 用于语音互动</span></li>
             <li class="done"><i class="fa-solid fa-circle-check"></i><span>标题与变现设置已从创建页带入</span></li>
         </ul>
+        <div class="lh-live-cat">
+            <div>
+                <div class="lbl">直播分类 <b>*</b><small>一级必选，二级选填</small></div>
+                <div class="row"><select id="lhLiveL1" aria-label="内容一级"></select><select id="lhLiveL2" aria-label="内容二级"></select></div>
+            </div>
+            <div>
+                <div class="lbl">内容分级 <b>*</b><small>18+ 直播只对已开启 18+ 的观众出现</small></div>
+                <div id="lhLiveRating"></div>
+            </div>
+            <p class="tip" id="lhLiveAdultTip" hidden>18+ 内容需符合平台规范；未开启 18+ 的用户看不到这场直播。</p>
+            <p class="hint" id="lhLiveHint" hidden></p>
+        </div>
         <div class="lh-prep-actions">
             <button type="button" class="btn btn-primary" id="lhBtnGoLive"><i class="fa-solid fa-tower-broadcast"></i> 开始直播</button>
         </div>
@@ -287,6 +316,27 @@ body.page-h5-live-host .status-bar .right { text-shadow: 0 1px 4px rgba(0,0,0,.5
 <script>if (window.FLFanClubStore) FLFanClubStore.setContextHost('luna');</script>
 <script src="../js/fan-club-ui.js?v=20261205fx2"></script>
 <script src="../js/h5-live-host-cohost.js"></script>
+<<<<<<< HEAD
 <script src="../js/h5-live-host-page.js?v=20261205sys1"></script>
+=======
+<script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js-web/live-category.js?v=1"></script>
+<script>
+(function () {
+    if (!window.FL_LIVE_CATEGORY) return;
+    FL_LIVE_CATEGORY.mount({
+        l1: document.getElementById('lhLiveL1'),
+        l2: document.getElementById('lhLiveL2'),
+        rating: document.getElementById('lhLiveRating'),
+        adultTip: document.getElementById('lhLiveAdultTip'),
+        hint: document.getElementById('lhLiveHint'),
+        button: document.getElementById('lhBtnGoLive'),
+        plainName: true,
+        toast: function (m) { if (window.DigitalH5Nav && DigitalH5Nav.toast) DigitalH5Nav.toast(m); }
+    });
+})();
+</script>
+<script src="../js/h5-live-host-page.js?v=2"></script>
+>>>>>>> 378876ffafcd3a4639a4b5a7c3b91877709390f5
 </body>
 </html>

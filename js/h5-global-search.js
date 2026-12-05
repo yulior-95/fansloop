@@ -1,5 +1,6 @@
 /**
  * H5 首页 · 全局搜索浮层（对齐 Web global-search.js · fl_search_history）
+ * 历史搜索下面是「发现」入口（规格 §10）：H5 没有侧边栏，发现页从这里进。依赖 FL_CONTENT_TAXONOMY（content-taxonomy-store.js），未加载时不出这一块。
  */
 (function (global) {
     var HISTORY_KEY = 'fl_search_history';
@@ -78,6 +79,25 @@
         }, 120);
     }
 
+    /** 发现入口：第一格热门频道（停用则不出），其余为启用的内容一级，按后台排序，共 7 格；第 8 格进完整发现页 */
+    function discoverHtml() {
+        var TX = global.FL_CONTENT_TAXONOMY;
+        if (!TX || !TX.getLevel1 || !TX.getContentL1) return '';
+        var hot = TX.getLevel1().filter(function (n) { return n.id === TX.HOT_ID; });
+        var cells = hot.concat(TX.getContentL1()).slice(0, 7);
+        if (!cells.length) return '';
+        function nm(n) { return TX.nodeName ? TX.nodeName(n) : n.name; }
+        return '<div class="h5-gs-sec"><div class="h5-gs-hd"><span>发现</span></div><div class="h5-gs-dc">' +
+            cells.map(function (n) {
+                return '<button type="button" class="h5-gs-dc-cell" data-href="discover.html?category=' + encodeURIComponent(n.id) + '">' +
+                    '<span class="h5-gs-dc-ic" aria-hidden="true">' + esc(n.icon || '') + '</span>' +
+                    '<span class="h5-gs-dc-nm">' + esc(nm(n)) + '</span></button>';
+            }).join('') +
+            '<button type="button" class="h5-gs-dc-cell h5-gs-dc-all" data-href="discover.html">' +
+            '<span class="h5-gs-dc-ic" aria-hidden="true"><i class="fa-solid fa-grip"></i></span>' +
+            '<span class="h5-gs-dc-nm">全部</span></button></div></div>';
+    }
+
     function closePanel() {
         var overlay = document.getElementById('h5SearchOverlay');
         var panel = document.getElementById('h5SearchPanel');
@@ -113,6 +133,8 @@
             html += '<p class="h5-gs-empty">暂无历史记录</p>';
         }
         html += '</div>';
+
+        html += discoverHtml();
 
         html += '<div class="h5-gs-sec"><div class="h5-gs-hd"><span>热门话题</span>' +
             '<button type="button" class="h5-gs-link" data-href="topics.html">更多</button></div>';

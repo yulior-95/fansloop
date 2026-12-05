@@ -77,6 +77,11 @@
             }
             if (opts.locked) item.locked = true;
             else if (i % 17 === 0 && i > 0) item.locked = true;
+            // 演示分级：少量敏感和 18+ 作品，别人看时按 18+ 与敏感设置过滤（规格 §11）
+            if (!opts.locked) {
+                if (i % 9 === 4) item.rating = 'sensitive';
+                else if (i % 14 === 6) item.rating = 'adult';
+            }
             out.push(item);
         }
         return out;
@@ -139,7 +144,10 @@
     }
 
     function renderWorkItemHtml(item) {
-        var html = '<div class="item cp-tab-item" role="button" tabindex="0" data-item-id="' + esc(item.id) + '" data-item-kind="' + esc(item.kind) + '">';
+        var rated = item.rating && item.rating !== 'all'
+            ? ' data-rating="' + esc(item.rating) + '" data-rating-id="cp-h5-' + esc(item.id) + '"'
+            : '';
+        var html = '<div class="item cp-tab-item" role="button" tabindex="0" data-item-id="' + esc(item.id) + '" data-item-kind="' + esc(item.kind) + '"' + rated + '>';
         html += '<img src="' + esc(imgUrl(item.cover)) + '" alt="" loading="lazy">';
         if (item.kind === 'video' && item.duration) {
             html += '<div class="duration"><i class="fa-solid fa-play"></i> ' + esc(item.duration) + '</div>';
@@ -246,6 +254,7 @@
             if (global.DigitalH5Nav && DigitalH5Nav.bindClicks) {
                 DigitalH5Nav.bindClicks(panel);
             }
+            if (global.FL_RATING_VIEW) global.FL_RATING_VIEW.apply(panel);
             panel.querySelectorAll('.cp-paid-row').forEach(function (el) {
                 el.addEventListener('click', function () {
                     var href = el.getAttribute('data-go');
@@ -287,6 +296,7 @@
                 var chunk = all.slice(worksLoaded, next);
                 var frag = chunk.map(renderWorkItemHtml).join('');
                 grid.insertAdjacentHTML('beforeend', frag);
+                if (global.FL_RATING_VIEW) global.FL_RATING_VIEW.apply(panel);
                 worksLoaded = next;
                 worksLoading = false;
 
