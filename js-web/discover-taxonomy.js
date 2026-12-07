@@ -724,6 +724,11 @@
         getPost: function (id) { return posts().filter(function (p) { return p.id === id; })[0] || null; },
         hashtagMap: HASHTAG_MAP,
         payOf: payOf,
+        /** 详情页标签行的 AI 标记文案：generated / assisted 显示，none 或未填不显示（规格 §6.3） */
+        aiLabelText: function (p) {
+            var v = p && p.aiLabel;
+            return v === 'generated' ? 'AI 生成' : v === 'assisted' ? 'AI 辅助' : '';
+        },
         /** 删除类目前把演示帖迁走：目标可以是内容二级、内容一级或未归类，不能是频道。合并进已有覆盖，不冲掉标签合并写入的 tags */
         reassignCategory: function (fromId, toId) {
             var TXN = global.FL_CONTENT_TAXONOMY;

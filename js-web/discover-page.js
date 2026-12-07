@@ -619,6 +619,7 @@
                 e.stopPropagation();
                 prefs().unlockSensitive(tile.getAttribute('data-post-id'));
                 renderPosts();
+                if (window.FL_DISCOVER_DETAIL && window.FL_DISCOVER_DETAIL.sensitiveHint) window.FL_DISCOVER_DETAIL.sensitiveHint();
                 return;
             }
         });

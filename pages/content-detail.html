@@ -4,6 +4,7 @@
 <script src="../js/force-http-preview.js"></script>
 
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>内容详情</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
@@ -48,6 +49,38 @@
     line-height: 1.45;
     margin: 0 0 8px;
 }
+.cd-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -2px 0 10px;
+}
+.cd-tags[hidden] { display: none; }
+.cd-tags .tg {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(168, 85, 247, 0.16);
+    color: var(--brand-purple);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+}
+/* AI 标记：中性色，不可点（规格 §6.3） */
+.cd-tags .tg.tg-ai { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); }
+.cd-tags .tg.tg-ai i { font-size: 9px; }
+.cd-tags .tg.tg-cat-off { background: var(--bg-card); color: var(--text-tertiary); }
+.cd-sens-note { margin: 0 0 12px; font-size: 12px; color: var(--text-tertiary); }
+.cd-sens-note[hidden] { display: none; }
+.cd-sens-note i { margin-right: 4px; }
+.cd-sens-note a { color: var(--brand-purple); font-weight: 700; }
+.cd-hero { position: relative; }
+.cd-hero.is-masked img { filter: blur(24px); transform: scale(1.12); }
+.cd-hero-mask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0; background: rgba(10,10,18,.38); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cd-hero-mask i { font-size: 22px; }
 .cd-desc {
     font-size: 13px;
     line-height: 1.6;
@@ -213,6 +246,8 @@
             </div>
         </div>
         <h1 class="cd-title" id="cdTitle">—</h1>
+        <div class="cd-tags" id="cdTags" hidden></div>
+        <p class="cd-sens-note" id="cdSensNote" hidden><i class="fa-regular fa-eye-slash"></i>敏感内容 · 不想每次都点？<a href="settings-privacy.html#sensitive">去设置</a></p>
         <p class="cd-desc" id="cdDesc">—</p>
         <div class="cd-actions">
             <button type="button" id="cdLike"><i class="fa-regular fa-heart"></i> 点赞 <span id="cdLikeCount">0</span></button>
@@ -258,6 +293,12 @@
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/content-report.js"></script>
+<script src="../js-web/content-policy-store.js"></script>
+<script src="../js-web/content-prefs-store.js?v=2"></script>
+<script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js-web/creator-taxonomy-store.js?v=2"></script>
+<script src="../js-web/content-tag-store.js?v=4"></script>
+<script src="../js-web/discover-taxonomy.js?v=18"></script>
 <script>
 (function () {
     var SAMPLE = [
@@ -277,7 +318,68 @@
         if (q.get('from')) p.from = q.get('from');
         if (q.get('id')) p.id = q.get('id');
         if (q.get('type')) p.type = q.get('type');
+        // 发现页 / 搜索的帖子：按 id 读发现页演示数据，标签行与 Web 详情同一套（规格 §6.3、§10）
+        var T = window.FL_DISCOVER_TAXONOMY;
+        var post = p.id && T && T.getPost ? T.getPost(p.id) : null;
+        if (post) {
+            p.post = post;
+            p.title = post.title;
+            p.desc = post.caption || post.excerpt || '';
+            p.author = post.author;
+            p.authorAv = post.av ? T.coverUrl(post.av, 120, 120) : '';
+            p.image = T.coverUrl(post.cover, 900, 1125);
+            p.likes = post.likes;
+            p.type = post.type;
+        }
         return p;
+    }
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+    /** 标题下的标签行：分类路径、AI 标记（AI 生成 / AI 辅助，非 AI 不显示）、标签、#话题 */
+    function renderTags(post) {
+        var el = qs('cdTags');
+        var T = window.FL_DISCOVER_TAXONOMY;
+        var TX = window.FL_CONTENT_TAXONOMY;
+        if (!el || !post) return;
+        var html = '';
+        if (post.live) html += '<span class="tg">● LIVE</span>';
+        if (TX && post.categoryId) {
+            var label = TX.getPathLabel(post.categoryId);
+            if (label) {
+                if (TX.isOpen && !TX.isOpen(post.categoryId)) html += '<span class="tg tg-cat-off">' + esc(label) + '</span>';
+                else html += '<a class="tg" href="discover.html?category=' + encodeURIComponent(TX.rootIdOf(post.categoryId) || '') + '&sub=' + encodeURIComponent(post.categoryId) + '">' + esc(label) + '</a>';
+            }
+        }
+        var ai = T && T.aiLabelText ? T.aiLabelText(post) : '';
+        if (ai) html += '<span class="tg tg-ai" title="创作者发布时标注"><i class="fa-solid fa-wand-magic-sparkles"></i>' + esc(ai) + '</span>';
+        (post.tags || []).forEach(function (t) { html += '<span class="tg">' + esc(t) + '</span>'; });
+        (post.hashtags || []).forEach(function (h) { html += '<span class="tg">#' + esc(String(h).replace(/^#/, '')) + '</span>'; });
+        el.innerHTML = html;
+        el.hidden = !html;
+    }
+    /** 敏感帖（标准档）：未解除时大图模糊、点一次解除；详情里给「去设置」小链接（规格 §4.2） */
+    function applySensitive(post) {
+        var P = window.FL_CONTENT_PREFS;
+        if (!post || post.rating !== 'sensitive' || !P || P.sensitiveLevel() !== 'standard') return;
+        var note = qs('cdSensNote');
+        if (note) note.hidden = false;
+        if (!P.maskSensitive(post)) return;
+        var wrap = document.querySelector('.cd-hero');
+        if (!wrap) return;
+        wrap.classList.add('is-masked');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cd-hero-mask';
+        btn.innerHTML = '<i class="fa-regular fa-eye-slash"></i><span>敏感内容 · 点击查看</span>';
+        btn.addEventListener('click', function () {
+            P.unlockSensitive(post.id);
+            wrap.classList.remove('is-masked');
+            btn.remove();
+        });
+        wrap.appendChild(btn);
     }
     function renderComments(list) {
         var el = qs('cdCommentList');
@@ -309,6 +411,13 @@
     if (qs('cdAuthorName')) qs('cdAuthorName').textContent = data.author || '创作者';
     if (qs('cdAuthorAv')) qs('cdAuthorAv').src = data.authorAv || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80';
     if (qs('cdLikeCount')) qs('cdLikeCount').textContent = data.likes || '0';
+    if (data.post) {
+        renderTags(data.post);
+        applySensitive(data.post);
+        if (!data.desc && qs('cdDesc')) qs('cdDesc').hidden = true;
+        var sub = document.querySelector('.cd-author .s');
+        if (sub) sub.textContent = (data.post.handle || '') + (data.post.type === 'video' ? ' · 视频' : ' · 图文');
+    }
     renderComments(SAMPLE);
 
     var authorGo = qs('cdAuthorGo');
