@@ -529,8 +529,26 @@
         p26: { creatorJoinedDays: 6, publishedAt: '2026-11-27' }
     };
 
+    /**
+     * 发布页「语言与地区」的演示值（选填，值为标签库 locale 族里的标签名；没选就没有这两个字段）。
+     * 后台标签字典「语言与地区」页签按这两个字段统计使用次数，内容审核详情也读这两个字段。
+     */
+    var SAMPLE_LOCALE = {
+        p1: { lang: '简体中文', region: '中国大陆' },
+        p2: { lang: '简体中文', region: '中国大陆' },
+        p4: { lang: '日本語', region: '日本' },
+        p6: { lang: '简体中文' },
+        p9: { lang: 'English', region: '北美' },
+        p13: { lang: '繁體中文', region: '港澳台' },
+        p15: { lang: '简体中文', region: '中国大陆' },
+        p21: { lang: '한국어', region: '韩国' },
+        p26: { region: '东南亚' },
+        p29: { lang: '한국어', region: '韩国' },
+        p38: { lang: '日本語', region: '日本' }
+    };
+
     function presentPost(p) {
-        var extra = SAMPLE_META[p.id] || {};
+        var extra = Object.assign({}, SAMPLE_LOCALE[p.id], SAMPLE_META[p.id]);
         var overrides = readOverrides()[p.id];
         return Object.assign({
             rating: 'all',
@@ -572,7 +590,7 @@
             aiLabel: 'none',
             publishedAt: '2026-11-01',
             creatorJoinedDays: 200
-        }, p, SAMPLE_META[p.id] || {}) : null;
+        }, p, SAMPLE_LOCALE[p.id] || {}, SAMPLE_META[p.id] || {}) : null;
     }
 
     function posts() {

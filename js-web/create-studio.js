@@ -542,6 +542,9 @@
             aiLabel: window.FL_CreateCategory ? window.FL_CreateCategory.getAiLabel(type) : null,
             tags: window.FL_CreateCategory ? window.FL_CreateCategory.getTags(type) : [],
             hashtags: window.FL_CreateCategory && window.FL_CreateCategory.getHashtags ? window.FL_CreateCategory.getHashtags(type) : [],
+            // 语言与地区：选填，值为标签库 locale 族里的标签名，没选为空串（规格 §3.4）
+            lang: window.FL_CreateCategory && window.FL_CreateCategory.getLocale ? window.FL_CreateCategory.getLocale(type).lang : '',
+            region: window.FL_CreateCategory && window.FL_CreateCategory.getLocale ? window.FL_CreateCategory.getLocale(type).region : '',
 
             savedAt: Date.now()
 

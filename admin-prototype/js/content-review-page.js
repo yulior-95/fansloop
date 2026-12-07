@@ -21,6 +21,8 @@
   var ROWS = [
     {
       id: "CR-T01-01",
+      lang: "简体中文",
+      region: "中国大陆",
       title: "外滩夜色机位",
       contentPreview: "test01 图文 · 6 张 · 订阅专属",
       type: "图文",
@@ -101,6 +103,8 @@
     },
     {
       id: "CR-8821",
+      lang: "日本語",
+      region: "日本",
       title: "城市夜景组图 #night",
       contentPreview: "东京塔夜景 9 张 · 含定位标签 #night #tokyo",
       type: "图文",
@@ -141,6 +145,7 @@
     },
     {
       id: "CR-1029",
+      lang: "English",
       title: "旅行 Vlog 粗剪",
       contentPreview: "京都 3 日 vlog 粗剪版，时长 12:04",
       type: "视频",
@@ -212,6 +217,8 @@
     },
     {
       id: "CR-0755",
+      lang: "한국어",
+      region: "韩国",
       title: "健身打卡 Day 30",
       contentPreview: "图文 · 训练计划与饮食",
       type: "图文",
@@ -437,6 +444,9 @@
     }
     if (rating) html += "<dt>分级</dt><dd>" + esc(rating === "adult" ? "18+" : rating === "sensitive" ? "敏感" : "全年龄") + "</dd>";
     if (row.aiLabel) html += "<dt>AI 标记</dt><dd>" + esc(AI_LABELS[row.aiLabel] || row.aiLabel) + "</dd>";
+    // 发布页「语言与地区」是选填：没选的显示「未填写」（规格 §12.3）
+    html += "<dt>语言</dt><dd" + (row.lang ? "" : ' class="cr-kv-empty"') + ">" + esc(row.lang || "未填写") + "</dd>";
+    html += "<dt>地区</dt><dd" + (row.region ? "" : ' class="cr-kv-empty"') + ">" + esc(row.region || "未填写") + "</dd>";
     if (row.legacyNeedsReview && !ov) html += "<dt>复核</dt><dd>旧类目迁入，待复核</dd>";
     if (ov) html += "<dt>分类覆盖</dt><dd>" + esc((ov.operator || "运营") + " · " + String(ov.at || "").replace("T", " ").slice(0, 16)) + "</dd>";
     html += '<dt></dt><dd><button type="button" class="ant-btn ant-btn-sm" id="crReclassBtn">改分类</button></dd>';
