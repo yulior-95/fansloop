@@ -3,25 +3,53 @@
 <head>
 <script src="../js/force-http-preview.js"></script>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>发现 · GOODFANS</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/h5-theme-boot.js"></script>
 <style>
+/* H5 发现页：版式对齐线上测试环境 H5 /discover（规格 §10） */
 .nav-bar{background:var(--bg-primary)}
-.app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height)) 12px calc(var(--tab-bar-height) + 16px)}
-.h5-pills,.h5-subs{display:flex;gap:8px;overflow:auto;padding:8px 0}
-.h5-pills button,.h5-subs button{flex:0 0 auto;border:1px solid var(--border-color);background:transparent;color:inherit;border-radius:999px;padding:6px 10px}
-.h5-pills button.on,.h5-subs button.on{background:#7c3aed;color:#fff;border-color:transparent}
-.h5-tags{align-items:center;padding-top:0}.h5-tags button{font-size:12px;padding:4px 10px}.h5-tags-lb{flex:0 0 auto;font-size:12px;color:var(--text-secondary)}
-.h5-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.h5-card{border:1px solid var(--border-color);border-radius:12px;overflow:hidden;background:var(--bg-card)}
-.h5-card .cover{height:120px;background:#222 center/cover}
-.h5-card .t{font-size:12px;font-weight:700;padding:8px}
-.h5-empty{padding:28px 8px;text-align:center;color:var(--text-tertiary);font-size:13px}
-.h5-guest-end{margin-top:12px;padding:18px 12px;border:1px dashed var(--border-color);border-radius:12px;text-align:center}
-.h5-guest-end p{margin:0 0 10px;font-size:13px;font-weight:700}
-.h5-guest-btn{display:inline-block;padding:7px 22px;border-radius:999px;background:#7c3aed;color:#fff;font-size:13px;text-decoration:none}
+.app-content{padding:calc(var(--status-bar-height) + var(--nav-bar-height) + 16px) 14px calc(var(--tab-bar-height) + 28px)}
+.dc-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.dc-page>*{min-height:min-content}
+.dc-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.dc-row::-webkit-scrollbar{display:none}
+.dc-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px;border:0;border-radius:999px;background:var(--bg-card);color:var(--text-secondary);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.dc-pill .ico{font-size:12px;line-height:1}
+.dc-pill.on{background:var(--brand-purple);color:#fff}
+.dc-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dc-filter{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary)}
+.dc-filter select{height:32px;padding:0 22px 0 8px;border:0;border-radius:999px;background:var(--bg-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23A0A0B0'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--text-secondary);font-size:12px;-webkit-appearance:none;appearance:none}
+.dc-filter select:disabled{opacity:.55}
+.dc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc-card{position:relative;min-width:0;border-radius:14px;overflow:hidden;background:var(--bg-card);cursor:pointer}
+.dc-card.is-hero{grid-column:1/-1}
+.dc-cover{position:relative;aspect-ratio:4/5;background:rgba(255,255,255,.04);overflow:hidden}
+.dc-card.is-hero .dc-cover{aspect-ratio:16/9}
+.dc-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.dc-badges{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;z-index:2}
+.dc-badge{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700}
+.dc-badge.is-live{background:#ef4444}
+.dc-card.is-masked .dc-cover img{filter:blur(22px);transform:scale(1.15)}
+.dc-mask{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:rgba(10,10,18,.38);color:#fff;font-size:12px;font-weight:600;text-align:center}
+.dc-mask i{font-size:20px;opacity:.9}
+.dc-card.is-masked .dc-badges{z-index:4}
+.dc-meta{display:grid;gap:2px;padding:8px 10px 10px;min-width:0}
+.dc-meta strong{font-size:13px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-meta small{font-size:11px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-empty,.dc-guest-end{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--text-tertiary);font-size:13px}
+.dc-empty i,.dc-guest-end i{font-size:26px;margin-bottom:10px;display:block;opacity:.7}
+.dc-empty p,.dc-guest-end p{margin:0}
+.dc-guest-end{padding:22px 12px;border:1px dashed var(--border-color);border-radius:14px;color:var(--text-primary)}
+.dc-guest-end p{font-weight:700}
+.dc-empty-go{display:inline-block;margin-top:12px;padding:7px 18px;border:0;border-radius:999px;background:var(--brand-purple);color:#fff;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+/* 提示条沿用 common.css 的全站 toast 样式（[id$="Toast"]），这里只让「去设置」链接可点 */
+#dcToast{width:max-content;gap:4px;background:rgba(20,20,30,.94);color:#fff;font-size:12px}
+#dcToast.show{pointer-events:auto}
+#dcToast a{color:#C4B5FD;font-weight:700;text-decoration:underline}
+:root[data-theme='light'] #dcToast a{color:var(--brand-purple)}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 </head>
@@ -32,9 +60,14 @@
   <div class="nav-title">发现</div>
 </div>
 <div class="app-content">
-  <div class="h5-pills" id="h5Pills"></div>
-  <div class="h5-subs" id="h5Subs"></div>
-  <div id="h5Grid"></div>
+<div class="dc-page">
+  <div class="dc-row" id="dcCatRow" aria-label="频道与分类"></div>
+  <div class="dc-row" id="dcSubRow" hidden></div>
+  <div class="dc-row" id="dcAdultRow" hidden></div>
+  <div class="dc-row" id="dcTagRow" aria-label="按标签筛选" hidden></div>
+  <div class="dc-filters" id="dcFilterRow" aria-label="形式、付费与排序"></div>
+  <div class="dc-grid" id="dcGrid"></div>
+</div>
 </div>
 <div class="tab-bar">
   <a class="tab-item" href="home.html"><i class="fa-solid fa-house"></i><span>首页</span></a>
@@ -48,9 +81,11 @@
 <script src="../js-web/content-prefs-store.js?v=2"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
 <script src="../js-web/creator-taxonomy-store.js?v=2"></script>
-<script src="../js-web/content-tag-store.js?v=3"></script>
-<script src="../js-web/discover-taxonomy.js?v=17"></script>
+<script src="../js-web/content-tag-store.js?v=4"></script>
+<script src="../js-web/discover-taxonomy.js?v=18"></script>
 <script src="../js-web/discover-access.js?v=3"></script>
-<script src="../js/h5-discover-page.js?v=7"></script>
+<script src="../js-web/age-gate-modal.js?v=1"></script>
+<link rel="stylesheet" href="../css-web/age-gate-modal.css?v=1">
+<script src="../js/h5-discover-page.js?v=11"></script>
 </body>
 </html>
