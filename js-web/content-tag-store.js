@@ -123,8 +123,8 @@
         return out;
     }
 
-    /** 新增标签：去空白后不能为空、不能命中禁用词、不能与已有标签重名 */
-    function addTag(name, family) {
+    /** 新增标签：去空白后不能为空、不能命中禁用词、不能与已有标签重名。locale 族要带 kind（lang / region） */
+    function addTag(name, family, kind) {
         var clean = String(name || '').trim();
         if (!clean) return { ok: false, error: '请输入标签名' };
         if (isBanned(clean)) return { ok: false, error: '包含不允许的标签' };
@@ -132,6 +132,11 @@
         if (findByName(clean, data)) return { ok: false, error: '已有同名标签' };
         delete data.merged[clean];
         var tag = { id: 't-' + Date.now(), name: clean, family: family || 'style', l2: [], enabled: true };
+        if (tag.family === 'locale') {
+            if (kind !== 'lang' && kind !== 'region') return { ok: false, error: '请选择语言或地区' };
+            tag.id = (kind === 'lang' ? 'lang-' : 'region-') + Date.now();
+            tag.kind = kind;
+        }
         data.tags.push(tag);
         write(data);
         return { ok: true, tag: tag };
@@ -161,6 +166,7 @@
         opts = opts || {};
         return read().tags.filter(function (t) {
             if (opts.family && t.family !== opts.family) return false;
+            if (opts.kind && t.kind !== opts.kind) return false;
             if (opts.l2 && (t.l2 || []).indexOf(opts.l2) < 0) return false;
             if (!opts.includeDisabled && t.enabled === false) return false;
             return true;

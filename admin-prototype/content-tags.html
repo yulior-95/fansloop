@@ -24,9 +24,9 @@
   </div>
 </div>
 <script src="../js-web/content-policy-store.js"></script>
-<script src="../js-web/content-tag-store.js?v=3"></script>
+<script src="../js-web/content-tag-store.js?v=4"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
-<script src="../js-web/discover-taxonomy.js?v=17"></script>
+<script src="../js-web/discover-taxonomy.js?v=18"></script>
 <script src="js/admin-nav.js"></script>
 <script src="js/admin-modal.js"></script>
 <script>
@@ -60,16 +60,44 @@
     if (window.AdminModal && AdminModal.toast) AdminModal.toast(msg, type);
     else alert(msg);
   }
+  /** 语言与地区（规格 §12.2）：分语言、地区两组，可新增和停用；使用次数按帖子的 lang / region 统计 */
+  function localeUsage(t) {
+    var T = window.FL_DISCOVER_TAXONOMY;
+    var key = t.kind === 'lang' ? 'lang' : 'region';
+    return ((T && T.posts) || []).filter(function (p) { return p[key] === t.name; }).length;
+  }
+  function renderLocale(tools, data) {
+    tools.innerHTML = '<p style="margin:0;font-size:12px;color:rgba(0,0,0,.55)">发布页「语言」「地区」两个选填下拉框的选项，不计入每帖标签上限。停用后发布页不再出现该项，已选过的帖子保留原值。</p>';
+    var groups = [['lang', '语言', '如 Español'], ['region', '地区', '如 中东']];
+    document.getElementById('tagTable').innerHTML = groups.map(function (g) {
+      var rows = (data.tags || []).filter(function (t) { return t.family === 'locale' && t.kind === g[0]; });
+      return '<section class="tag-locale-group" style="margin-bottom:20px">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h3 style="margin:0;font-size:15px">' + g[1] + '</h3>' +
+        '<span style="color:rgba(0,0,0,.45);font-size:12px">' + rows.filter(function (t) { return t.enabled !== false; }).length + ' 项启用</span>' +
+        '<span style="flex:1"></span><input data-locale-new="' + g[0] + '" placeholder="' + g[2] + '" style="width:160px"> ' +
+        '<button type="button" class="ant-btn ant-btn-primary" data-locale-add="' + g[0] + '">新增' + g[1] + '</button></div>' +
+        (rows.length ? '<table class="ant-table" style="width:100%"><thead><tr><th>名称</th><th>使用次数</th><th>状态</th><th></th></tr></thead><tbody>' + rows.map(function (t) {
+          return '<tr><td>' + esc(t.name) + '</td><td>' + localeUsage(t) + '</td><td>' + (t.enabled === false ? '停用' : '启用') + '</td>' +
+            '<td><button type="button" class="ant-btn ant-btn-sm" data-toggle="' + esc(t.id) + '">' + (t.enabled === false ? '启用' : '停用') + '</button></td></tr>';
+        }).join('') + '</tbody></table>' : '<p>暂无' + g[1] + '</p>') +
+        '</section>';
+    }).join('');
+  }
   function render() {
     document.getElementById('tagTabs').innerHTML = [
       ['style', '风格与人设'],
       ['audience18', '18+ 人群'],
+      ['locale', '语言与地区'],
       ['banned', '禁用词']
     ].map(function (pair) {
       return '<button type="button" class="ant-btn' + (tab === pair[0] ? ' ant-btn-primary' : '') + '" data-tab="' + pair[0] + '">' + pair[1] + '</button>';
     }).join('');
     var tools = document.getElementById('tagTools');
     var data = Tags.read();
+    if (tab === 'locale') {
+      renderLocale(tools, data);
+      return;
+    }
     if (tab === 'banned') {
       tools.innerHTML = '';
       document.getElementById('tagTable').innerHTML = '<ul>' + (data.banned || []).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
@@ -130,6 +158,16 @@
     render();
   });
   document.getElementById('tagTable').addEventListener('click', function (e) {
+    var add = e.target.closest('[data-locale-add]');
+    if (add) {
+      var kind = add.getAttribute('data-locale-add');
+      var input = document.querySelector('[data-locale-new="' + kind + '"]');
+      var res = Tags.addTag(input ? input.value : '', 'locale', kind);
+      if (!res.ok) { tip(res.error, 'warning'); return; }
+      render();
+      tip('已新增' + (kind === 'lang' ? '语言' : '地区') + '「' + res.tag.name + '」', 'success');
+      return;
+    }
     var btn = e.target.closest('[data-toggle]');
     if (!btn) return;
     var id = btn.getAttribute('data-toggle');

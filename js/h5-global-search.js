@@ -94,7 +94,7 @@
                     '<span class="h5-gs-dc-nm">' + esc(nm(n)) + '</span></button>';
             }).join('') +
             '<button type="button" class="h5-gs-dc-cell h5-gs-dc-all" data-href="discover.html">' +
-            '<span class="h5-gs-dc-ic" aria-hidden="true"><i class="fa-solid fa-grip"></i></span>' +
+            '<span class="h5-gs-dc-ic" aria-hidden="true">▦</span>' +
             '<span class="h5-gs-dc-nm">全部</span></button></div></div>';
     }
 

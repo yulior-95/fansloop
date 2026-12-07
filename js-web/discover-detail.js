@@ -163,6 +163,9 @@
                 }
             }
         }
+        // AI 标记：详情标签行「AI 生成」「AI 辅助」都显示，非 AI 不显示；卡片仍只标「AI 生成」（规格 §6.3）
+        var ai = T.aiLabelText ? T.aiLabelText(p) : '';
+        if (ai) html += '<span class="tg tg-ai" title="创作者发布时标注"><i class="fa-solid fa-wand-magic-sparkles"></i> ' + esc(ai) + '</span>';
         (p.tags || []).forEach(function (tag) {
             html += '<span class="tg">' + esc(tag) + '</span>';
         });
@@ -170,6 +173,30 @@
             html += '<span class="tg">#' + esc(h) + '</span>';
         });
         return html;
+    }
+
+    /** 标准档下的敏感帖：详情里给「去设置」小链接，直达隐私设置的敏感内容一项；档位规则不变（规格 §4.2） */
+    function sensitiveNoteHtml(p) {
+        var P = global.FL_CONTENT_PREFS;
+        if (!p || p.rating !== 'sensitive' || !P || !P.sensitiveLevel || P.sensitiveLevel() !== 'standard') return '';
+        return '<p class="dd-sens-note"><i class="fa-regular fa-eye-slash"></i> 敏感内容 · 不想每次都点？' +
+            '<a href="settings-privacy.html#sensitive">去设置</a></p>';
+    }
+
+    /** 卡片解除模糊后的提示：本条已显示，可去设置改成「关闭」（规格 §4.2） */
+    function sensitiveHint() {
+        var el = document.getElementById('discSensToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'discSensToast';
+            el.className = 'disc-sens-toast';
+            el.setAttribute('role', 'status');
+            document.body.appendChild(el);
+        }
+        el.innerHTML = '<span>已显示这条敏感内容，不想每次都点？</span><a href="settings-privacy.html#sensitive">去设置</a>';
+        el.classList.add('show');
+        clearTimeout(sensitiveHint._t);
+        sensitiveHint._t = setTimeout(function () { el.classList.remove('show'); }, 4000);
     }
 
     function paywallHtml(p) {
@@ -279,7 +306,7 @@
             '<button type="button" class="dd-rail-btn" data-dd-report title="举报"><i class="fa-regular fa-flag"></i><span>举报</span></button></aside>' +
             '<footer class="dd-bottom"><h1 class="dd-title">' + esc(p.title) + '</h1>' +
             (locked ? excerptHtml(p) : (p.caption ? '<p class="dd-caption">' + esc(p.caption) + '</p>' : '')) +
-            '<div class="dd-tags">' + buildTagsHtml(p) + '</div></footer>' +
+            '<div class="dd-tags">' + buildTagsHtml(p) + '</div>' + sensitiveNoteHtml(p) + '</footer>' +
             '<div class="dd-comments-backdrop"></div>' +
             '<aside class="dd-comments-panel" aria-label="评论">' +
             '<header class="dd-comments-head"><div><h3>评论</h3><div class="count" id="ddCommentTotal">' + commentsLabel(p) + ' 条评论</div></div>' +
@@ -348,7 +375,7 @@
         stage.querySelector('.dd-comments-backdrop').addEventListener('click', function () {
             stage.classList.remove('dd-comments-open');
         });
-        stage.querySelectorAll('.dd-tags .tg').forEach(function (tg) {
+        stage.querySelectorAll('.dd-tags span.tg:not(.tg-ai):not(.tg-cat-off)').forEach(function (tg) {
             tg.addEventListener('click', function () { toast('话题：' + tg.textContent); });
         });
 
@@ -594,6 +621,7 @@
         var page = global.FL_DISCOVER_PAGE;
         if (page && page.renderPosts) page.renderPosts();
         else tile.classList.remove('content-tile--sensitive');
+        sensitiveHint();
         return true;
     }
 
@@ -650,6 +678,7 @@
     api.close = close;
     api.init = init;
     api.bindGrid = bindGrid;
+    api.sensitiveHint = sensitiveHint;
 
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' || !stage || stage.hidden) return;
