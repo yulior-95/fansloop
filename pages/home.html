@@ -82,6 +82,54 @@ body { touch-action: pan-y; }
 .feed-live-badge--replay {
     background: rgba(99, 102, 241, 0.88);
 }
+/* 直播中：标签与静音按钮同一行，位置沿用原来的标签坐标 */
+.feed-live-badge-row {
+    position: absolute;
+    top: calc(var(--status-bar-height) + 50px);
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 22;
+}
+.feed-live-badge-row .feed-live-badge {
+    position: static;
+    z-index: auto;
+    white-space: nowrap;
+}
+.feed-live-mute {
+    position: relative;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.feed-live-mute i {
+    font-size: 16px;
+    line-height: 1;
+    pointer-events: none;
+}
+/* 可见 28px；热区向右、向下扩到 44px，不盖住左侧标签，也不向上盖住顶部 Tab */
+.feed-live-mute::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+}
 .feed-page--live-preview .feed-video.clickable { cursor: default; }
 .feed-preview-text-bg {
     width: 100%; height: 100%;
@@ -3392,6 +3440,8 @@ body.h5-search-open .top-nav {
     var startX = 0;
     var dragging = false;
     var dragY = 0;
+    /* 本次页面访问内记住直播卡片声音；默认有声，刷新后恢复有声。不同步全屏直播间音量。 */
+    var feedLiveAudible = true;
 
     function currentFeeds() {
         return activeFeeds || [];
@@ -3427,8 +3477,19 @@ body.h5-search-open .top-nav {
         if (isPreview && f.liveBadge) {
             liveBadgeHtml = '<div class="feed-live-badge feed-live-badge--preview"><i class="fa-regular fa-calendar-days"></i><span>' + esc(f.liveBadge) + '</span></div>';
         } else if (f.liveBadge) {
-            var badgeMod = f.liveBadge.indexOf('直播中') >= 0 ? '' : (f.liveBadge.indexOf('回放') >= 0 ? ' feed-live-badge--replay' : ' feed-live-badge--ended');
-            liveBadgeHtml = '<div class="feed-live-badge' + badgeMod + '" data-action="enter-live"><i class="fa-solid fa-circle"></i><span>' + esc(f.liveBadge) + '</span></div>';
+            var isLiving = f.liveBadge.indexOf('直播中') >= 0;
+            var badgeMod = isLiving ? '' : (f.liveBadge.indexOf('回放') >= 0 ? ' feed-live-badge--replay' : ' feed-live-badge--ended');
+            var badgeEl = '<div class="feed-live-badge' + badgeMod + '" data-action="enter-live"><i class="fa-solid fa-circle"></i><span>' + esc(f.liveBadge) + '</span></div>';
+            if (isLiving) {
+                var muteIcon = feedLiveAudible ? 'fa-volume-high' : 'fa-volume-xmark';
+                var muteLabel = feedLiveAudible ? '静音' : '开启声音';
+                var mutePressed = feedLiveAudible ? 'false' : 'true';
+                liveBadgeHtml = '<div class="feed-live-badge-row">' + badgeEl +
+                    '<button type="button" class="feed-live-mute" aria-label="' + muteLabel + '" aria-pressed="' + mutePressed + '">' +
+                    '<i class="fa-solid ' + muteIcon + '" aria-hidden="true"></i></button></div>';
+            } else {
+                liveBadgeHtml = badgeEl;
+            }
         }
         var canEnterLive = !isPreview && f.liveHref;
         var videoCls = canEnterLive ? 'feed-video clickable' : 'feed-video';
@@ -4809,7 +4870,7 @@ body.h5-search-open .top-nav {
 
     function feedLongPressTarget(el) {
         if (!el || !el.closest) return null;
-        if (el.closest('.action-bar, .feed-info, .paywall, .feed-live-badge, .feed-live-preview-card, .lp-remind')) return null;
+        if (el.closest('.action-bar, .feed-info, .paywall, .feed-live-badge, .feed-live-badge-row, .feed-live-mute, .feed-live-preview-card, .lp-remind')) return null;
         var videoEl = el.closest('.feed-video');
         if (!videoEl) return null;
         var section = el.closest('.feed-page');
@@ -4849,6 +4910,31 @@ body.h5-search-open .top-nav {
         var dx = clientX - feedLongPressStartX;
         if (Math.abs(dy) > 14 || Math.abs(dx) > 14) clearFeedLongPress();
     }
+
+    function feedLiveMuteEl(target) {
+        return target && target.closest ? target.closest('.feed-live-mute') : null;
+    }
+
+    function syncFeedLiveMuteButtons() {
+        var icon = feedLiveAudible ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        var label = feedLiveAudible ? '静音' : '开启声音';
+        var pressed = feedLiveAudible ? 'false' : 'true';
+        track.querySelectorAll('.feed-live-mute').forEach(function (btn) {
+            var ic = btn.querySelector('i');
+            if (ic) ic.className = icon;
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('aria-pressed', pressed);
+        });
+    }
+
+    /* 捕获阶段拦住静音按钮上的按压和滑动，避免长按菜单和竖滑翻页 */
+    ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'dblclick', 'contextmenu'].forEach(function (type) {
+        viewport.addEventListener(type, function (e) {
+            if (!feedLiveMuteEl(e.target)) return;
+            e.stopPropagation();
+            if (type === 'dblclick' || type === 'contextmenu') e.preventDefault();
+        }, true);
+    });
 
     viewport.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -4969,6 +5055,13 @@ body.h5-search-open .top-nav {
     buildTrack();
 
     track.addEventListener('click', function (e) {
+        if (feedLiveMuteEl(e.target)) {
+            e.preventDefault();
+            e.stopPropagation();
+            feedLiveAudible = !feedLiveAudible;
+            syncFeedLiveMuteButtons();
+            return;
+        }
         if (feedLongPressSuppressClick) {
             e.preventDefault();
             e.stopPropagation();
