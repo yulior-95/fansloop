@@ -47,6 +47,28 @@
         return d.innerHTML;
     }
 
+    /**
+     * 首页信息流的分级演示（规格 §11，与发现页同规则）：推荐、关注各放一条敏感、一条 18+。
+     * 游客只看全年龄；登录用户按 FL_CONTENT_PREFS：看不到的 18+、被「严格」档隐藏的敏感不出现，
+     * 「标准」档的敏感由 content-rating-view.js 加遮罩。
+     */
+    var RATED = { rec: { 1: 'sensitive', 4: 'adult' }, follow: { 1: 'sensitive', 2: 'adult' } };
+    var RATED_TEXT = {
+        sensitive: '深夜耳语 ASMR · 戴上耳机，陪你慢慢入睡。',
+        adult: '雨夜私房写真 · 订阅者可看完整组图。'
+    };
+
+    function ratingOf(stackKind, i) {
+        return (RATED[stackKind] && RATED[stackKind][i]) || 'all';
+    }
+
+    function ratingHidden(rating, id, guest) {
+        if (!rating || rating === 'all') return false;
+        if (guest) return true;
+        var P = global.FL_CONTENT_PREFS;
+        return !!(P && P.hiddenByRating && P.hiddenByRating({ id: id, rating: rating }));
+    }
+
     function pick(arr, i) {
         return arr[i % arr.length];
     }
@@ -534,7 +556,8 @@
         var ppvPrice = resolved.ppvPrice || 5;
         var c = type === 'subscribe-locked' ? CREATORS[2] : (type === 'ppv-locked' ? CREATORS[1] : pick(CREATORS, i));
         var cover = type === 'subscribe-locked' ? COVERS[2] : (type === 'ppv-locked' ? COVERS[4] : pick(COVERS, i));
-        var text = pickText(i);
+        var rating = ratingOf(stackKind, i);
+        var text = RATED_TEXT[rating] || pickText(i);
         var tags = '<span class="hashtag">' + pick(HASHTAGS, i) + '</span> <span class="hashtag">' + pick(HASHTAGS, i + 1) + '</span>';
         var previewVariant = resolved.previewVariant;
         var liveStatus = resolved.liveStatus || 'live';
@@ -575,6 +598,7 @@
         return (
             '<div class="feed-stack-slide" data-feed-id="stack-' + stackKind + '-' + i + '">' +
             '<article class="post-card post-card--immersive" data-post-type="' + type + '"' +
+            (rating !== 'all' ? ' data-rating="' + rating + '" data-rating-id="stack-' + stackKind + '-' + i + '"' : '') +
             (type === 'live' ? ' data-live-status="' + liveStatus + '"' : '') +
             (liveHostSlug ? ' data-host-slug="' + liveHostSlug + '"' : '') +
             (previewVariant ? ' data-preview-variant="' + previewVariant + '"' : '') +
@@ -599,6 +623,7 @@
             for (var d = 0; d < demos.length; d++) {
                 var fidLive = 'stack-live-' + d;
                 if (R && R.isReported(fidLive)) continue;
+                if (ratingHidden(demos[d].rating, fidLive, opts && opts.guest)) continue;
                 html += buildLiveDemoSlide(demos[d], d, opts);
                 built++;
             }
@@ -607,11 +632,15 @@
             for (var i = 0; i < n; i++) {
                 var fid = 'stack-' + stackKind + '-' + i;
                 if (R && R.isReported(fid)) continue;
+                if (ratingHidden(ratingOf(stackKind, i), fid, opts && opts.guest)) continue;
                 html += buildSlide(i, stackKind, opts);
                 built++;
             }
         }
         track.innerHTML = html;
+        if (global.FL_RATING_VIEW) {
+            global.FL_RATING_VIEW.apply(track, { mask: '.post-media-wrap', hint: true });
+        }
         if (global.FL_applyPostTextClamp) {
             global.FL_applyPostTextClamp(track);
         }
