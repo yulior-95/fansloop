@@ -3,7 +3,7 @@
  * 类目直接读 FL_CONTENT_TAXONOMY，按 id 选择；后台改名、停用后弹层和已选值跟着更新。
  *
  * 页面需要的节点：#catOvl #catRow #catValue #catHint #catCol1 #catCol2 #catCloseBtn #catClearBtn #catConfirmBtn
- *                #h5Rating #h5RatingNote #h5AdultTip #h5Ai #h5AiErr
+ *                #h5Rating #h5RatingNote #h5RatingTip #h5Ai #h5AiErr
  * FL_H5_CREATE_CAT.get()      已选二级 id（未选为 ''）
  * FL_H5_CREATE_CAT.validate(toast) 依次检查二级类目、AI 标记；缺失时提示并滚到对应控件
  */
@@ -102,10 +102,17 @@
             draft.l2 = opt.getAttribute('data-l2');
             renderCols();
         });
+        /* 选敏感或 18+ 时分级下方的简要说明（规格 §7.1），与 Web 发布页同一句 */
+        var RATING_TIP = {
+            sensitive: '敏感内容默认模糊显示，用户点开后才能查看。',
+            adult: '仅对已开启 18+ 的成年用户可见。'
+        };
         var rating = $('h5Rating');
         if (rating) rating.addEventListener('change', function () {
-            var tip = $('h5AdultTip');
-            if (tip) tip.hidden = rating.value !== 'adult';
+            var tip = $('h5RatingTip');
+            if (!tip) return;
+            tip.textContent = RATING_TIP[rating.value] || '';
+            tip.hidden = !RATING_TIP[rating.value];
         });
         var ai = $('h5Ai');
         if (ai) ai.addEventListener('change', function () {
