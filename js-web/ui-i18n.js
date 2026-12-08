@@ -327,7 +327,6 @@
         disc_pay_sub: L('订阅专享', '訂閱專享', 'Subscribers only', 'Nur für Abonnenten'),
         disc_pay_ppv: L('单篇付费', '單篇付費', 'Pay per post', 'Einzelkauf'),
         disc_sort_viewers: L('观看人数', '觀看人數', 'Viewers', 'Zuschauer'),
-        disc_post_count: L('{n} 条内容', '{n} 則內容', '{n} posts', '{n} Beiträge'),
         disc_sensitive_mask: L('敏感内容 · 点击查看', '敏感內容 · 點擊查看', 'Sensitive content · Tap to view', 'Sensibler Inhalt · Zum Anzeigen tippen'),
         disc_guest_more: L('登录查看更多内容', '登入查看更多內容', 'Log in to see more', 'Anmelden, um mehr zu sehen'),
         disc_guest_login: L('登录', '登入', 'Log in', 'Anmelden'),
