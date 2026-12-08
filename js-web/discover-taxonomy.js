@@ -513,6 +513,12 @@
                 categoryId: 'ls-vlog', primaryCategory: 'lifestyle', type: 'video',
                 duration: '1:05', durationSec: 65, videoSrc: video,
                 likes: 1200, comments: 98, hashtags: ['Vlog'], publishedAt: '2026-11-17'
+            }),
+            /* 18+ 作品：演示「编辑分类与分级」里调低分级要审核（规格 §7.2），Web 与 H5 主页都有 */
+            Object.assign({}, me, {
+                id: 'p59', title: '雨夜私房写真 · 订阅专享', cover: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
+                categoryId: 'style-portrait', primaryCategory: 'style', type: 'image', rating: 'adult',
+                likes: 980, comments: 76, tags: ['胶片'], publishedAt: '2026-11-15'
             })
         ];
     }

@@ -4,7 +4,9 @@
  * 作品卡写 data-post-id="发现页帖子 id"，本脚本在卡片操作区加「更多」按钮，菜单里只有「编辑分类与分级」。
  * 弹层与发布页同一套口径：一级 + 二级（必须选到二级）、分级三选一。
  * - 分类随时可改，保存后立即生效
- * - 分级调高立即生效；调低进复审，复审前按原分级展示，作品卡显示「分级复审中」
+ * - 分级调高立即生效；调低要平台审核：保存前确认「提交分级审核」，审核期间按原分级展示，作品卡显示「分级审核中」，
+ *   审核通过后修改完成（后台 admin-prototype/content-review.html「分级复审」）
+ * - 选敏感、18+ 时分级下方各有一句简要说明，与发布页同一句（规格 §7.1）
  * - 运营改过的字段（opsLocked）灰显，说明「该项已由平台调整，如有异议请在通知里申诉」
  *
  * FL_POST_CATEGORY_EDIT.mount({ root, compact, plainName, toast })
@@ -14,6 +16,10 @@
     var opts = { root: document, compact: false, plainName: false, toast: null };
     var RATINGS = [['all', '全年龄'], ['sensitive', '敏感'], ['adult', '18+']];
     var LOCK_NOTE = '该项已由平台调整，如有异议请在通知里申诉';
+    var RATING_TIP = {
+        sensitive: '敏感内容默认模糊显示，用户点开后才能查看。',
+        adult: '仅对已开启 18+ 的成年用户可见。'
+    };
     var menuEl = null;
     var menuOpenedAt = 0;
 
@@ -71,6 +77,9 @@
             '.pce-seg input:disabled+span{opacity:.45;cursor:not-allowed}' +
             '.pce-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:rgba(244,244,245,.55)}' +
             '.pce-note.is-warn{color:#FBBF24}.pce-note.is-lock{color:#A1A1AA}.pce-note.is-err{color:#F87171}' +
+            '.pce-ovl.is-confirm{z-index:10065}.pce-ovl.is-confirm .pce-dlg{max-width:400px}' +
+            '.pce-confirm-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-bottom:10px;border-radius:50%;background:rgba(251,191,36,.14);color:#FBBF24;font-size:18px}' +
+            '.pce-confirm-bd{padding:4px 20px 0;font-size:13px;line-height:1.65;color:rgba(244,244,245,.8)}.pce-confirm-bd p{margin:0 0 8px}.pce-confirm-bd b{color:#fff}' +
             '.pce-ft{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px 18px}' +
             '.pce-btn{height:36px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#f4f4f5;font-size:13px;font-weight:600;cursor:pointer}' +
             '.pce-btn.is-primary{border:0;background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff}' +
@@ -108,11 +117,11 @@
                     badge.className = 'pce-badge';
                     var time = body.querySelector('.work-time');
                     // 只在新建时写内容：MutationObserver 会回调 decorate，重复写会循环
-                    badge.innerHTML = '<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> 分级复审中';
+                    badge.innerHTML = '<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> 分级审核中';
                     if (time) time.insertAdjacentElement('beforebegin', badge);
                     else body.appendChild(badge);
                 }
-                badge.title = '已申请改为「' + o.ratingLabel(rec.ratingPending) + '」，复审通过前按「' + o.ratingLabel((o.current(id) || {}).rating) + '」展示';
+                badge.title = '已申请改为「' + o.ratingLabel(rec.ratingPending) + '」，审核通过后修改完成；审核期间仍按「' + o.ratingLabel((o.current(id) || {}).rating) + '」展示';
             } else if (badge) {
                 badge.remove();
             }
@@ -204,7 +213,7 @@
             (lockRating
                 ? '<p class="pce-note is-lock">' + LOCK_NOTE + '</p>'
                 : (rec.ratingPending
-                    ? '<p class="pce-note is-warn">分级复审中：已申请改为「' + o.ratingLabel(rec.ratingPending) + '」，复审通过前按「' + o.ratingLabel(cur.rating) + '」展示。</p>'
+                    ? '<p class="pce-note is-warn">分级审核中：已申请改为「' + o.ratingLabel(rec.ratingPending) + '」，审核通过后修改完成；审核期间仍按「' + o.ratingLabel(cur.rating) + '」展示。</p>'
                     : '') +
                   '<p class="pce-note" id="pceRatingNote"></p>') +
             '</div></div>' +
@@ -234,10 +243,15 @@
             var picked = (ovl.querySelector('input[name="pce-rating"]:checked') || {}).value || rating;
             var base = cur.rating || 'all';
             var text = '';
-            if (o.RANK[picked] < o.RANK[base]) text = '调低分级需平台复审，复审通过前仍按「' + o.ratingLabel(base) + '」展示。';
+            var down = o.RANK[picked] < o.RANK[base];
+            var pending = rec.ratingPending || '';
+            // 选的正是审核中的分级：上面已有「分级审核中」一句，不再重复
+            if (down && picked !== pending) text = '调低分级需平台审核，审核通过后修改完成；审核期间仍按「' + o.ratingLabel(base) + '」展示。';
             else if (o.RANK[picked] > o.RANK[base]) text = '调高分级保存后立即生效。';
-            if (picked === 'adult') text += (text ? ' ' : '') + '18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。';
+            else if (pending && picked === base) text = '保存后撤回分级审核，仍按「' + o.ratingLabel(base) + '」展示。';
+            if (RATING_TIP[picked]) text += RATING_TIP[picked];
             noteEl.textContent = text;
+            noteEl.className = 'pce-note' + (down && picked !== pending ? ' is-warn' : '');
             noteEl.hidden = !text;
         }
         renderL1();
@@ -252,7 +266,10 @@
             ovl.remove();
             document.removeEventListener('keydown', onKey, true);
         }
-        function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+        function onKey(e) {
+            // 调低分级的确认框叠在上面时，Esc 只关确认框
+            if (e.key === 'Escape' && !document.querySelector('.pce-ovl.is-confirm')) { e.stopPropagation(); close(); }
+        }
         document.addEventListener('keydown', onKey, true);
         ovl.addEventListener('click', function (e) {
             if (e.target === ovl || e.target.closest('[data-pce-cancel]')) { close(); return; }
@@ -263,16 +280,55 @@
                 return;
             }
             var picked = (ovl.querySelector('input[name="pce-rating"]:checked') || {}).value;
-            var res = o.creatorEdit(id, { categoryId: lockCat ? '' : l2, rating: lockRating ? '' : picked });
-            close();
-            decorate();
-            if (res.rating === 'down') toast('已提交分级复审，复审通过前按原分级展示');
-            else if (res.rating === 'up' && res.category) toast('已保存，分类和分级已生效');
-            else if (res.rating === 'up') toast('已保存，分级已生效');
-            else if (res.category) toast('已保存，分类已生效');
-            else toast('没有改动');
+            var base = cur.rating || 'all';
+            function save() {
+                var res = o.creatorEdit(id, { categoryId: lockCat ? '' : l2, rating: lockRating ? '' : picked });
+                close();
+                decorate();
+                var withdrawn = !lockRating && rec.ratingPending && picked === base;
+                if (res.rating === 'down') toast(res.category ? '分类已生效；分级已提交审核，审核通过后修改完成' : '已提交审核，审核通过后修改完成');
+                else if (res.rating === 'up' && res.category) toast('已保存，分类和分级已生效');
+                else if (res.rating === 'up') toast('已保存，分级已生效');
+                else if (withdrawn) toast(res.category ? '分类已生效；已撤回分级审核' : '已撤回分级审核，仍按「' + o.ratingLabel(base) + '」展示');
+                else if (res.category) toast('已保存，分类已生效');
+                else toast('没有改动');
+            }
+            // 新的调低申请先确认：要进平台审核，审核通过后才改完（规格 §7.2）
+            if (!lockRating && picked && o.RANK[picked] < o.RANK[base] && picked !== rec.ratingPending) {
+                confirmDown(cur, base, picked, save);
+                return;
+            }
+            save();
         });
         (lockCat ? ovl.querySelector('input[name="pce-rating"]:checked') || ovl.querySelector('[data-pce-cancel]') : l1El).focus();
+    }
+
+    /** 调低分级的确认：叠在编辑弹层上，「返回修改」回到编辑弹层，「提交审核」才写入 */
+    function confirmDown(cur, base, picked, onSubmit) {
+        var o = O();
+        var box = document.createElement('div');
+        box.className = 'pce-ovl is-confirm' + (window.innerWidth < 640 ? ' is-sheet' : '');
+        box.innerHTML =
+            '<div class="pce-dlg" role="alertdialog" aria-modal="true" aria-labelledby="pceConfirmTitle" aria-describedby="pceConfirmBody">' +
+            '<div class="pce-hd"><div class="pce-confirm-ic"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></div>' +
+            '<h3 id="pceConfirmTitle">提交分级审核</h3><p>' + esc(cur.title || '') + '</p></div>' +
+            '<div class="pce-confirm-bd" id="pceConfirmBody">' +
+            '<p>分级将从<b>「' + esc(o.ratingLabel(base)) + '」</b>调低为<b>「' + esc(o.ratingLabel(picked)) + '」</b>，提交后进入平台审核，审核通过后修改完成。</p>' +
+            '<p>审核期间作品卡显示「分级审核中」，仍按「' + esc(o.ratingLabel(base)) + '」展示。</p></div>' +
+            '<div class="pce-ft"><button type="button" class="pce-btn" data-pce-back>返回修改</button>' +
+            '<button type="button" class="pce-btn is-primary" data-pce-submit>提交审核</button></div></div>';
+        document.body.appendChild(box);
+        function done() {
+            box.remove();
+            document.removeEventListener('keydown', onKey, true);
+        }
+        function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); done(); } }
+        document.addEventListener('keydown', onKey, true);
+        box.addEventListener('click', function (e) {
+            if (e.target === box || e.target.closest('[data-pce-back]')) { done(); return; }
+            if (e.target.closest('[data-pce-submit]')) { done(); onSubmit(); }
+        });
+        box.querySelector('[data-pce-submit]').focus();
     }
 
     function mount(o) {

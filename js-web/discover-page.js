@@ -297,36 +297,6 @@
         if (sortSel) sortSel.disabled = lockSort;
     }
 
-    function renderCatHeader(list) {
-        var el = document.getElementById('discCatHeader');
-        if (!el) return;
-        var TX = tx();
-        if (!TX || currentKind() !== 'content') {
-            el.hidden = true;
-            el.innerHTML = '';
-            return;
-        }
-        var node = TX.getNode(activeCat);
-        var byHandle = {};
-        list.forEach(function (p) {
-            if (!p.handle) return;
-            byHandle[p.handle] = (byHandle[p.handle] || 0) + A.hotScore(p);
-        });
-        var creators = Object.keys(byHandle).sort(function (a, b) { return byHandle[b] - byHandle[a]; }).slice(0, 5);
-        el.hidden = false;
-        var avOf = {};
-        list.forEach(function (p) { if (p.handle && p.av && !avOf[p.handle]) avOf[p.handle] = p.av; });
-        el.innerHTML = '<div class="disc-cat-head"><span class="ico">' + (node.icon || '') + '</span>' +
-            '<div class="disc-cat-title"><strong>' + T.esc(TX.nodeName(node)) + '</strong>' +
-            (node.desc ? '<p>' + T.esc(node.desc) + '</p>' : '') +
-            '<span class="count">' + T.esc(t('disc_post_count', '{n} 条内容').replace('{n}', list.length)) + '</span></div>' +
-            '<div class="disc-cat-creators">' + creators.map(function (h) {
-                var av = avOf[h] ? img(avOf[h], 80) : '';
-                return '<a href="creator-profile.html?u=' + encodeURIComponent(h) + '" title="' + T.esc(h) + '" aria-label="' + T.esc(h) + '">' +
-                    (av ? '<img src="' + av + '" alt="">' : '<span>' + T.esc(h.replace(/^@/, '').charAt(0).toUpperCase()) + '</span>') + '</a>';
-            }).join('') + '</div></div>';
-    }
-
     function emptyBox(icon, text, action) {
         return '<div class="disc-empty"><i class="' + icon + '"></i><p>' + T.esc(text) + '</p>' + action + '</div>';
     }
@@ -406,7 +376,6 @@
             pay: activePay,
             sort: activeSort
         }));
-        renderCatHeader(list);
 
         if (!list.length) {
             grid.innerHTML = emptyHtml(emptyReason(list));
