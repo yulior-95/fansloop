@@ -91,7 +91,7 @@
     <main class="app-main">
         <div class="page-head">
             <div class="ph-l">
-                <h1>我的订阅 <span class="chip-pro" style="background: linear-gradient(135deg, rgba(168,85,247,0.18), rgba(236,72,153,0.1)); border-color: rgba(168,85,247,0.3); color: #C084FC">12 位创作者</span></h1>
+                <h1>我的订阅 <span class="chip-pro" style="background: linear-gradient(135deg, rgba(168,85,247,0.18), rgba(236,72,153,0.1)); border-color: rgba(168,85,247,0.3); color: #C084FC" id="subCreatorCountChip">5 位创作者</span></h1>
                 <p>聚合你订阅的创作者图文动态；付费内容请查看「付费独享」，直播与直播预告见「直播」Tab。</p>
             </div>
             <div class="ph-r">
@@ -149,7 +149,7 @@
                     <div class="title">
                         <i class="fa-solid fa-user-group"></i>
                         <span class="title-txt">我订阅的创作者</span>
-                        <span class="title-total">（关注总数 12）</span>
+                        <span class="title-total" id="subCreatorCountTotal">（5 位创作者）</span>
                     </div>
                     <span class="dev-glass-wrap dev-glass-wrap--creator-col">
                         <span class="dev-glass-sphere" tabindex="0" aria-describedby="devSubCreatorRailTip">
@@ -160,6 +160,7 @@
                             <p>① 左栏占主内容区 <strong>25%（1/4）</strong> 宽度，头像 + 名称纵向列表。</p>
                             <p>② 支持<strong>上下滑动</strong>；排序：<strong>直播中</strong> 优先，其次<strong>订阅时间降序</strong>。</p>
                             <p>③ 有未读作品时显示「X 个作品未看」。</p>
+                            <p>④ 只列<strong>订阅中</strong>的创作者，已到期的移出（重新订阅后回来）；页头「N 位创作者」和本栏标题「（N 位创作者）」= 订阅中的创作者数，取接口 <code>activeCount</code>，已到期不算。</p>
                         </div>
                     </span>
                 </div>
@@ -172,7 +173,7 @@
                         <div class="av-wrap is-live"><div class="img" style="background-image:url('https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200')"></div><span class="badge-live">直播中</span></div>
                         <div class="col-info"><div class="nm">夜间速写</div><div class="col-meta is-live-txt">正在直播</div></div>
                     </div>
-                    <div class="creator-col-item cr-card" data-creator="Lens 旅记" data-href="creator-profile.html" data-live="0" data-subscribed-at="1744000000" data-unread="5">
+                    <div class="creator-col-item cr-card" data-creator="Lens 旅记" data-href="creator-profile.html" data-live="0" data-subscribed-at="1744000000" data-unread="5" data-meta-fallback="6 天前更新">
                         <div class="av-wrap"><div class="img" style="background-image:url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200')"></div></div>
                         <div class="col-info"><div class="nm">Lens 旅记</div><span class="col-unread">5个作品未看</span></div>
                     </div>
@@ -193,21 +194,21 @@
                         <div class="col-info"><div class="nm">银盐时代</div><div class="col-meta">7 天前</div></div>
                     </div>
                     <div class="creator-col-item cr-card" data-creator="声音之外" data-href="creator-profile.html" data-live="0" data-subscribed-at="1739000000">
-                        <div class="av-wrap viewed"><div class="img" style="background-image:url('https://images.unsplash.com/photo-1502767089025-6572583495b9?w=200')"></div></div>
+                        <div class="av-wrap viewed"><div class="img" style="background-image:url('https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200')"></div></div>
                         <div class="col-info"><div class="nm">声音之外</div><div class="col-meta">12 天前</div></div>
+                    </div>
+                    <div class="creator-col-item cr-card" data-creator="胶片少女" data-href="creator-profile.html" data-live="0" data-subscribed-at="1737000000">
+                        <div class="av-wrap viewed"><div class="img" style="background-image:url('https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200')"></div></div>
+                        <div class="col-info"><div class="nm">胶片少女</div><div class="col-meta">45 天前</div></div>
                     </div>
                 </div>
                 <div class="sub-creator-col-foot">
                     <h5><i class="fa-solid fa-clock-rotate-left" style="color:#F472B6"></i> 即将到期</h5>
-                    <div class="expire-mini">
-                        <div class="av av-sm" style="background-image:url('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80')"></div>
-                        <div class="info"><div class="n">夜雨听弦</div><div class="h warn">3 天后到期</div></div>
-                        <button type="button" class="btn-sub-renew" data-creator="夜雨听弦" data-plan="28" data-av="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100">续费</button>
-                    </div>
-                    <div class="expire-mini">
-                        <div class="av av-sm" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=80')"></div>
-                        <div class="info"><div class="n">山野食光</div><div class="h">12 天后到期</div></div>
-                        <button type="button" class="btn-sub-renew" data-creator="山野食光" data-plan="18" data-av="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=100">续费</button>
+                    <div id="subExpiringList"></div>
+                    <div class="sub-expired-card" id="subExpiredCard" hidden>
+                        <h5><i class="fa-solid fa-hourglass-end"></i> 已到期</h5>
+                        <div id="subExpiredList"></div>
+                        <button type="button" class="sub-expired-more" id="btnSubExpiredMore" hidden></button>
                     </div>
                     <h5 style="margin-top:10px"><i class="fa-solid fa-coins" style="color:#FBBF24"></i> 订阅支出</h5>
                     <div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 0"><span style="color:var(--t-tertiary)">本月</span><strong>68 USDT</strong></div>
@@ -424,7 +425,7 @@
                     </div>
                     <div class="sfc-body">
                         <div class="sfc-creator-row">
-                            <div class="sfc-av" style="background-image:url('https://images.unsplash.com/photo-1502767089025-6572583495b9?w=100')"></div>
+                            <div class="sfc-av" style="background-image:url('https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100')"></div>
                             <div class="sfc-creator-info"><span class="sfc-creator-name">声音之外</span><span class="sfc-time">3 天前</span></div>
                         </div>
                         <h3 class="sfc-title" onclick="location.href='live-detail.html'">卧室录音棚搭建 · 声学处理实录</h3>
@@ -464,7 +465,7 @@
         </div>
         <div class="sub-manage-bd" id="subManageList">
             <div class="sub-manage-intro">
-                <p>本页仅用于<strong>开启 / 关闭</strong>各创作者的<strong>自动续订</strong>。点击行可查看订阅详情、续费或取消订阅。</p>
+                <p>本页仅用于<strong>开启 / 关闭</strong>各创作者的<strong>自动续订</strong>。点击行可查看订阅详情、续费、取消续费；已到期的订阅可重新订阅。</p>
                 <span class="dev-glass-wrap dev-glass-wrap--inline dev-glass-wrap--pop-left">
                     <span class="dev-glass-sphere" tabindex="0" aria-describedby="subAutoRenewGlassTip">
                         <span class="dev-glass-sphere-shine"></span>
@@ -479,6 +480,11 @@
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" id="subManageSearch" placeholder="搜索订阅创作者昵称…" autocomplete="off" aria-label="搜索订阅创作者" />
             </div>
+            <div class="sub-manage-filter" id="subManageFilter" role="tablist">
+                <button type="button" class="on" data-manage-status="all">全部</button>
+                <button type="button" data-manage-status="active">订阅中</button>
+                <button type="button" data-manage-status="expired">已到期</button>
+            </div>
             <div class="sub-manage-summary" id="subManageSummary"></div>
             <div class="sub-manage-scroll" id="subManageScroll">
                 <div id="subManageRows"></div>
@@ -490,13 +496,14 @@
             <h4 style="text-align:center;font-size:16px;font-weight:800;margin:0 0 6px" id="subDetailName">—</h4>
             <p style="text-align:center;font-size:12px;color:var(--t-tertiary);margin:0 0 16px"><span id="subDetailPlan">—</span> · <span id="subDetailPrice">—</span></p>
             <div style="padding:12px;background:var(--bg-input);border-radius:10px;font-size:12px;color:var(--t-secondary);margin-bottom:14px">
-                <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>到期时间</span><strong style="color:#fff" id="subDetailExpire">—</strong></div>
-                <div style="display:flex;justify-content:space-between"><span>自动续费</span><strong style="color:#86efac" id="subDetailAutoRenew">已开启</strong></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>状态</span><strong class="sub-detail-status" id="subDetailStatus">订阅中</strong></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>到期时间</span><strong class="sub-detail-strong" id="subDetailExpire">—</strong></div>
+                <div style="display:flex;justify-content:space-between" id="subDetailAutoRow"><span>自动续费</span><strong style="color:#86efac" id="subDetailAutoRenew">已开启</strong></div>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
-                <button type="button" class="btn btn-primary btn-sub-renew" id="btnDetailRenew" data-creator="" data-plan="28"><i class="fa-solid fa-rotate"></i> 立即续费</button>
+                <button type="button" class="btn btn-primary" id="btnDetailRenew" data-creator="" data-plan="28"><i class="fa-solid fa-rotate"></i> 立即续费</button>
                 <button type="button" class="btn btn-secondary" id="btnDetailProfile"><i class="fa-regular fa-user"></i> 查看主页</button>
-                <button type="button" class="btn btn-secondary" data-sub-cancel="" id="btnDetailCancel" style="color:#fca5a5;border-color:rgba(239,68,68,0.35)"><i class="fa-solid fa-ban"></i> 取消订阅</button>
+                <button type="button" class="btn btn-secondary" data-sub-cancel="" id="btnDetailCancel" style="color:#fca5a5;border-color:rgba(239,68,68,0.35)"><i class="fa-solid fa-ban"></i> 取消续费</button>
             </div>
         </div>
         <div class="sub-manage-ft sub-manage-ft--single">
@@ -504,10 +511,10 @@
         </div>
         <div class="sub-cancel-overlay" id="subCancelOverlay">
             <div class="sub-cancel-card">
-                <h4 style="font-size:15px;font-weight:800;margin:0 0 10px">确认取消订阅？</h4>
-                <p style="font-size:12px;color:var(--t-secondary);line-height:1.55;margin-bottom:16px">取消后将无法查看 <b id="subCancelName">—</b> 的付费与会员专享内容，已付本期费用不退还（原型说明）。</p>
+                <h4 style="font-size:15px;font-weight:800;margin:0 0 10px">确认取消续费？</h4>
+                <p style="font-size:12px;color:var(--t-secondary);line-height:1.55;margin-bottom:16px">关闭后，<b id="subCancelName">—</b> 到期前仍可访问，到期后将不再自动续费。</p>
                 <div style="display:flex;gap:8px">
-                    <button type="button" class="btn btn-secondary" style="flex:1" id="btnCancelDismiss">保留订阅</button>
+                    <button type="button" class="btn btn-secondary" style="flex:1" id="btnCancelDismiss">保留续费</button>
                     <button type="button" class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#ef4444,#dc2626)" id="btnCancelConfirm">确认取消</button>
                 </div>
             </div>
@@ -659,6 +666,7 @@
 <script src="../js-web/fl-interaction-modal.js"></script>
 <script src="../js-web/content-report.js"></script>
 <script src="../js-web/content-detail-drawer.js"></script>
+<script src="../js-web/subscription-store.js"></script>
 <script src="../js-web/subscriptions-page.js"></script>
 <script src="../js-web/host-live-pip-global.js"></script>
 <script>

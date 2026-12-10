@@ -156,7 +156,7 @@
     }
 
     function getUpgradeCredit() {
-        if (state.mode === 'renew') return null;
+        if (state.mode !== 'subscribe') return null;
         if (!isUpgradeCreator()) return null;
         var currentPlan = getActiveSubPlanType();
         if (!currentPlan) return null;
@@ -234,7 +234,7 @@
         var result = store.validate(input.value, {
             creatorUserId: state.creatorUserId,
             planType: getSelectedPlanType(),
-            mode: state.mode,
+            mode: state.mode === 'resubscribe' ? 'renew' : state.mode,
             basePrice: getBasePrice()
         });
 
@@ -262,7 +262,7 @@
         var result = store.validate(appliedPromo.promo.code, {
             creatorUserId: state.creatorUserId,
             planType: getSelectedPlanType(),
-            mode: state.mode,
+            mode: state.mode === 'resubscribe' ? 'renew' : state.mode,
             basePrice: getBasePrice()
         });
         if (!result.ok) {
@@ -618,13 +618,22 @@
         });
     }
 
+    function setModeText(el, text) {
+        if (!el) return;
+        if (!el.hasAttribute('data-default-text')) el.setAttribute('data-default-text', el.textContent);
+        el.textContent = text || el.getAttribute('data-default-text');
+    }
+
     function openSubscribeModal(btn) {
         var ovl = document.getElementById('ovlSubscribe');
         var subCreatorName = document.getElementById('subCreatorName');
         if (!ovl || !subCreatorName) return;
 
-        var isRenew = btn && btn.getAttribute('data-sub-mode') === 'renew';
-        state.mode = isRenew ? 'renew' : 'subscribe';
+        var modeAttr = btn && btn.getAttribute('data-sub-mode');
+        var isResub = modeAttr === 'resubscribe';
+        var isRenew = modeAttr === 'renew' || isResub;
+        state.mode = isResub ? 'resubscribe' : (isRenew ? 'renew' : 'subscribe');
+        state.expireNote = (btn && btn.getAttribute('data-expire-note')) || '';
         state.creator = (btn && btn.getAttribute('data-creator')) || '创作者';
         state.price = parseFloat((btn && btn.getAttribute('data-plan')) || '16');
         var promoCodes = promoStore();
@@ -638,19 +647,26 @@
         var titleEl = document.getElementById('subModalTitle');
         var hintEl = document.getElementById('subCreatorHint');
         var confirmBtn = document.getElementById('btnConfirmSubscribe');
-        if (titleEl) titleEl.textContent = isRenew ? '续费订阅' : '订阅创作者';
+        if (titleEl) titleEl.textContent = isResub ? '重新订阅' : (isRenew ? '续费订阅' : '订阅创作者');
         if (hintEl) {
-            hintEl.textContent = isRenew
+            hintEl.textContent = isResub
+                ? (state.expireNote ? state.expireNote + '，重新订阅后可再次查看订阅专享内容' : '重新订阅后可再次查看订阅专享内容')
+                : isRenew
                 ? '选择月 / 季 / 年计划完成续费'
                 : '订阅后可解锁专属内容与直播回放';
         }
+        // 重新订阅时改写支付页与结果页标题；其他模式恢复各页面自己的文案
+        setModeText(document.querySelector('#subStepPayPwd .sub-pay-summary .row span'), isResub ? '重新订阅' : '');
+        setModeText(document.querySelector('#subStep2 .sub-result h4'), isResub ? '重新订阅成功' : '');
         if (!isRenew && isUpgradeCreator()) {
             if (hintEl) {
                 hintEl.textContent = '当前为月付生效中；升级季付/年付可抵扣剩余天数';
             }
         }
         if (confirmBtn) {
-            confirmBtn.innerHTML = isRenew
+            confirmBtn.innerHTML = isResub
+                ? '<i class="fa-solid fa-bolt"></i> 确认支付并重新订阅'
+                : isRenew
                 ? '<i class="fa-solid fa-bolt"></i> 确认支付并续费'
                 : '<i class="fa-solid fa-bolt"></i> 确认订阅并支付';
         }
@@ -825,12 +841,14 @@
             payLine += '（已用 ' + voucher.name + '，省 ' + formatUsdt(base - price) + ' USDT）';
         }
         if (subResultText) {
-            subResultText.textContent = state.mode === 'renew'
+            subResultText.textContent = state.mode === 'resubscribe'
+                ? '你已重新订阅「' + state.creator + '」，扣款 ' + payLine + '，订阅专享内容已恢复可看。'
+                : state.mode === 'renew'
                 ? '你已成功为「' + state.creator + '」续费，扣款 ' + payLine + '，订阅已延长。'
                 : '你已成功订阅「' + state.creator + '」，扣款 ' + payLine + '。';
         }
         showSubStep('subStep2');
-        toast(state.mode === 'renew' ? '支付成功，续费已生效' : '支付成功，订阅已生效');
+        toast(state.mode === 'resubscribe' ? '重新订阅成功' : (state.mode === 'renew' ? '支付成功，续费已生效' : '支付成功，订阅已生效'));
         var paidPlanType = getSelectedPlanType();
         if (global.FLFanCreatorSubs && global.FLFanCreatorSubs.upsert) {
             global.FLFanCreatorSubs.upsert({
@@ -849,6 +867,7 @@
                 detail: {
                     creator: state.creator,
                     creatorUserId: state.creatorUserId,
+                    mode: state.mode,
                     planType: paidPlanType,
                     price: price
                 }
