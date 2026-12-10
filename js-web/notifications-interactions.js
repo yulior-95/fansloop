@@ -194,6 +194,15 @@
     document.querySelector('.nf-list')?.addEventListener('click', function (e) {
         var btn = e.target.closest('.nf-act button, .nf-act a');
         var item = e.target.closest('.nf-item');
+        // 带 data-nf-href 的通知（如「订阅已到期」）：点整条或按钮都跳到对应页面
+        var hrefHost = (btn && btn.getAttribute('data-nf-href')) ? btn : (item && !btn && item.getAttribute('data-nf-href') ? item : null);
+        if (hrefHost) {
+            e.preventDefault();
+            e.stopPropagation();
+            markItemRead(item);
+            location.href = hrefHost.getAttribute('data-nf-href');
+            return;
+        }
         if (!btn || !item) {
             if (item && !e.target.closest('.nf-act') && !e.target.closest('button')) {
                 if (tryOpenAnnouncement(item)) return;
