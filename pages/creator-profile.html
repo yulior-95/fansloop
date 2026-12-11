@@ -214,6 +214,14 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
     align-items: stretch;
     gap: 8px;
 }
+.cp-sub-expired-note {
+    margin: 2px 16px 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--sub-expired-fg, #9CA3AF);
+    text-align: right;
+}
+.cp-sub-expired-note[hidden] { display: none; }
 .cta-row__side {
     display: flex;
     gap: 8px;
@@ -718,6 +726,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
             <span class="cp-cta-sub-label">订阅会员</span>
         </button>
     </div>
+    <p class="cp-sub-expired-note" id="cpSubExpiredNote" hidden></p>
 
     <!-- 直播预约 · 对齐 Web aside-card -->
     <section class="cp-live-card" id="cpLiveCard" aria-labelledby="cpLiveCardTitle">
@@ -904,10 +913,11 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js/h5-share-sheets.js"></script>
 <script src="../js/h5-subscribe-sheet.js"></script>
+<script src="../js-web/subscription-store.js"></script>
 <script src="../js/h5-tip-sheet.js"></script>
 <script src="../js-web/content-policy-store.js?v=2"></script>
 <script src="../js-web/content-prefs-store.js?v=2"></script>
-<script src="../js-web/content-rating-view.js?v=1"></script>
+<script src="../js-web/content-rating-view.js?v=2"></script>
 <script src="../js/creator-profile-h5.js?v=2"></script>
 <script>
 (function () {
@@ -947,6 +957,14 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
     if (preview && preview.cover && bannerEl) bannerEl.src = preview.cover;
     document.title = withAt + ' · 创作者详情';
 
+    // 共用订阅数据里有该创作者（订阅页「已到期」入口带 ?u=slug）：昵称、头像按订阅数据显示
+    var SubStore = window.FLSubscriptionStore || null;
+    var subRec = SubStore ? SubStore.get(slug) : null;
+    if (subRec) {
+        if (nameEl) nameEl.textContent = subRec.name;
+        if (avatarEl) avatarEl.src = subRec.av;
+        document.title = subRec.name + ' · 创作者详情';
+    }
     var creatorDisplayName = (nameEl && nameEl.textContent) || display || withAt;
     var creatorAvatar = (avatarEl && avatarEl.src) || '';
     document.querySelectorAll('[data-creator-slug]').forEach(function (el) {
@@ -1017,6 +1035,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
                 if (subscribeApi) {
                     subscribeApi.syncSubscribeCta(document.getElementById('cpCtaSubscribe'));
                     syncSubCardUI();
+                    syncExpiredCta();
                 }
             }
         });
@@ -1087,12 +1106,41 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
             return;
         }
         var meta = offer.meta;
+        var rec = SubStore ? SubStore.get(slug) : null;
         subscribeApi.open({
             slug: slug,
             name: creatorDisplayName,
             avatar: creatorAvatar,
-            defaultPlan: meta && meta.price ? meta.price : 29.9
+            defaultPlan: meta && meta.price ? meta.price : 29.9,
+            mode: rec && rec.isExpired ? 'resubscribe' : 'subscribe',
+            expireNote: rec && rec.isExpired ? '订阅已于 ' + rec.expireDate + ' 到期' : ''
         });
+    }
+
+    /** 订阅已到期：主按钮改为「重新订阅」，下方提示到期日期（订阅已到期方案第十一节第 6 项） */
+    function syncExpiredCta() {
+        var btn = document.getElementById('cpCtaSubscribe');
+        var note = document.getElementById('cpSubExpiredNote');
+        var rec = SubStore ? SubStore.get(slug) : null;
+        var expired = !!(rec && rec.isExpired);
+        if (note) {
+            note.hidden = !expired;
+            if (expired) note.textContent = '订阅已于 ' + rec.expireDate + ' 到期，重新订阅后可再次查看订阅专享内容';
+        }
+        if (btn && expired) {
+            btn.disabled = false;
+            btn.classList.remove('is-subscribed', 'btn-secondary');
+            btn.classList.add('btn-primary');
+            btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span class="cp-cta-sub-label">重新订阅</span>';
+        }
+        // 订阅卡按钮同步为「重新订阅」
+        var cardBtn = document.getElementById('cpSubCardBtn');
+        if (cardBtn && expired) {
+            cardBtn.disabled = false;
+            cardBtn.classList.remove('btn-secondary');
+            cardBtn.classList.add('btn-primary');
+            cardBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> 重新订阅';
+        }
     }
 
     var cpCtaSubscribe = document.getElementById('cpCtaSubscribe');
@@ -1114,6 +1162,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
         subscribeApi.syncSubscribeCta(cpCtaSubscribe);
         syncSubCardUI();
     }
+    syncExpiredCta();
 
     if (window.CreatorProfileH5) {
         CreatorProfileH5.initTabs({
@@ -1202,7 +1251,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
 </script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
 <script src="../js-web/creator-taxonomy-store.js?v=2"></script>
-<script src="../js-web/discover-taxonomy.js?v=17"></script>
+<script src="../js-web/discover-taxonomy.js?v=19"></script>
 <script src="../js-web/creator-taxonomy-badge.js?v=2"></script>
 <script>
 (function () {

@@ -232,6 +232,12 @@
         }).join('') + '</div>';
     }
 
+    /** 选敏感或 18+ 时分级下方的简要说明（规格 §7.1），与「编辑分类与分级」、H5 发布页同一句 */
+    var RATING_TIP = {
+        sensitive: '敏感内容默认模糊显示，用户点开后才能查看。',
+        adult: '仅对已开启 18+ 的成年用户可见。'
+    };
+
     function renderRatingNote(type) {
         var box = document.querySelector('[data-cat-extra="' + type + '"]');
         var el = box && box.querySelector('[data-rating-note]');
@@ -254,7 +260,7 @@
             '<span class="cat-extra-label">内容分级 <span class="cat-req">必选</span></span>' +
             radios(type, 'rating', [['all', '全年龄'], ['sensitive', '敏感'], ['adult', '18+']], extra[type].rating) +
             '<p class="cat-extra-note" data-rating-note hidden></p>' +
-            '<p class="cat-extra-note" data-adult-tip hidden>18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。</p>' +
+            '<p class="cat-extra-note" data-rating-tip hidden></p>' +
             '</div>' +
             '<div class="cat-extra-row" data-field="ai">' +
             '<span class="cat-extra-label">AI 标记 <span class="cat-req">必选</span></span>' +
@@ -275,7 +281,9 @@
             var input = e.target;
             if (input.name === 'cat-rating-' + type) {
                 extra[type].rating = input.value;
-                box.querySelector('[data-adult-tip]').hidden = input.value !== 'adult';
+                var tip = box.querySelector('[data-rating-tip]');
+                tip.textContent = RATING_TIP[input.value] || '';
+                tip.hidden = !RATING_TIP[input.value];
                 box.querySelector('[data-field="rating"]').classList.remove('is-invalid');
             }
             if (input.name === 'cat-ai-' + type) {

@@ -54,6 +54,8 @@ body { touch-action: pan-y; }
     touch-action: manipulation;
 }
 .feed-video.clickable { cursor: pointer; }
+/* 分级角标让开状态栏和顶部导航，与直播角标同一高度（规格 §11） */
+.feed-page .fl-rv-badge { top: calc(var(--status-bar-height) + 52px) !important; right: 14px !important; }
 .feed-live-badge {
     position: absolute;
     top: calc(var(--status-bar-height) + 50px);
@@ -80,6 +82,54 @@ body { touch-action: pan-y; }
 }
 .feed-live-badge--replay {
     background: rgba(99, 102, 241, 0.88);
+}
+/* 直播中：标签与静音按钮同一行，位置沿用原来的标签坐标 */
+.feed-live-badge-row {
+    position: absolute;
+    top: calc(var(--status-bar-height) + 50px);
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 22;
+}
+.feed-live-badge-row .feed-live-badge {
+    position: static;
+    z-index: auto;
+    white-space: nowrap;
+}
+.feed-live-mute {
+    position: relative;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.feed-live-mute i {
+    font-size: 16px;
+    line-height: 1;
+    pointer-events: none;
+}
+/* 可见 28px；热区向右、向下扩到 44px，不盖住左侧标签，也不向上盖住顶部 Tab */
+.feed-live-mute::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
 }
 .feed-page--live-preview .feed-video.clickable { cursor: default; }
 .feed-preview-text-bg {
@@ -293,32 +343,23 @@ body { touch-action: pan-y; }
 .h5-gs-row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .h5-gs-row .info .n { font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .h5-gs-row .info .h { font-size: 11px; color: var(--text-tertiary); }
-/* 搜索浮层 · 发现入口（规格 §10）：热门 + 启用的内容一级，最后一格进完整发现页 */
-.h5-gs-dc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; }
+/* 搜索浮层 · 发现入口（规格 §10）：热门 + 启用的内容一级，最后一格「全部」进完整发现页；卡片样式对齐线上测试环境，标题右侧不放「更多」 */
+.h5-gs-dc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .h5-gs-dc-cell {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 12px 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
     color: var(--text-primary);
     cursor: pointer;
 }
-.h5-gs-dc-ic {
-    width: 48px; height: 48px;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-}
-.h5-gs-dc-all .h5-gs-dc-ic { font-size: 15px; color: var(--brand-purple); }
-.h5-gs-dc-nm { max-width: 100%; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h5-gs-dc-ic { font-size: 17px; line-height: 1; }
+.h5-gs-dc-all .h5-gs-dc-ic { font-size: 17px; color: var(--text-primary); }
+.h5-gs-dc-nm { max-width: 100%; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .h5-gs-row .follow-mini {
     font-size: 11px;
     font-weight: 700;
@@ -3171,7 +3212,10 @@ body.h5-search-open .top-nav {
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
 <script src="../js/topics-leaderboard-catalog.js"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
-<script src="../js/h5-global-search.js?v=2"></script>
+<script src="../js-web/content-policy-store.js?v=2"></script>
+<script src="../js-web/content-prefs-store.js?v=2"></script>
+<script src="../js-web/content-rating-view.js?v=2"></script>
+<script src="../js/h5-global-search.js?v=4"></script>
 <script src="../js-web/live-player-volume.js"></script>
 <script src="../js-web/live-feed-demo-catalog.js?v=20261007"></script>
 <script src="../js/live-send-mode.js"></script>
@@ -3226,6 +3270,7 @@ body.h5-search-open .top-nav {
                 { name: 'Leo', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&q=80', text: '这组光线太美了，求机位参数！' },
                 { name: 'Sora', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80', text: '已订阅，等你下次更新。' }
             ],
+            rating: 'sensitive',
             locked: false
         },
         {
@@ -3245,6 +3290,23 @@ body.h5-search-open .top-nav {
             locked: true,
             paywallTip: '订阅后观看完整纪录片',
             paywallSub: '该创作者本月 14 条订阅内容'
+        },
+        {
+            id: 'rec_rin_1',
+            cover: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
+            creator: '@rin_studio',
+            title: '雨夜私房写真 · 订阅者可看完整组图。',
+            tags: ['#私房写真', '#雨夜', '#订阅更新'],
+            music: '原声 · Rin · Night Rain',
+            like: '6.8K',
+            comment: '412',
+            save: '205',
+            avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&q=80',
+            comments: [
+                { name: 'Sora', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80', text: '氛围感太好了。' }
+            ],
+            rating: 'adult',
+            locked: false
         },
         {
             id: 'rec_alex_1',
@@ -3278,6 +3340,24 @@ body.h5-search-open .top-nav {
                 comments: [
                     { name: 'Leo', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&q=80', text: '最喜欢你的构图。' }
                 ],
+                rating: 'sensitive',
+                locked: false
+            },
+            {
+                id: 'follow_rin_1',
+                cover: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
+                creator: '@rin_studio',
+                title: '关注更新：雨夜私房写真第二组，订阅者可看完整组图。',
+                tags: ['#私房写真', '#已关注'],
+                music: '原声 · Rin · Night Rain',
+                like: '4.2K',
+                comment: '236',
+                save: '118',
+                avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&q=80',
+                comments: [
+                    { name: 'Ari', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80', text: '等第三组！' }
+                ],
+                rating: 'adult',
                 locked: false
             },
             {
@@ -3333,7 +3413,25 @@ body.h5-search-open .top-nav {
         });
     });
     var activeFeedKey = 'rec';
-    var activeFeeds = feedGroups[activeFeedKey] || [];
+
+    /**
+     * 分级（规格 §11，与发现页同规则）：游客（?guest=1）只看全年龄；登录用户看不到的 18+、
+     * 被「严格」档隐藏的敏感不出现；「标准」档的敏感由 content-rating-view.js 加遮罩，第一次点只解除模糊。
+     */
+    function isHomeGuest() {
+        try { return new URLSearchParams(location.search).get('guest') === '1'; } catch (e) { return false; }
+    }
+    function ratingVisible(f) {
+        var r = (f && f.rating) || 'all';
+        if (r === 'all') return true;
+        if (isHomeGuest()) return false;
+        var P = window.FL_CONTENT_PREFS;
+        return !(P && P.hiddenByRating && P.hiddenByRating({ id: f.id, rating: r }));
+    }
+    function visibleFeeds(key) {
+        return (feedGroups[key] || []).filter(ratingVisible);
+    }
+    var activeFeeds = visibleFeeds(activeFeedKey);
 
     var viewport = document.getElementById('homeFeedViewport');
     var track = document.getElementById('homeFeedTrack');
@@ -3345,6 +3443,8 @@ body.h5-search-open .top-nav {
     var startX = 0;
     var dragging = false;
     var dragY = 0;
+    /* 本次页面访问内记住直播卡片声音；默认有声，刷新后恢复有声。不同步全屏直播间音量。 */
+    var feedLiveAudible = true;
 
     function currentFeeds() {
         return activeFeeds || [];
@@ -3380,8 +3480,19 @@ body.h5-search-open .top-nav {
         if (isPreview && f.liveBadge) {
             liveBadgeHtml = '<div class="feed-live-badge feed-live-badge--preview"><i class="fa-regular fa-calendar-days"></i><span>' + esc(f.liveBadge) + '</span></div>';
         } else if (f.liveBadge) {
-            var badgeMod = f.liveBadge.indexOf('直播中') >= 0 ? '' : (f.liveBadge.indexOf('回放') >= 0 ? ' feed-live-badge--replay' : ' feed-live-badge--ended');
-            liveBadgeHtml = '<div class="feed-live-badge' + badgeMod + '" data-action="enter-live"><i class="fa-solid fa-circle"></i><span>' + esc(f.liveBadge) + '</span></div>';
+            var isLiving = f.liveBadge.indexOf('直播中') >= 0;
+            var badgeMod = isLiving ? '' : (f.liveBadge.indexOf('回放') >= 0 ? ' feed-live-badge--replay' : ' feed-live-badge--ended');
+            var badgeEl = '<div class="feed-live-badge' + badgeMod + '" data-action="enter-live"><i class="fa-solid fa-circle"></i><span>' + esc(f.liveBadge) + '</span></div>';
+            if (isLiving) {
+                var muteIcon = feedLiveAudible ? 'fa-volume-high' : 'fa-volume-xmark';
+                var muteLabel = feedLiveAudible ? '静音' : '开启声音';
+                var mutePressed = feedLiveAudible ? 'false' : 'true';
+                liveBadgeHtml = '<div class="feed-live-badge-row">' + badgeEl +
+                    '<button type="button" class="feed-live-mute" aria-label="' + muteLabel + '" aria-pressed="' + mutePressed + '">' +
+                    '<i class="fa-solid ' + muteIcon + '" aria-hidden="true"></i></button></div>';
+            } else {
+                liveBadgeHtml = badgeEl;
+            }
         }
         var canEnterLive = !isPreview && f.liveHref;
         var videoCls = canEnterLive ? 'feed-video clickable' : 'feed-video';
@@ -3399,10 +3510,14 @@ body.h5-search-open .top-nav {
                 '</div>')
             : '';
         var pageCls = 'feed-page' + (isPreview ? ' feed-page--live-preview' : '');
+        var rated = f.rating && f.rating !== 'all';
         return '' +
-            '<section class="' + pageCls + '" data-feed-index="' + i + '" data-feed-id="' + esc(f.id || '') + '" style="transform:translateY(' + (i * 100) + '%)">' +
+            '<section class="' + pageCls + '" data-feed-index="' + i + '" data-feed-id="' + esc(f.id || '') + '"' +
+                (rated ? ' data-rating="' + esc(f.rating) + '" data-rating-id="' + esc(f.id || '') + '"' : '') +
+                ' style="transform:translateY(' + (i * 100) + '%)">' +
                 '<div class="' + videoCls + '" ' + (canEnterLive ? 'data-action="enter-live"' : '') + '>' +
                     coverInner +
+                    (rated ? '<div class="feed-rv-slot" style="position:absolute;inset:0;z-index:2"></div>' : '') +
                     '<div class="gradient-overlay-top"></div>' +
                     '<div class="gradient-overlay-bottom"></div>' +
                 '</div>' +
@@ -3440,6 +3555,7 @@ body.h5-search-open .top-nav {
     function buildTrack() {
         var list = currentFeeds();
         track.innerHTML = list.map(pageHtml).join('');
+        if (window.FL_RATING_VIEW) window.FL_RATING_VIEW.apply(track, { mask: '.feed-rv-slot', hint: true });
         applyTrack(false);
         if (window.FL_applyLivePreviewReminds) window.FL_applyLivePreviewReminds();
         /* Feed 重建后重注广告位（Banner + 信息流） */
@@ -4757,7 +4873,7 @@ body.h5-search-open .top-nav {
 
     function feedLongPressTarget(el) {
         if (!el || !el.closest) return null;
-        if (el.closest('.action-bar, .feed-info, .paywall, .feed-live-badge, .feed-live-preview-card, .lp-remind')) return null;
+        if (el.closest('.action-bar, .feed-info, .paywall, .feed-live-badge, .feed-live-badge-row, .feed-live-mute, .feed-live-preview-card, .lp-remind')) return null;
         var videoEl = el.closest('.feed-video');
         if (!videoEl) return null;
         var section = el.closest('.feed-page');
@@ -4797,6 +4913,31 @@ body.h5-search-open .top-nav {
         var dx = clientX - feedLongPressStartX;
         if (Math.abs(dy) > 14 || Math.abs(dx) > 14) clearFeedLongPress();
     }
+
+    function feedLiveMuteEl(target) {
+        return target && target.closest ? target.closest('.feed-live-mute') : null;
+    }
+
+    function syncFeedLiveMuteButtons() {
+        var icon = feedLiveAudible ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        var label = feedLiveAudible ? '静音' : '开启声音';
+        var pressed = feedLiveAudible ? 'false' : 'true';
+        track.querySelectorAll('.feed-live-mute').forEach(function (btn) {
+            var ic = btn.querySelector('i');
+            if (ic) ic.className = icon;
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('aria-pressed', pressed);
+        });
+    }
+
+    /* 捕获阶段拦住静音按钮上的按压和滑动，避免长按菜单和竖滑翻页 */
+    ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'dblclick', 'contextmenu'].forEach(function (type) {
+        viewport.addEventListener(type, function (e) {
+            if (!feedLiveMuteEl(e.target)) return;
+            e.stopPropagation();
+            if (type === 'dblclick' || type === 'contextmenu') e.preventDefault();
+        }, true);
+    });
 
     viewport.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -4917,6 +5058,13 @@ body.h5-search-open .top-nav {
     buildTrack();
 
     track.addEventListener('click', function (e) {
+        if (feedLiveMuteEl(e.target)) {
+            e.preventDefault();
+            e.stopPropagation();
+            feedLiveAudible = !feedLiveAudible;
+            syncFeedLiveMuteButtons();
+            return;
+        }
         if (feedLongPressSuppressClick) {
             e.preventDefault();
             e.stopPropagation();
@@ -5288,7 +5436,7 @@ body.h5-search-open .top-nav {
     function switchTopFeed(key) {
         if (!feedGroups[key]) return;
         activeFeedKey = key;
-        activeFeeds = feedGroups[key];
+        activeFeeds = visibleFeeds(key);
         idx = 0;
         dragY = 0;
         buildTrack();

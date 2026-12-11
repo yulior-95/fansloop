@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>订阅「已到期」展示优化方案 · GOODFANS</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #f59e0b;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.badge-h5 { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; color: var(--muted); }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+article h2 { font-size: 19px; font-weight: 700; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 15px; font-weight: 700; margin: 20px 0 10px; color: #fde68a; }
+article p, article li { font-size: 14px; color: var(--muted); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); color: var(--text); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article a { color: #93c5fd; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(245,158,11,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+article strong { color: #fff; }
+figure { margin: 16px 0 6px; }
+figure img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>订阅「已到期」展示优化方案</h1>
+    <p>Markdown：<a href="subscription-expired-optimization.md">subscription-expired-optimization.md</a></p>
+    <blockquote style="margin-top:14px">HTML：<code>docs/subscription-expired-optimization.html</code>。<br>状态：方案已确认（2026-12-09），原型已完成，变更记录见 <code>docs/prototype-subscription-expired-2026-12-09.html</code>。<br>涉及页面：Web <code>pages-web/subscriptions.html</code>（脚本 <code>js-web/subscriptions-page.js</code>、订阅弹层 <code>js-web/subscribe-modal.js</code>）、<code>pages-web/creator-profile.html</code>、<code>pages-web/notifications.html</code> · H5 <code>pages/subscriptions.html</code>、<code>pages/creator-profile.html</code>（订阅弹层 <code>js/h5-subscribe-sheet.js</code>）、<code>pages/notifications.html</code>。两端共用订阅数据 <code>js-web/subscription-store.js</code>。后台不改。<br>订阅模块目前没有独立需求文档，相关描述散在 <code>docs/prototype-changelog-2026-06-20.md</code> 第 7 节（Web 我的订阅页）和 <code>docs/prototype-changelog-2026-06-25.md</code> 第 4 节（后台订阅管理）。</blockquote>
+    <span class="badge">订阅</span>
+    <span class="badge badge-web">Web</span>
+    <span class="badge badge-h5">H5</span>
+</header>
+<nav class="toc"><h2>目录</h2><ol><li><a href="#s1">背景与目标</a></li><li><a href="#s2">范围与非范围</a></li><li><a href="#s3">线上测试环境现状（2026-12-09 查看）</a></li><li><a href="#s4">订阅状态定义</a></li><li><a href="#s5">内容权限规则</a></li><li><a href="#s6">Web 订阅页</a></li><li><a href="#s7">H5 订阅页</a></li><li><a href="#s8">两端一致性</a></li><li><a href="#s9">原型实现说明</a></li><li><a href="#s10">验收</a></li><li><a href="#s11">确认记录</a></li></ol></nav>
+<article>
+<h2 id="s1">一、背景与目标</h2>
+<h3>1.1 收到的反馈</h3>
+<ol><li>H5「订阅」页看不到已到期的订阅。</li><li>Web「我订阅的创作者」左栏里，创作者有未看作品时，看不出这条订阅是否已到期。</li></ol>
+<h3>1.2 原因</h3>
+<p>现有方案里，用户端只有「生效中」和「即将到期」两种订阅状态，没有「已到期」。只有后台「订阅管理」有「已过期」状态。本地原型和线上测试环境都一样（见第三节），这是方案本身的缺口。</p>
+<h3>1.3 目标</h3>
+<ul><li>用户在 Web 和 H5 上都能看到自己所有已到期的订阅，并能一键重新订阅。</li><li>到期订阅的完整列表在专门的入口查看：Web 左栏下方的「已到期」卡和「管理订阅」的「已到期」筛选，H5 的「已到期」标签页。</li><li>反馈 2 的处理：已到期的订阅从 Web「我订阅的创作者」左栏和 H5「订阅创作者」头像栏移除，列表里只剩订阅中的创作者，看到的「N 个作品未看」都属于订阅中的创作者；到期订阅在上面这些专门入口查看。</li><li>写清订阅到期前后的内容权限：取消续费后到期前照常可看，到期后订阅专享内容才锁，单篇购买永久可看。</li></ul>
+<h2 id="s2">二、范围与非范围</h2>
+<table>
+<thead><tr><th>包含</th><th>不包含</th></tr></thead>
+<tbody>
+<tr><td>订阅状态定义：订阅中、即将到期、已到期</td><td>订阅价格、套餐周期（月 / 季 / 年）、升购抵扣规则</td></tr>
+<tr><td>Web 订阅页：新增「已到期」卡、「管理订阅」加状态筛选与已到期详情</td><td>后台「订阅管理」（已有「生效中 / 已过期 / 已取消」，不改）</td></tr>
+<tr><td>H5 订阅页：新增「已到期」标签页</td><td>H5 完整的「管理订阅」列表（见第十一节第 8 项）</td></tr>
+<tr><td>Web 左栏、H5 头像栏移除已到期创作者</td><td>Web 左栏、H5 头像栏的样式、排序（沿用线上，不改）</td></tr>
+<tr><td>已到期订阅「重新订阅」入口，复用现有订阅 / 续费流程</td><td>新的支付方式、退款</td></tr>
+<tr><td>到期前后内容权限规则；Web「取消订阅」确认文案对齐线上</td><td>创作者端（会员订阅设置、创作者收入）的展示</td></tr>
+</tbody></table>
+<h2 id="s3">三、线上测试环境现状（2026-12-09 查看）</h2>
+<blockquote>查看方式：用 Chrome 打开 <code>web-test.goodfans.vip/subscriptions</code> 和 <code>h5-test.goodfans.vip/subscriptions</code>，只读。登录的账号在两端都是 0 个订阅，页面上看不到真实的到期数据，下面的结论读自线上前端代码，没有在页面上亲眼看到到期状态。线上订阅到期后内容实际是否锁定，也没能验证。</blockquote>
+<h3>3.1 Web</h3>
+<ul><li>数据来自 <code>/system/app/subscription/dashboard</code>，每条订阅带 <code>status</code> 和 <code>expireTime</code>。这个接口是否返回已到期的订阅，需研发确认。</li><li><strong>左栏「我订阅的创作者」</strong>：每行副标题只显示一项，按顺序取第一个符合的：直播中 → 「N 个作品未看」 → 最近更新时间（例如「3 天前」） → 「已到期 / N 天后到期」。所以只有不在直播、没有未看作品、而且从没发过内容的创作者才会显示「已到期」。左栏列出接口返回的全部订阅，不按状态过滤，也没有移出时限；排序为直播中 → 未看数多 → 到期时间早，已到期的订阅在同等条件下会排在生效中的前面。</li><li><strong>人数</strong>（2026-12-10 查看线上前端代码）：页头「我的订阅 N 位创作者」和左栏标题「我订阅的创作者（N 位创作者）」是同一个数，优先取 dashboard 接口返回的 <code>activeCount</code>，没有时数列表里 <code>status = 1</code> 的订阅。已到期的不算；而左栏会列出已到期的创作者，所以线上左栏条数可能比标题人数多。</li><li><strong>「即将到期」卡</strong>：只取 <code>status = 1</code>（生效中）的订阅，按到期时间排序，最多 3 条；7 天内到期的标警示色。已到期的订阅进不来。</li><li><strong>「管理订阅」</strong>：列表只取 <code>status = 1</code>（生效中，或没有状态字段）的订阅，已到期的不显示；摘要「共 N 位创作者」却按全部订阅计数，接口若返回已到期订阅，会出现「共 5 位 · 当前显示 3 条」这种对不上的情况。每行提示只有「自动续费已开启 / 已关闭」。详情的「剩余时长」显示「YYYY-MM-DD 到期」，到期日已过时显示「已到期」；「站点状态」固定显示「活跃」。没有已到期筛选，也没有「重新订阅」。</li><li><strong>取消</strong>：只有「取消续费」，确认文案为「关闭后，{name} 到期前仍可访问，到期后将不再自动续费。」</li><li><strong>订阅信息流</strong>：「动态 / 直播 / 付费独享」分别请求 <code>/system/app/subscription/feed</code>、<code>/live</code>、<code>/paid</code>（分页）。前端只按选中的创作者、内容分级和直播类型筛选，不按订阅状态筛选。已到期创作者的内容会不会出现，由接口决定，需研发确认。</li></ul>
+<h3>3.2 H5</h3>
+<ul><li>「即将到期」标签页只收距离到期 0–30 天的订阅，已到期的直接过滤掉。</li><li>到期当天显示「即将到期」，H5 没有「已到期」文案。</li><li>顶部「订阅创作者」头像栏只有头像和昵称，没有到期标记。数据取 <code>/system/app/subscription/dashboard</code> 的订阅列表（为空时改取 <code>/system/app/subscription/my</code>），按创作者去重，不按状态过滤，也没有移出时限。</li><li>H5 没有类似 Web「管理订阅」的完整订阅列表。</li><li>订阅信息流与 Web 请求同一组接口（<code>/system/app/subscription/feed</code>、<code>/live</code>、<code>/paid</code>），页面里不按订阅状态筛选。</li></ul>
+<h3>3.3 本地原型</h3>
+<ul><li>Web 和 H5 都没有已到期状态。「即将到期」各写死两条未到期的订阅（「3 天后到期」「12 天后到期」）。</li><li>Web 左栏没有到期信息。「To 研发」批注只写了「有未读作品时显示 X 个作品未看」。</li><li>Web「管理订阅」详情的「取消订阅」确认文案为「取消后将无法查看 X 的付费与会员专享内容，已付本期费用不退还」，意思是取消当下就锁，和线上相反。本方案按线上执行（见 5.2）。</li></ul>
+<h2 id="s4">四、订阅状态定义</h2>
+<table>
+<thead><tr><th>状态</th><th>判定</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>订阅中</td><td>当前时间 &lt; 到期时间</td><td>自动续费开 / 关都算订阅中</td></tr>
+<tr><td>即将到期</td><td>订阅中，且剩余天数 ≤ 7 天</td><td>剩余天数向上取整。窗口天数见第十一节第 2 项</td></tr>
+<tr><td>已到期</td><td>当前时间 ≥ 到期时间，且没有续上新周期</td><td>自动续费扣款成功则直接进入新周期，不出现「已到期」</td></tr>
+</tbody></table>
+<ul><li>到期时间显示：订阅中为「YYYY-MM-DD 到期」或「N 天后到期」；已到期为「已于 YYYY-MM-DD 到期」。</li><li>已到期的订阅重新订阅成功后，回到「订阅中」，从 Web「已到期」卡和 H5「已到期」标签页移出。</li><li>与后台对应：用户端「订阅中」「已到期」对应后台订阅管理的「生效中」「已过期」（后台状态名不改）。后台的「已取消」是升购时被替换的旧订单，用户端不展示。</li></ul>
+<h2 id="s5">五、内容权限规则</h2>
+<p><strong>生效页面</strong>：Web 首页信息流、发现、创作者主页、内容详情抽屉、订阅页；H5 首页、创作者主页、视频详情、订阅页。</p>
+<h3>5.1 到期前后</h3>
+<table>
+<thead><tr><th>内容</th><th>订阅中（含已关闭自动续费）</th><th>已到期</th><th>重新订阅后</th></tr></thead>
+<tbody>
+<tr><td>订阅专享内容</td><td>可看</td><td>重新锁上，显示付费遮罩</td><td>全部恢复可看，包括到期前发布的</td></tr>
+<tr><td>单篇购买过的内容</td><td>永久可看</td><td>永久可看</td><td>永久可看</td></tr>
+<tr><td>「订阅 + 单篇」内容，未单买</td><td>可看</td><td>锁上，可订阅，也可单独付费买本篇</td><td>可看</td></tr>
+<tr><td>免费内容</td><td>可看</td><td>可看</td><td>可看</td></tr>
+</tbody></table>
+<ul><li>不设宽限期：到期时间一到就锁（第十一节第 1 项）。</li></ul>
+<h3>5.2 取消订阅 = 关闭自动续费</h3>
+<p>按线上执行：取消后到期前照常可看，到期后才锁，本期已付费用不退。</p>
+<ul><li>Web「管理订阅」详情的「取消订阅」按钮改名为「取消续费」，确认弹层改为：<ul><li>标题：确认取消续费？</li><li>正文：关闭后，{创作者昵称} 到期前仍可访问，到期后将不再自动续费。</li><li>按钮：保留续费 / 确认取消</li></ul></li><li>确认后：自动续费开关变为关；状态仍是「订阅中」，提示改为「自动续费已关闭 · YYYY-MM-DD 到期」；toast「已关闭自动续费」。</li><li>这与列表行右侧的自动续费开关效果相同。</li></ul>
+<h3>5.3 订阅信息流</h3>
+<ul><li>已到期创作者的新内容不进入订阅页的「动态 / 直播 / 付费独享」，也不计入各标签的未读数和顶部「未读动态 / 正在直播 / 本月已付」统计。</li><li>到期前已经进入信息流、用户还没看的内容，在到期后一起移出。</li><li>已到期创作者从头像栏 / 左栏移除（6.1、7.1），重新订阅后回到列表。到期列表和「重新订阅」入口在 Web「已到期」卡、「管理订阅」已到期筛选和 H5「已到期」标签页。</li></ul>
+<h2 id="s6">六、Web 订阅页</h2>
+<p>页面：<code>pages-web/subscriptions.html</code>。</p>
+<h3>6.1 左栏「我订阅的创作者」</h3>
+<p>左栏只列订阅中的创作者，已到期的移除（第十一节第四轮调整）。其余沿用线上方案（见 3.1）。</p>
+<table>
+<thead><tr><th>项目</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>留存</td><td>订阅到期即从左栏移除；重新订阅成功后回到左栏，按排序规则放回原位置。与线上不同：线上已到期的创作者留在左栏，没有移出时限</td></tr>
+<tr><td>样式</td><td>沿用线上，不加「已到期」标识（左栏里没有已到期的创作者）</td></tr>
+<tr><td>副标题</td><td>沿用线上：直播中 → 「N 个作品未看」 → 最近更新时间</td></tr>
+<tr><td>排序</td><td>沿用线上：直播中 → 未看数多 → 到期时间早</td></tr>
+<tr><td>标题人数</td><td>沿用线上：页头「N 位创作者」和左栏标题「（N 位创作者）」都等于订阅中的创作者数（接口 <code>activeCount</code>），已到期的不算；订阅到期时减 1，重新订阅成功后加 1。左栏只列订阅中的创作者，人数与左栏条数一致。原型按左栏实际显示的条数计算</td></tr>
+<tr><td>点击</td><td>沿用线上：按该创作者筛选信息流。原型里点创作者仍是原来的进入创作者主页，没有改成按创作者筛选（研发按线上做）</td></tr>
+<tr><td>到期状态在哪里看</td><td>左栏下方的「已到期」卡（6.2）和「管理订阅」的「已到期」筛选（6.3）</td></tr>
+<tr><td>To 研发批注</td><td>补第 ④ 条：只列订阅中的创作者，已到期的移出（重新订阅后回来）；页头和左栏标题的人数 = 订阅中的创作者数，取接口 <code>activeCount</code>，已到期不算。原有 ①–③ 不改</td></tr>
+</tbody></table>
+<h3>6.2 「即将到期」卡与「已到期」卡</h3>
+<p>与 H5 的「即将到期」「已到期」两个标签页对应，Web 左栏底部放两张卡，名称与 H5 标签一致。</p>
+<p><strong>「即将到期」卡</strong>（原卡保留）</p>
+<ul><li>只收订阅中且剩余 ≤ 7 天的订阅，按剩余天数升序，最多 3 条。线上取生效中前 3 条，不看剩余天数，改为 ≤ 7 天（第十一节第 2 项）。</li><li>每行：头像、昵称、「N 天后到期」、按钮「续费」。</li><li>为空时显示「暂无即将到期的订阅」。</li><li>「订阅支出：本月 X USDT」与「账变明细」入口保持不变。</li></ul>
+<p><strong>「已到期」卡</strong>（新增，放在「即将到期」卡下方）</p>
+<ul><li>列出所有已到期的订阅，不限时长，按到期时间倒序，最多 3 条。</li><li>每行：头像（不置灰）、昵称、「已于 YYYY-MM-DD 到期」、按钮「重新订阅」。</li><li>超过 3 条时卡尾显示「查看全部 N 条」，打开「管理订阅」并切到「已到期」筛选。</li><li>没有已到期订阅时整张卡隐藏。</li></ul>
+<h3>6.3 「管理订阅」弹层</h3>
+<table>
+<thead><tr><th>项目</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>状态筛选</td><td>搜索框下方加「全部 / 订阅中 / 已到期」，默认「全部」；切到「订阅中」且没有记录时显示「暂无订阅中的创作者」。摘要条改为「共 N 位创作者 · 订阅中 A · 已到期 B」</td></tr>
+<tr><td>列表顺序</td><td>订阅中在前，已到期在后（按到期时间倒序）</td></tr>
+<tr><td>已到期行</td><td>头像不置灰；提示「已于 YYYY-MM-DD 到期」；隐藏自动续费开关，改为「重新订阅」文字按钮；价格保留</td></tr>
+<tr><td>订阅中行</td><td>不变。即将到期的提示改为琥珀色「N 天后到期」</td></tr>
+<tr><td>已到期详情</td><td>状态显示「已到期」（灰色）；到期时间显示到期日期；不显示自动续费；按钮为「重新订阅」「查看主页」，不显示「取消续费」</td></tr>
+<tr><td>订阅中详情</td><td>状态显示「订阅中」；按钮为「立即续费」「查看主页」「取消续费」（文案见 5.2）。自动续费已关闭时不显示「取消续费」</td></tr>
+</tbody></table>
+<h3>6.4 重新订阅</h3>
+<ul><li>打开订阅页现有的「续费订阅」弹层（<code>js-web/subscribe-modal.js</code>），标题改为「重新订阅」，说明为「订阅已于 YYYY-MM-DD 到期，重新订阅后可再次查看订阅专享内容」，确认按钮「确认支付并重新订阅」；月 / 季 / 年三档与价格取创作者当前定价，余额不足走现有充值流程。</li><li>支付页第一行写「重新订阅」，结果页标题「重新订阅成功」，说明「你已重新订阅「X」，扣款 …，订阅专享内容已恢复可看。」。</li><li>新周期从支付成功时开始算，不接在旧到期时间之后。</li><li>成功后：自动续费默认开启；该订阅回到订阅中，「已到期」卡和「管理订阅」的已到期筛选里移除该条，该创作者的新内容重新进入订阅信息流；toast「重新订阅成功」。</li><li>重新订阅不算新订阅，不能使用仅限新订阅首月的优惠码（第十一节第 5 项）。原型里优惠码按「续费」校验；订阅页的演示创作者没有创作者 ID，校验先提示「无法识别创作者」，和现有续费弹层一样。</li></ul>
+<h3>6.5 创作者主页（Web）</h3>
+<ul><li>页面：<code>pages-web/creator-profile.html</code>（第十一节第 6 项）。</li><li>订阅已到期：主按钮为「重新订阅」，下方小字「订阅已于 YYYY-MM-DD 到期」；订阅档位里的按钮也改为「重新订阅」。点击打开 6.4 的重新订阅弹层。</li><li>订阅订阅中：主按钮显示「月度会员」（按套餐），下方「专属内容已解锁 · N 天后到期」。</li><li>重新订阅成功后按钮立即变回订阅中样式，订阅页同步。</li><li>原型说明：主页内容固定为演示创作者，带 <code>?u=&lt;创作者昵称&gt;</code> 且该创作者在订阅数据里时，名称、头像与按钮按该创作者显示。入口：订阅页「管理订阅」详情的「查看主页」。</li></ul>
+<h3>6.6 「订阅已到期」通知（Web）</h3>
+<ul><li>订阅到期当时，通知中心「到期提醒」分类发一条（第十一节第 7 项）：「订阅已到期 你订阅的「X · 月度会员」已到期，订阅专享内容已锁定，重新订阅后可再次查看」，按钮「查看已到期订阅」。</li><li>点按钮或整条：标记已读，进入订阅页并定位到左栏「已到期」卡（卡片闪一次高亮）。没有已到期订阅时改为打开「管理订阅」的已到期筛选。</li><li>页面：<code>pages-web/notifications.html</code>，落地 <code>subscriptions.html?focus=expired</code>。</li></ul>
+<h2 id="s7">七、H5 订阅页</h2>
+<p>页面：<code>pages/subscriptions.html</code>。</p>
+<h3>7.1 顶部「订阅创作者」头像栏</h3>
+<p>头像栏只列订阅中的创作者，已到期的移除，规则与 Web 6.1 相同（第十一节第四轮调整）。其余沿用线上方案（见 3.2）。</p>
+<table>
+<thead><tr><th>项目</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>留存</td><td>订阅到期即从头像栏移除；重新订阅成功后回到头像栏。与线上不同：线上已到期的创作者留在头像栏，没有移出时限</td></tr>
+<tr><td>样式</td><td>沿用线上：头像和昵称，有新内容时显示红点</td></tr>
+<tr><td>排序</td><td>沿用线上（接口返回顺序，按创作者去重）</td></tr>
+<tr><td>点击</td><td>沿用线上：按该创作者筛选信息流</td></tr>
+<tr><td>「查找」搜索</td><td>沿用线上；搜不到已到期的创作者</td></tr>
+<tr><td>标题人数</td><td>沿用线上：头像栏标题只有「订阅创作者」，不显示人数</td></tr>
+<tr><td>到期状态在哪里看</td><td>「已到期」标签页（7.4）</td></tr>
+</tbody></table>
+<h3>7.2 子标签</h3>
+<ul><li>子标签由 4 个改为 5 个：动态 / 直播 / 付费独享 / 即将到期 / <strong>已到期</strong>（新增，排在最后）。</li><li>「即将到期」不改名，只放即将到期的订阅；已到期的订阅放进新的「已到期」标签页。</li><li>宽度：在本地原型里实测，按现在 14px 的标签间距，5 个标签总宽 390px，超出 375 宽屏幕 15px。标签间距改为 10px（总宽约 374px），375 宽下一行放下；比 375 更窄的屏幕，标签栏可横向滑动，不换行。</li></ul>
+<h3>7.3 「即将到期」标签页</h3>
+<ul><li>只收订阅中且剩余 ≤ 7 天的订阅，按剩余天数升序。线上现为 0–30 天，改为 ≤ 7 天（第十一节第 2 项）。</li><li>每行：头像、昵称、「N 天后到期 · 月度 28 USDT」、按钮「续费」。</li><li>标签上的数字 = 即将到期的条数。</li><li>为空时显示「暂无即将到期的订阅」（沿用线上文案）。</li><li>「订阅支出：本月 X USDT」与「账变明细」入口保持不变。</li></ul>
+<h3>7.4 「已到期」标签页（新增）</h3>
+<ul><li>面板标题「已到期的订阅」，副标题「重新订阅后，可再次查看订阅专享内容」。</li><li>列出所有已到期的订阅，不限时长，按到期时间倒序。</li><li>每行：头像（不置灰）、昵称、「已于 YYYY-MM-DD 到期 · 月度 28 USDT」、按钮「重新订阅」。点头像或昵称进创作者主页。</li><li>超过 10 条时，先显示 10 条，滑到底加载下一批。</li><li>标签上不显示数字。</li><li>为空时显示「暂无已到期的订阅」。</li><li>可用 <code>?tab=expired</code> 直接打开。</li></ul>
+<h3>7.5 重新订阅</h3>
+<ul><li>复用该页现有的续费弹层，标题改为「重新订阅」，说明「订阅已于 YYYY-MM-DD 到期，重新订阅后可再次查看订阅专享内容」，价格取该创作者的月度价格，规则同 Web 6.4。弹层留在手机壳内（<code>position: absolute</code>），浅色主题下白底深字。</li><li>余额取 H5 钱包余额（原来固定为 0，任何金额都提示余额不足）。</li><li>输入优惠码时提示「该优惠码仅限新订阅首月使用」（续费也一样）。</li><li>弹层层级高于底部导航（原来确认按钮被底部导航挡住）。</li><li>成功后：该条从「已到期」标签页移除，该创作者的新内容重新进入订阅信息流；toast「重新订阅成功」。</li></ul>
+<h3>7.6 创作者主页（H5）</h3>
+<ul><li>页面：<code>pages/creator-profile.html</code>（第十一节第 6 项）。</li><li>订阅已到期：底部主按钮为「重新订阅」，按钮下方提示「订阅已于 YYYY-MM-DD 到期，重新订阅后可再次查看订阅专享内容」；订阅卡的按钮也改为「重新订阅」。点击打开主页的订阅弹层，标题「重新订阅」，说明「订阅已于 YYYY-MM-DD 到期，重新订阅后可再次查看订阅专享内容」，输入优惠码提示「该优惠码仅限新订阅首月使用」，成功 toast「重新订阅成功」。</li><li>原型说明：<code>?u=&lt;创作者 slug&gt;</code> 且在订阅数据里时，名称、头像按该创作者显示。入口：「已到期」标签页点头像或昵称。主页订阅弹层的月 / 季 / 年价格沿用该页固定的演示价（29.9 / 79.9 / 287 USDT），与订阅页按创作者的价格不同，是已有的原型简化（见第九节已知问题）。</li></ul>
+<h3>7.7 「订阅已到期」通知（H5）</h3>
+<ul><li>文案、分类同 Web 6.6。点按钮或整条：标记已读，进入订阅页并打开「已到期」标签页（<code>subscriptions.html?tab=expired</code>）。</li><li>页面：<code>pages/notifications.html</code>。</li></ul>
+<h2 id="s8">八、两端一致性</h2>
+<table>
+<thead><tr><th>项目</th><th>Web</th><th>H5</th></tr></thead>
+<tbody>
+<tr><td>状态名</td><td>订阅中 / 即将到期 / 已到期（「订阅中」在「管理订阅」的筛选、摘要和详情里显示；后台对应「生效中」/「已过期」，不改）</td><td>同 Web（H5 页面上不出现「订阅中」字样）</td></tr>
+<tr><td>即将到期窗口</td><td>≤ 7 天</td><td>≤ 7 天（线上现为 0–30 天，改为与 Web 一致）</td></tr>
+<tr><td>已到期入口</td><td>左栏底部「已到期」卡（最多 3 条 + 查看全部）、「管理订阅」已到期筛选</td><td>「已到期」标签页（全部，分批加载）</td></tr>
+<tr><td>已到期范围</td><td>全部，不限时长</td><td>同 Web</td></tr>
+<tr><td>头像栏 / 左栏</td><td>只列订阅中的创作者，已到期的移除，重新订阅后回来；样式、排序沿用线上</td><td>同 Web</td></tr>
+<tr><td>标题人数</td><td>页头与左栏标题「N 位创作者」= 订阅中的创作者数，已到期不算</td><td>不显示人数（沿用线上）</td></tr>
+<tr><td>已到期头像</td><td>「已到期」卡、「管理订阅」都不置灰</td><td>「已到期」标签页不置灰</td></tr>
+<tr><td>已到期标签 / 卡上的数字</td><td>不显示</td><td>不显示</td></tr>
+<tr><td>按钮</td><td>「续费」「重新订阅」</td><td>同 Web</td></tr>
+<tr><td>时间文案</td><td>「N 天后到期」「已于 YYYY-MM-DD 到期」</td><td>同 Web</td></tr>
+<tr><td>创作者主页</td><td>主按钮与订阅档位按钮「重新订阅」+「订阅已于 YYYY-MM-DD 到期」</td><td>主按钮与订阅卡按钮「重新订阅」+ 同样的到期提示</td></tr>
+<tr><td>「订阅已到期」通知</td><td>进入订阅页，定位「已到期」卡</td><td>进入订阅页「已到期」标签页</td></tr>
+<tr><td>订阅数据</td><td>共用同一份 <code>localStorage</code> 订阅数据（见第九节）</td><td>同 Web</td></tr>
+</tbody></table>
+<h2 id="s9">九、原型实现说明</h2>
+<ul><li>新建共用订阅数据 <code>js-web/subscription-store.js</code>，<code>localStorage</code> 键 <code>fl_subscriptions_v1</code>。每条记录：<code>creatorId</code>、昵称、头像、套餐、价格、<code>subscribedAt</code>、<code>expireAt</code>、<code>autoRenew</code>。状态不存，按第四节由 <code>expireAt</code> 实时算。</li><li>Web 订阅页、H5 订阅页都引入这份数据，替换页面里写死的「即将到期」条目和 <code>SUB_MANAGE_EXTRA</code> 里的到期字段。已有的 <code>fl_sub_auto_renew_v1</code>（自动续费开关）、H5 <code>gf_creator_sub_v1</code>（订阅档）读写时同步到新数据。</li><li>演示数据共 15 位创作者，到期时间每次打开都按当天重新计算：<ul><li>即将到期：夜雨听弦（3 天后）。</li><li>订阅中、不进即将到期：山野食光（12 天后）、代码诗人（15 天后，自动续费已关闭）等。</li><li>已到期：Lens 旅记（5 天前，到期前留有未看作品）、声音之外（40 天前）、银盐时代（75 天前）、胶片少女（120 天前）。4 条用来演示 Web「查看全部 4 条」。</li></ul></li><li>数据接口 <code>window.FLSubscriptionStore</code>：<code>all()</code>、<code>get(昵称 / slug / id)</code>、<code>expiring()</code>（≤ 7 天，升序）、<code>expired()</code>（倒序）、<code>setAutoRenew()</code>、<code>renew()</code>、<code>resubscribe()</code>、<code>reset()</code>。变化时派发 <code>fl-subscriptions-changed</code>，两端页面据此刷新。</li><li>订阅弹层支付成功时派发的 <code>fl-subscribe-paid</code> 带上 <code>mode</code>（subscribe / renew / resubscribe），订阅数据据此写回。H5 主页订阅弹层写 <code>gf_creator_sub_v1</code>，订阅数据读到晚于到期时间的订阅记录即视为已重新订阅。</li><li>验收前恢复演示数据：在浏览器控制台执行 <code>FLSubscriptionStore.reset()</code>（同时清掉演示创作者在 <code>gf_creator_sub_v1</code>、<code>fl_sub_auto_renew_v1</code> 里的记录）。</li><li>页面状态用参数表达，不新建页面：<code>?tab=expire</code>（H5 直接打开即将到期）、<code>?tab=expired</code>（H5 直接打开已到期）、<code>?manage=expired</code>（Web 直接打开管理订阅的已到期筛选）、<code>?focus=expired</code>（Web 定位「已到期」卡，通知落地用）、创作者主页 <code>?u=</code>（见 6.5、7.6）。</li><li>顺手修复的原有问题：声音之外的头像图片地址失效，已换图（订阅数据与两端订阅页）；Web「管理订阅」搜索框图标错位；H5 续费弹层被底部导航挡住、余额固定为 0。</li><li>已知问题（原有，本期不改）：H5 创作者主页订阅弹层用固定演示价（7.6）；Web 订阅页控制台有 <code>dev-glass-viewport.js</code> 报错、通知页有 <code>notifications-filter.js</code> 未读数递归报错，都不影响本功能。</li><li>浅色主题：已到期的灰色、即将到期的琥珀色写进主题变量，同时更新 <code>css/h5-light-theme.css</code> 与 <code>css-web/global-display-prefs.css</code>。</li></ul>
+<h2 id="s10">十、验收</h2>
+<ol><li>Web 左栏：只有订阅中的创作者，4 位已到期创作者都不在左栏；其余创作者的副标题、排序与线上规则一致。页头「5 位创作者」、左栏标题「（5 位创作者）」与左栏条数一致。</li><li>Web「即将到期」卡只有「3 天后到期」一条；下方「已到期」卡显示最近到期的 3 条，卡尾「查看全部 4 条」打开管理订阅的已到期筛选。</li><li>Web「管理订阅」：筛选为「全部 / 订阅中 / 已到期」，摘要「共 15 位创作者 · 订阅中 11 · 已到期 4」；切「已到期」显示 4 条已到期，头像不置灰；点开显示「已到期」和「重新订阅」，没有自动续费开关和「取消续费」。</li><li>Web 订阅中详情点「取消续费」：弹层文案为「关闭后，{name} 到期前仍可访问，到期后将不再自动续费」；确认后状态仍为订阅中，提示「自动续费已关闭」。</li><li>H5 头像栏：只有订阅中的创作者，4 位已到期创作者都不在；「查找」搜已到期创作者的名字搜不到。</li><li>H5 子标签为 动态 / 直播 / 付费独享 / 即将到期 / 已到期，一行放下。「即将到期」只有「3 天后到期」一条，标签数字为 1；「已到期」列出 4 条，顺序和文案与 Web 一致，标签不显示数字。</li><li>任一端重新订阅成功后，刷新另一端：该创作者回到订阅中，回到 Web 左栏和 H5 头像栏，两端都不再显示在「已到期」里；Web 页头和左栏标题人数加 1。</li><li>已到期创作者的内容不出现在订阅页「动态 / 直播 / 付费独享」，也不计入未读数。</li><li>创作者主页：Web <code>creator-profile.html?u=声音之外</code>、H5 <code>creator-profile.html?u=silver_salt</code> 主按钮都是「重新订阅」并提示到期日期；重新订阅成功后按钮变回订阅中，订阅页同步。</li><li>通知中心「订阅已到期」点「查看已到期订阅」：Web 进订阅页并高亮「已到期」卡；H5 进订阅页「已到期」标签页。</li></ol>
+<h2 id="s11">十一、确认记录</h2>
+<p>以下全部已确认（2026-12-09）：</p>
+<ul><li>头像栏 / 左栏沿用线上：不置灰、不改排序，标题人数也沿用线上。（早先定的「置灰、到期 30 天后移出」已取消；已到期创作者的留存见第四轮调整。）</li><li>H5 新增独立的「已到期」标签页；「即将到期」不改名，只放即将到期的订阅。</li><li>H5「已到期」标签上不显示数字。</li><li>「已到期」显示所有订阅过且已到期的创作者，不限时长。</li><li>订阅到期后，订阅专享内容重新锁上；单篇购买过的内容永久可看。</li><li>取消订阅按线上：到期前仍可看，到期后才锁。</li><li>到期创作者的新内容不进订阅信息流，只在「已到期」（Web 卡片 / H5 标签页）里引导重新订阅。</li><li>重新订阅后，之前的订阅专享内容全部恢复可看。</li></ul>
+<p>第二轮确认（按建议执行）：</p>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>结论</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>到期后是否有宽限期</td><td>没有，到期即锁</td></tr>
+<tr><td>2</td><td>「即将到期」的窗口：线上 Web 取生效中前 3 条，线上 H5 取 0–30 天。按 30 天算，月付订阅几乎永远处于「即将到期」</td><td>两端统一为剩余 ≤ 7 天（与到期前 24 小时提醒、Web 警示色阈值配合）</td></tr>
+<tr><td>3</td><td>在 Web 左栏 / H5 头像栏点已到期创作者后，按创作者筛选的信息流是空的，这时显示什么</td><td>已取消：原定显示「该订阅已于 YYYY-MM-DD 到期，重新订阅后可查看新内容」和「重新订阅」按钮；第四轮调整后列表里没有已到期创作者，提示已从原型删除</td></tr>
+<tr><td>4</td><td>是否显示到期原因（自动续费扣款失败 / 已关闭续费）</td><td>首期不显示，只显示到期日期</td></tr>
+<tr><td>5</td><td>重新订阅是否算「新订阅」：能否用「仅新订阅首月」的优惠码</td><td>不算新订阅，不能用首月优惠码</td></tr>
+<tr><td>6</td><td>创作者主页、付费遮罩的按钮，对已到期用户是否改为「重新订阅」并提示「订阅已于 YYYY-MM-DD 到期」</td><td>改，与订阅页文案一致。原型本期做了两端创作者主页（6.5、7.6）；作品详情的付费遮罩未做，记为已知缺口</td></tr>
+<tr><td>7</td><td>到期当时是否发「订阅已到期」通知（现在只有到期前 24 小时提醒）</td><td>发一条，点开进订阅页：Web 定位到「已到期」卡，H5 打开「已到期」标签页</td></tr>
+<tr><td>8</td><td>H5 没有完整的「管理订阅」列表和「取消续费」入口，本期是否补</td><td>本期不补，记为已知缺口</td></tr>
+<tr><td>9</td><td>「已到期」列表的顺序</td><td>按到期时间倒序，最近到期的在前</td></tr>
+</tbody></table>
+<p>第三轮调整（2026-12-09，看过原型后）：</p>
+<ul><li>用户端状态名「生效中」改为「订阅中」，Web「管理订阅」的筛选、摘要、详情状态和空状态文案一起改。后台仍叫「生效中」。</li><li>已到期订阅的创作者头像在所有位置都不置灰（Web「已到期」卡、「管理订阅」，H5「已到期」标签页）。</li><li>已取消（被第四轮调整取代）：Web 左栏已到期的创作者照常显示副标题，名字旁加「已到期」标识。</li><li>已取消（被第四轮调整取代）：H5 头像栏保持不变，已到期创作者留在头像栏。</li></ul>
+<p>第四轮调整（2026-12-10）：</p>
+<ul><li>Web「我订阅的创作者」左栏和 H5「订阅创作者」头像栏移除已到期的订阅，只列订阅中的创作者；重新订阅成功后回到列表。两端一致。</li><li>与线上不同：线上两端都把已到期的创作者留在列表里，没有移出时限。</li><li>随之取消：Web 左栏名字旁的「已到期」标识（第三轮），点已到期创作者后的到期提示（第二轮第 3 项）。到期订阅统一在 Web「已到期」卡、「管理订阅」已到期筛选和 H5「已到期」标签页查看与重新订阅。</li><li>标题人数（同日确认）：页头和左栏标题的「N 位创作者」= 订阅中的创作者数，已到期的不算，沿用线上规则（取接口 <code>activeCount</code>）；左栏标题文案改为线上的「（N 位创作者）」，原型原来的「（关注总数 12）」是写死的数字，已改为按左栏计算。</li></ul>
+<p>第五轮调整（2026-12-10）：</p>
+<ul><li>用户端状态名「已过期」改为「已到期」，所有位置一起改：Web「已到期」卡、「管理订阅」的筛选 / 摘要 / 详情，H5「已到期」标签页，两端创作者主页和重新订阅弹层的提示，「订阅已到期」通知，日期文案「已于 YYYY-MM-DD 到期」。方案和变更记录里的描述也统一用「到期」。</li><li>后台订阅管理的状态名仍叫「已过期」，不改：用户端「已到期」对应后台「已过期」（见第四节）。</li></ul>
+</article>
+<footer>与 subscription-expired-optimization.md 内容同步 · 2026-12-09 · 变更记录 <a href="prototype-subscription-expired-2026-12-09.html">prototype-subscription-expired-2026-12-09.html</a></footer>
+</div>
+</body>
+</html>

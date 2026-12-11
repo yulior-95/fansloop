@@ -313,9 +313,9 @@
         var CAT = window.FL_CreateCategory;
         var rating = CAT && CAT.getRating ? CAT.getRating(kind) : 'all';
         var note = rating === 'adult'
-            ? '18+ 内容默认不在发现页展示，仅对已开启 18+ 的成年用户可见。'
+            ? '仅对已开启 18+ 的成年用户可见。'
             : rating === 'sensitive'
-                ? '敏感内容在发现页默认隐藏，用户放宽敏感过滤后才能看到。'
+                ? '敏感内容默认模糊显示，用户点开后才能查看。'
                 : '';
         if (note) {
             return (pricing.free ? label + '已免费发布。' : getPublishPricingMessageBase(kind, pricing, ppv, label)) + note;
@@ -542,6 +542,9 @@
             aiLabel: window.FL_CreateCategory ? window.FL_CreateCategory.getAiLabel(type) : null,
             tags: window.FL_CreateCategory ? window.FL_CreateCategory.getTags(type) : [],
             hashtags: window.FL_CreateCategory && window.FL_CreateCategory.getHashtags ? window.FL_CreateCategory.getHashtags(type) : [],
+            // 语言与地区：选填，值为标签库 locale 族里的标签名，没选为空串（规格 §3.4）
+            lang: window.FL_CreateCategory && window.FL_CreateCategory.getLocale ? window.FL_CreateCategory.getLocale(type).lang : '',
+            region: window.FL_CreateCategory && window.FL_CreateCategory.getLocale ? window.FL_CreateCategory.getLocale(type).region : '',
 
             savedAt: Date.now()
 
