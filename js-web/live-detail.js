@@ -386,6 +386,7 @@
             }
             toast("已送出 " + selectedGift.name + " · " + selectedGift.price + " USDT");
             spawnGiftFly("你", "送出 " + selectedGift.emoji + " " + selectedGift.name);
+            if (window.FLLiveStickers && FLLiveStickers.notifyGift) FLLiveStickers.notifyGift(selectedGift.name);
             appendChat("你", "送出 " + selectedGift.emoji + " " + selectedGift.name + " · " + selectedGift.price + " USDT", { filter: "gift", gift: true });
             if (window.FLFanClub) FLFanClub.notifyGift(selectedGift.price, selectedGift.name);
         });
