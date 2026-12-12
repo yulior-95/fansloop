@@ -4,6 +4,7 @@
 <script src="../js/force-http-preview.js"></script>
 
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>通知中心</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
@@ -370,6 +371,7 @@
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/h5-notifications-modals.css">
+<link rel="stylesheet" href="../css-web/notification-catalog.css">
 </head>
 <body class="page-notifications-h5">
 <div class="status-bar"><span class="time">9:41</span><span class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></span></div>
@@ -386,313 +388,17 @@
         <button type="button" class="nf-h5-btn" id="btnNfSettings"><i class="fa-solid fa-gear"></i>设置</button>
     </div>
 </div>
-<div class="nf-filter" id="nfFilter">
-                    <div class="ck active" data-tab="all">全部</div>
-                    <div class="ck" data-tab="unread">未读 <span class="cnt" id="nfCntUnread">16</span></div>
-                    <div class="ck" data-tab="review">内容审核 <span class="cnt" id="nfCntReview">1</span></div>
-                    <div class="ck" data-tab="live">开播提醒 <span class="cnt" id="nfCntLive">7</span></div>
-                    <div class="ck" data-tab="subscription">订阅提醒</div>
-                    <div class="ck" data-tab="income">收益通知 <span class="cnt" id="nfCntIncome">3</span></div>
-                    <div class="ck" data-tab="system">系统通知</div>
-                    <div class="ck" data-tab="expiry">到期提醒</div>
-                </div>
+<div class="nf-filter" id="nfFilter" role="tablist" aria-label="通知分类"><!-- 标签由 js-web/notification-center-data.js 渲染 --></div>
 
                 <!-- 批量提示 -->
                 <div class="nf-bulk">
                     <i class="fa-solid fa-circle-info"></i>
-                    您有 <b style="color: var(--t-primary)" id="nfBulkUnreadCount">16</b> 条未读通知<a id="nfMarkAllRead" style="color: var(--brand-purple); margin-left: auto; font-weight: 600">全部标记已读</a>
+                    您有 <b style="color: var(--t-primary)" id="nfBulkUnreadCount">16</b> 条未读通知<button type="button" class="nfc-only-unread" id="nfOnlyUnread" role="checkbox" aria-checked="false"><i class="fa-regular fa-square" data-fl-icon-skip="1"></i>仅看未读</button>
                 </div>
 
                 <!-- 通知列表 -->
                 <div class="nf-list" id="nfListRoot">
-                    <div class="nf-day" data-day="today">今天 · 2026年5月27日</div>
-
-                    <div class="nf-item unread" id="nfLivePreviewRemind" data-actor-type="user" data-actor-role="creator">
-                        <div class="nf-ic t-preview"><i class="fa-regular fa-calendar-check"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><span style="color:#93c5fd;font-weight:700">【直播预告提醒】</span> 您已预约 <b>夜雨听弦</b> 的预告「周末爵士夜」· 计划 <b>2026-05-23 21:00</b> 开播，届时将通过系统消息提醒您（Web）；APP 上线后同步推送到手机。</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 刚刚</span><span class="dot"></span><span>系统消息</span><span class="dot"></span><span>开播提醒</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=200&q=80')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="review" data-actor-type="platform" data-actor-role="platform">
-                        <div class="nf-ic t-review" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>内容审核</b> 作品「胶片人像 · 午后窗光」已提交人工审核，预计 <b>24 小时内</b> 完成；通过后将公开展示。</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 15 分钟前</span><span class="dot"></span><span>审核中</span><span class="dot"></span><span>图文动态</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="income">
-                        <div class="nf-ic t-tip"><i class="fa-solid fa-gift"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>BlockTrader</b> 给你打赏了 <span class="amt">+50 USDT</span></div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 2 分钟前</span><span class="dot"></span><span>富士山日出</span><span class="dot"></span><span><i class="fa-solid fa-image"></i> 图文动态</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="income" data-nf-tip-context="profile">
-                        <div class="nf-ic t-tip"><i class="fa-solid fa-gift"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Sophie 🌸</b> 在你的 <span style="font-weight: 700">创作者主页</span> 直接打赏了 <span class="amt">+28 USDT</span></div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 6 分钟前</span><span class="dot"></span><span>创作者主页</span><span class="dot"></span><span><i class="fa-solid fa-user"></i> 主页打赏</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200'); background-position: center 20%;"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-actor-type="user" data-actor-role="subscriber">
-                        <div class="nf-ic t-sub">
-                            <i class="fa-solid fa-crown"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>NeoMaster</b> 订阅了你的「专属内容」频道 <span style="color: var(--success-light); font-weight: 700">月费 28 USDT</span></div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 8 分钟前</span><span class="dot"></span><span>新订阅者 · 第 1287 位</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-item unread" data-actor-type="user" data-actor-role="member">
-                        <div class="nf-ic t-comment">
-                            <i class="fa-solid fa-comment"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Aria</b> 评论了你的动态：</div>
-                            <div class="nf-quote">"这个角度的富士山真是绝了，能问下用的什么镜头吗？想求一份 RAW 文件参考一下色彩处理 🙏"</div>
-                            <div class="nf-meta" style="margin-top: 6px"><span><i class="fa-regular fa-clock"></i> 18 分钟前</span><span class="dot"></span><span>富士山日出</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-actor-type="user" data-actor-role="member">
-                        <div class="nf-ic t-like">
-                            <i class="fa-solid fa-heart"></i>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Aria 等 24 位用户</b> 喜欢了你的动态「富士山五合目 · 零下 4℃ 的清晨」</div>
-                            <div class="nf-meta">
-                                <span><i class="fa-regular fa-clock"></i> 36 分钟前</span>
-                                <span class="dot"></span>
-                                <span class="av-stack">
-                                    <span class="av av-xs" style="background-image: url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80')"></span>
-                                    <span class="av av-xs" style="background-image: url('https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80')"></span>
-                                    <span class="av av-xs" style="background-image: url('https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80')"></span>
-                                </span>
-                                <span>+21</span>
-                            </div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="live">
-                        <div class="nf-ic t-live"><i class="fa-solid fa-tower-broadcast"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>NovaPlay</b> 正在直播：「Apex 周五开黑 · 准点上分到大师」</div>
-                            <div class="nf-meta"><span><i class="fa-solid fa-circle" style="font-size: 8px; color: #EF4444"></i> 直播中</span><span class="dot"></span><span>2.4K 在线</span><span class="dot"></span><span><i class="fa-regular fa-clock"></i> 1 小时前</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="live">
-                        <div class="nf-ic t-live">
-                            <i class="fa-solid fa-tower-broadcast"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Luna 🌙</b> 正在直播：「富士山五合目夜拍 · 观众连线答疑」</div>
-                            <div class="nf-meta"><span><i class="fa-solid fa-circle" style="font-size: 8px; color: #EF4444"></i> 直播中</span><span class="dot"></span><span>1.8K 在线</span><span class="dot"></span><span><i class="fa-regular fa-clock"></i> 25 分钟前</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="live">
-                        <div class="nf-ic t-preview">
-                            <i class="fa-regular fa-calendar-check"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1502767089025-6572583495b9?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><span style="color:#93c5fd;font-weight:700">【开播倒计时】</span> 你预约的 <b>声音之外</b>「卧室录音棚搭建」将在 <b>20 分钟</b> 后开播</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 40 分钟前</span><span class="dot"></span><span>开播提醒</span><span class="dot"></span><span>今晚 21:00</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="live">
-                        <div class="nf-ic t-live">
-                            <i class="fa-solid fa-tower-broadcast"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>极简料理</b> 正在直播：「15 分钟味噌汤饭 · 冬日暖胃」</div>
-                            <div class="nf-meta"><span><i class="fa-solid fa-circle" style="font-size: 8px; color: #EF4444"></i> 直播中</span><span class="dot"></span><span>864 在线</span><span class="dot"></span><span><i class="fa-regular fa-clock"></i> 52 分钟前</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread">
-                        <div class="nf-ic t-expiry"><i class="fa-solid fa-hourglass-half"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>到期提醒</b> 你订阅的「山野食光 · 月度会员」将在 <b>24 小时</b> 后到期</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 3 小时前</span><span class="dot"></span><span>到期提醒</span><span class="dot"></span><span>续费 28 USDT/月</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=200')"></div>
-                    </div>
-
-                    <!-- 订阅已到期（订阅已到期方案第十一节第 7 项）：Web 定位订阅页「已到期」卡，H5 打开「已到期」标签页 -->
-                    <div class="nf-item unread" data-nf-href="subscriptions.html?tab=expired">
-                        <div class="nf-ic t-expiry"><i class="fa-solid fa-hourglass-end"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>订阅已到期</b> 你订阅的「Lens 旅记 · 月度会员」已到期，订阅专享内容已锁定，重新订阅后可再次查看</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 5 天前</span><span class="dot"></span><span>到期提醒</span></div>
-                            <div class="nf-act"><button type="button" class="primary" data-nf-href="subscriptions.html?tab=expired">查看已到期订阅</button></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="system" data-nf-announcement-id="growth-plan" data-actor-type="platform" data-actor-role="platform">
-                        <div class="nf-ic t-system"><i class="fa-solid fa-bullhorn"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>平台活动</b> 创作者增长计划已开启 · 完成目标可获流量加权与专属徽章</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 5 小时前</span><span class="dot"></span><span>活动公告</span><span class="dot"></span><span><i class="fa-solid fa-image"></i> 图文</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="system" data-nf-announcement-id="spring-festival" data-actor-type="platform" data-actor-role="platform">
-                        <div class="nf-ic t-system"><i class="fa-solid fa-gift"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>平台活动</b> 春季创作者节 · 投稿即有机会获得首页推荐位与 500 USDT 奖池</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 6 小时前</span><span class="dot"></span><span>限时活动</span><span class="dot"></span><span><i class="fa-solid fa-image"></i> 图文</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread" data-nf-type="system" data-nf-announcement-id="maintenance-notice" data-actor-type="platform" data-actor-role="platform">
-                        <div class="nf-ic t-system"><i class="fa-solid fa-screwdriver-wrench"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>平台公告</b> 5 月 28 日 02:00–04:00 将进行钱包与结算模块维护，期间暂停充提</div>
-                            <div class="nf-meta"><span><i class="fa-regular fa-clock"></i> 8 小时前</span><span class="dot"></span><span>系统公告</span><span class="dot"></span><span><i class="fa-solid fa-image"></i> 图文</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item unread">
-                        <div class="nf-ic t-mention">
-                            <i class="fa-solid fa-at"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Echo</b> 在动态中提到了你</div>
-                            <div class="nf-quote">"和我一起期待的 photographer，强烈推荐去看 Luna 这组 ✨"</div>
-                            <div class="nf-meta" style="margin-top: 6px"><span><i class="fa-regular fa-clock"></i> 2 小时前</span><span class="dot"></span><span>提及我</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-day" data-day="yesterday">昨天 · 2026年5月26日</div>
-
-                    <div class="nf-item" data-nf-type="income">
-                        <div class="nf-ic t-tip"><i class="fa-solid fa-gift"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>WhaleX</b> 给你的直播打赏了「钻石礼物」 <span class="amt">+200 USDT</span></div>
-                            <div class="nf-meta"><span>昨天 22:14</span><span class="dot"></span><span>直播打赏</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-item" data-nf-type="income">
-                        <div class="nf-ic t-tip"><i class="fa-solid fa-coins"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text">本月收益已结算到您的钱包：<span class="amt">2,840.50 USDT</span> ，可随时提现到链上地址。</div>
-                            <div class="nf-meta"><span>昨天 18:00</span><span class="dot"></span><span>收益结算</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-item" data-nf-type="live">
-                        <div class="nf-ic t-live">
-                            <i class="fa-solid fa-tower-broadcast"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>夜雨听弦</b> 已结束直播：「周末爵士夜」· 回放将在 24 小时内上线</div>
-                            <div class="nf-meta"><span>昨天 23:40</span><span class="dot"></span><span>开播提醒</span><span class="dot"></span><span>峰值 3.1K</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item" data-nf-type="live">
-                        <div class="nf-ic t-preview">
-                            <i class="fa-regular fa-calendar-check"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><span style="color:#93c5fd;font-weight:700">【直播预告】</span> <b>山野食光</b> 发布新预告「春日野餐直播」· <b>明天 19:30</b></div>
-                            <div class="nf-meta"><span>昨天 16:05</span><span class="dot"></span><span>开播提醒</span><span class="dot"></span><span>已预约</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item" data-nf-type="live">
-                        <div class="nf-ic t-live">
-                            <i class="fa-solid fa-tower-broadcast"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>CipherLab</b> 正在直播：「钱包安全审计 · 热钱包最佳实践」</div>
-                            <div class="nf-meta"><span>昨天 14:20</span><span class="dot"></span><span>开播提醒</span><span class="dot"></span><span>已结束</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item" data-nf-type="system" data-nf-announcement-id="compliance-update">
-                        <div class="nf-ic t-system"><i class="fa-solid fa-shield-halved"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>平台公告</b> Web3 创作者合规指引更新 · 请完成 KYC 与内容自查清单</div>
-                            <div class="nf-meta"><span>昨天 10:30</span><span class="dot"></span><span>合规公告</span><span class="dot"></span><span><i class="fa-solid fa-image"></i> 图文</span></div>
-                        </div>
-                        <div class="nf-thumb" style="background-image: url('https://images.unsplash.com/photo-1563986768609-322da13575f3?w=200')"></div>
-                    </div>
-
-                    <div class="nf-item">
-                        <div class="nf-ic t-comment">
-                            <i class="fa-solid fa-comment"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1463453091185-61582044d556?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Mason</b> 回复了你的评论：「下次约咖啡馆现场，期待」</div>
-                            <div class="nf-meta"><span>昨天 15:22</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-day" data-day="week">本周早些时候</div>
-
-                    <div class="nf-item" data-nf-type="system" data-nf-announcement-id="apple-pay-bind">
-                        <div class="nf-ic t-system"><i class="fa-solid fa-credit-card"></i></div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>平台公告</b> 您的账户已成功绑定 <b>Apple Pay</b>，可使用快捷支付订阅创作者。</div>
-                            <div class="nf-meta"><span>4 月 25 日</span><span class="dot"></span><span>账户服务</span></div>
-                        </div>
-                    </div>
-
-                    <div class="nf-item">
-                        <div class="nf-ic t-sub">
-                            <i class="fa-solid fa-crown"></i>
-                            <div class="av-mini" style="background-image: url('https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=80')"></div>
-                        </div>
-                        <div class="nf-body">
-                            <div class="nf-text"><b>Maya 等 6 位粉丝</b> 续订了你的月度订阅 <span style="color: var(--success-light); font-weight: 700">+168 USDT</span></div>
-                            <div class="nf-meta"><span>4 月 24 日</span><span class="dot"></span><span>订阅续费</span></div>
-                        </div>
-                    </div>
+                    <!-- 通知条目由 js-web/notification-center-data.js 渲染（Web / H5 共用数据） -->
                 </div>
             </div>
 
@@ -708,23 +414,20 @@
         <div class="nf-modal-head">
             <div>
                 <h3><i class="fa-solid fa-gear" style="color:var(--brand-purple)"></i> 通知设置</h3>
-                <p>配置五类系统通知与免打扰时段，保存后立即生效。</p>
+                <p>配置六类通知与免打扰时段，保存后立即生效。</p>
             </div>
             <button type="button" class="nf-modal-close" data-nf-close="nfOvlSettings" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="nf-modal-body">
             <div class="nf-alert" id="nfSettingsAlert"></div>
-            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-tower-broadcast" style="color:#F87171"></i> 开播提醒</div><div class="switch on" data-nf-setting="live"></div></div>
-            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-crown" style="color:#C084FC"></i> 订阅提醒</div><div class="switch on" data-nf-setting="subscription"></div></div>
-            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-coins" style="color:#FBBF24"></i> 收益通知</div><div class="switch on" data-nf-setting="income"></div></div>
-            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-bullhorn" style="color:#93c5fd"></i> 系统通知</div><div class="switch on" data-nf-setting="system"></div></div>
-            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-hourglass-half" style="color:#F59E0B"></i> 到期提醒</div><div class="switch on" data-nf-setting="expiry"></div></div>
-            <p style="font-size:11px;color:var(--t-tertiary);margin:14px 0 8px;line-height:1.5">免打扰时段内仅保留收益与到期类紧急通知。</p>
+            <div id="nfSettingsGroups"><!-- 6 个分组总开关：js-web/notification-catalog.js 渲染 --></div>
+            <p style="font-size:11px;color:var(--t-tertiary);margin:14px 0 8px;line-height:1.5">免打扰时段内只发送资金、账号安全类通知，其他通知仍会记录在通知中心，但不发邮件和推送。</p>
             <div style="display:flex;gap:8px;align-items:center">
                 <input class="input" type="time" id="nfDndStart" value="22:00" style="flex:1;height:36px;font-size:12px" />
                 <span style="font-size:12px;color:var(--t-tertiary)">至</span>
                 <input class="input" type="time" id="nfDndEnd" value="08:00" style="flex:1;height:36px;font-size:12px" />
             </div>
+            <div class="nf-setting-row"><div class="lb"><i class="fa-solid fa-moon nfc-q-ic nfc-c-indigo"></i> 启用免打扰</div><div class="switch on" role="switch" tabindex="0" aria-checked="true" aria-label="启用免打扰" id="nfDndOn"></div></div>
         </div>
         <div class="nf-modal-foot">
             <button type="button" class="btn btn-secondary" data-nf-close="nfOvlSettings">取消</button>
@@ -796,12 +499,12 @@
         <div class="nf-modal-body">
             <div class="nf-profile-mini">
                 <div class="av" id="nfProfileAv" style="background-image:url('https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=120')"></div>
-                <div class="meta"><div class="n" id="nfProfileName">NeoMaster</div><div class="s">摄影 · 1.2k 粉丝 · 已订阅你</div></div>
+                <div class="meta"><div class="n" id="nfProfileName">NeoMaster</div><div class="s" id="nfProfileSub">创作者 · 已关注了你</div></div>
             </div>
-            <p style="font-size:12px;color:var(--t-secondary);line-height:1.6">原型：此处可嵌入迷你主页卡片；开发可对接 <code>creator-profile</code> 抽屉组件。</p>
         </div>
         <div class="nf-modal-foot">
             <button type="button" class="btn btn-secondary" data-nf-close="nfOvlProfile">关闭</button>
+            <button type="button" class="btn btn-primary" id="btnNfProfileOpen"><i class="fa-solid fa-arrow-up-right-from-square"></i> 打开完整主页</button>
         </div>
     </div>
 </div>
@@ -816,7 +519,7 @@
         <div class="nf-modal-body">
             <div class="nf-live-embed">
                 <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800" alt="直播封面">
-                <div class="bar"><span class="dot"></span> 直播中 · 2.4K 在线</div>
+                <div class="bar"><span class="nfc-pulse-dot"></span> 直播中</div>
             </div>
         </div>
         <div class="nf-modal-foot">
@@ -844,21 +547,27 @@
     </div>
 </div>
 
-<!-- 通知详情 -->
-<div class="nf-overlay" id="nfOvlDetail" role="dialog" aria-modal="true">
-    <div class="nf-modal nf-modal--wide">
+<!-- 通知详情：与线上 Web「poster」卡片一致（角标 + 图标标题 + 时间；有图显示图；金额类显示金额；广告类显示广告信息） -->
+<div class="nf-overlay" id="nfOvlDetail" role="dialog" aria-modal="true" aria-labelledby="nfDetailTitle">
+    <div class="nf-modal nfc-detail">
         <div class="nf-modal-head">
-            <div><h3 id="nfDetailTitle">通知详情</h3><p id="nfDetailType">—</p></div>
-            <button type="button" class="nf-modal-close" data-nf-close="nfOvlDetail"><i class="fa-solid fa-xmark"></i></button>
+            <div style="flex:1;min-width:0">
+                <span class="nf-ann-badge" id="nfDetailBadge">通知</span>
+                <h3 id="nfDetailTitle">通知详情</h3>
+                <p class="nfc-detail-time" id="nfDetailTime">—</p>
+            </div>
+            <button type="button" class="nf-modal-close" data-nf-close="nfOvlDetail" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="nf-modal-body">
-            <ul class="nf-detail-kv">
-                <li><span>时间</span><span id="nfDetailTime">—</span></li>
-                <li><span>状态</span><span>已读</span></li>
-            </ul>
+            <img class="nf-ann-hero" id="nfDetailImg" alt="" hidden>
+            <div class="nfc-money" id="nfDetailMoney" hidden><strong></strong><p></p></div>
+            <p class="nfc-detail-text" id="nfDetailText"></p>
+            <div class="nfc-detail-quote" id="nfDetailQuote" hidden></div>
+            <ul class="nf-detail-kv" id="nfDetailKv" hidden></ul>
         </div>
         <div class="nf-modal-foot">
             <button type="button" class="btn btn-secondary" data-nf-close="nfOvlDetail">关闭</button>
+            <button type="button" class="btn btn-primary" id="nfDetailPrimary" hidden></button>
         </div>
     </div>
 </div>
@@ -904,6 +613,8 @@
 
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/tip-events-store.js"></script>
+<script src="../js-web/notification-catalog.js"></script>
+<script src="../js-web/notification-center-data.js"></script>
 <script src="../js-web/post-category-overrides.js?v=1"></script>
 <script src="../js-web/content-ops-notices.js?v=3"></script>
 <script src="../js-web/notifications-filter.js"></script>

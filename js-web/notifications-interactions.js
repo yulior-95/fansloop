@@ -2,9 +2,7 @@
  * 通知中心 · 页内弹窗交互（不跳转新页）
  */
 (function () {
-    var SAVE_KEY = 'fl_nf_settings_v1';
-
-    function toast(msg, type) {
+        function toast(msg, type) {
         type = type || 'info';
         var host = document.getElementById('nfToastHost');
         if (!host) return;
@@ -44,43 +42,74 @@
         });
     });
 
-    /* —— 通知设置弹窗 —— */
-    function loadSettings() {
-        try {
-            return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-        } catch (e) {
-            return {};
-        }
-    }
-    function saveSettings(data) {
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+    /* —— 通知设置弹窗 + 快捷设置：6 个分组总开关，读写 FLNotifyCatalog（fl_notify_prefs_v2） —— */
+    var C = window.FLNotifyCatalog;
+
+    function groupTitle(key) {
+        var g = C && C.GROUPS.filter(function (x) { return x.key === key; })[0];
+        return g ? g.title : key;
     }
 
-    function syncSettingSwitches() {
-        var saved = loadSettings();
-        document.querySelectorAll('#nfOvlSettings [data-nf-setting]').forEach(function (sw) {
-            var key = sw.getAttribute('data-nf-setting');
-            var on = saved[key] !== false;
-            sw.classList.toggle('on', on);
-        });
+    function renderModalSwitches() {
+        if (!C) return;
+        var p = C.load();
+        C.renderGroupSwitches(document.getElementById('nfSettingsGroups'), { draft: p, rowClass: 'nf-setting-row' });
         var dndStart = document.getElementById('nfDndStart');
         var dndEnd = document.getElementById('nfDndEnd');
-        if (dndStart && saved.dndStart) dndStart.value = saved.dndStart;
-        if (dndEnd && saved.dndEnd) dndEnd.value = saved.dndEnd;
+        if (dndStart) dndStart.value = p.dnd.start;
+        if (dndEnd) dndEnd.value = p.dnd.end;
+        var dndOn = document.getElementById('nfDndOn');
+        if (dndOn) {
+            dndOn.classList.toggle('on', !!p.dnd.on);
+            dndOn.setAttribute('aria-checked', p.dnd.on ? 'true' : 'false');
+        }
+    }
+
+    document.getElementById('nfDndOn')?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleSwitch(this);
+    });
+
+    function renderQuickSwitches() {
+        if (!C) return;
+        C.renderGroupSwitches(document.getElementById('nfQuickGroups'), { rowClass: 'nfc-quick-row' });
+    }
+
+    function toggleSwitch(sw) {
+        sw.classList.toggle('on');
+        sw.setAttribute('aria-checked', sw.classList.contains('on') ? 'true' : 'false');
     }
 
     document.getElementById('btnNfSettings')?.addEventListener('click', function () {
         document.getElementById('nfSettingsAlert')?.classList.remove('show', 'ok', 'err');
-        syncSettingSwitches();
+        renderModalSwitches();
         openOvl('nfOvlSettings');
     });
 
-    document.querySelectorAll('#nfOvlSettings [data-nf-setting]').forEach(function (sw) {
-        sw.addEventListener('click', function (e) {
-            e.stopPropagation();
-            sw.classList.toggle('on');
-        });
+    // 弹窗里只改草稿，点「保存设置」才写入
+    document.getElementById('nfSettingsGroups')?.addEventListener('click', function (e) {
+        var sw = e.target.closest('[data-nf-group]');
+        if (!sw) return;
+        e.stopPropagation();
+        toggleSwitch(sw);
     });
+
+    // 快捷设置即时生效，和设置页分组总开关同步
+    var quickHost = document.getElementById('nfQuickGroups');
+    if (quickHost) {
+        quickHost.addEventListener('click', function (e) {
+            var sw = e.target.closest('[data-nf-group]');
+            if (!sw || !C) return;
+            toggleSwitch(sw);
+            var key = sw.getAttribute('data-nf-group');
+            var on = sw.classList.contains('on');
+            C.setGroup(key, on);
+            toast((on ? '已开启「' : '已关闭「') + groupTitle(key) + '」', on ? 'ok' : 'info');
+        });
+        renderQuickSwitches();
+        window.addEventListener('fl-notify-prefs-changed', renderQuickSwitches);
+        window.addEventListener('storage', function (e) { if (C && e.key === C.STORE_KEY) renderQuickSwitches(); });
+    }
 
     document.getElementById('btnNfSettingsSave')?.addEventListener('click', function (e) {
         var btn = document.getElementById('btnNfSettingsSave');
@@ -103,13 +132,18 @@
                 return;
             }
 
-            var data = {};
-            document.querySelectorAll('#nfOvlSettings [data-nf-setting]').forEach(function (sw) {
-                data[sw.getAttribute('data-nf-setting')] = sw.classList.contains('on');
-            });
-            data.dndStart = document.getElementById('nfDndStart')?.value || '22:00';
-            data.dndEnd = document.getElementById('nfDndEnd')?.value || '08:00';
-            saveSettings(data);
+            if (C) {
+                var p = C.load();
+                document.querySelectorAll('#nfSettingsGroups [data-nf-group]').forEach(function (sw) {
+                    p.groups[sw.getAttribute('data-nf-group')] = sw.classList.contains('on');
+                });
+                p.dnd = {
+                    on: !!document.getElementById('nfDndOn')?.classList.contains('on'),
+                    start: document.getElementById('nfDndStart')?.value || '22:00',
+                    end: document.getElementById('nfDndEnd')?.value || '08:00'
+                };
+                C.save(p);
+            }
 
             if (alertEl) {
                 alertEl.className = 'nf-alert ok show';
@@ -154,17 +188,24 @@
         });
     }
 
+    // 与线上一致：右侧展开时显示「收起 ↑」，收起后显示「展开 ↓」；用 class 隐藏，不和分类筛选的 display 互相覆盖
+    function setDayCollapsed(dayEl, collapsed) {
+        dayEl.classList.toggle('is-collapsed', collapsed);
+        dayEl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        var t = dayEl.querySelector('.nf-day-toggle');
+        if (t) t.innerHTML = collapsed ? '展开 <i class="fa-solid fa-chevron-down"></i>' : '收起 <i class="fa-solid fa-chevron-up"></i>';
+        var section = getDaySections().find(function (s) { return s.day === dayEl; });
+        if (section) section.items.forEach(function (item) { item.classList.toggle('nf-day-collapsed', collapsed); });
+    }
+
     document.querySelectorAll('.nf-day').forEach(function (dayEl) {
+        dayEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dayEl.click(); }
+        });
         dayEl.addEventListener('click', function (e) {
             if (e.target.closest('button')) return;
             var key = dayEl.getAttribute('data-day');
-            var collapsed = dayEl.classList.toggle('is-collapsed');
-            var section = getDaySections().find(function (s) { return s.day === dayEl; });
-            if (section) {
-                section.items.forEach(function (item) {
-                    item.style.display = collapsed ? 'none' : '';
-                });
-            }
+            setDayCollapsed(dayEl, !dayEl.classList.contains('is-collapsed'));
             if (e.altKey && key) {
                 activeDayFilter = activeDayFilter === key ? null : key;
                 applyDayFilter(activeDayFilter);
@@ -264,7 +305,11 @@
             return;
         }
         if (label.indexOf('钱包') >= 0) {
-            openOvl('nfOvlWallet');
+            openDetailFromItem(item);
+            return;
+        }
+        if (label.indexOf('查看动态') >= 0) {
+            openPostFromItem(item);
             return;
         }
         if (label.indexOf('续费') >= 0 || label.indexOf('立即续费') >= 0) {
@@ -285,13 +330,131 @@
         return false;
     }
 
+    /* —— 通知详情卡片（与线上 Web 一致）：数据来自 notification-center-data.js 的条目 —— */
+    var ACCENT = { live: 'danger', income: 'warning', review: 'brand', system: 'brand', subscription: 'brand', expiry: 'warning', comment: 'info', like: 'danger', follow: 'success' };
+
+    function itemData(item) {
+        var D = window.FLNotifyCenterData;
+        var idx = item.getAttribute('data-nf-idx');
+        return D && idx != null ? D.ITEMS[+idx] : null;
+    }
+
+    function plain(html) {
+        var d = document.createElement('div');
+        d.innerHTML = html || '';
+        return (d.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function setHidden(el, hide) { if (el) el.hidden = !!hide; }
+
+    // 开播通知：与线上一致打开「进入直播间」卡片
+    function openLiveFromItem(item, n) {
+        var ovl = document.getElementById('nfOvlLive');
+        if (!ovl || !n) return false;
+        var D = window.FLNotifyCenterData;
+        var name = item.querySelector('.nf-text b')?.textContent || '主播';
+        var m = (n.text || '').match(/「([^」]+)」/);
+        var p = ovl.querySelector('.nf-modal-head p');
+        if (p) p.textContent = name + (m ? ' · ' + m[1] : '');
+        var img = ovl.querySelector('.nf-live-embed img');
+        if (img && n.thumb) img.src = D.img(n.thumb, 800);
+        openOvl('nfOvlLive');
+        return true;
+    }
+
+    // 新粉丝：与线上一致打开「创作者主页」小卡片（头像、昵称、「创作者 · 已关注了你」），主按钮「打开完整主页」
+    function openProfileFromItem(item, n) {
+        var ovl = document.getElementById('nfOvlProfile');
+        if (!ovl) return false;
+        var D = window.FLNotifyCenterData;
+        var name = item.querySelector('.nf-text b')?.textContent || '用户';
+        var nm = document.getElementById('nfProfileName');
+        if (nm) nm.textContent = name;
+        var av = document.getElementById('nfProfileAv');
+        if (av && n && n.av && D) av.style.backgroundImage = "url('" + D.img(n.av, 120) + "')";
+        var sub = document.getElementById('nfProfileSub');
+        if (sub) sub.textContent = '创作者 · 已关注了你';
+        openOvl('nfOvlProfile');
+        return true;
+    }
+
+    document.getElementById('btnNfProfileOpen')?.addEventListener('click', function () {
+        location.href = 'creator-profile.html';
+    });
+
     function openDetailFromItem(item) {
         if (tryOpenAnnouncement(item)) return;
-        var typeTag = item.querySelector('.nf-meta span')?.textContent || '通知';
-        document.getElementById('nfDetailTitle').textContent = item.querySelector('.nf-text')?.innerText?.slice(0, 80) || '通知详情';
-        document.getElementById('nfDetailType').textContent = typeTag;
-        document.getElementById('nfDetailTime').textContent = item.querySelector('.nf-meta')?.textContent?.replace(/\s+/g, ' ') || '—';
+        var n = itemData(item);
+        if (n && n.tab === 'live' && n.badge === '开播' && openLiveFromItem(item, n)) return;
+        if (n && n.tab === 'follow' && openProfileFromItem(item, n)) return;
+        var D = window.FLNotifyCenterData;
+        var d = (n && n.detail) || {};
+        var badge = item.getAttribute('data-nf-badge') || '通知';
+        var tab = item.getAttribute('data-nf-type');
+        var icon = d.icon || (n && n.fa) || 'fa-solid fa-bell';
+        var accent = d.accent || ACCENT[tab] || 'brand';
+        var textPlain = d.text || (n ? plain(n.text) : plain(item.querySelector('.nf-text')?.innerHTML));
+        // 标题：平台类通知取开头加粗的事件名（如「广告审核通过」），用户触发的取正文第一句（如「Aria 评论了你的动态…」）
+        var lead = n ? (n.text.match(/^<b>([^<]+)<\/b>/) || [])[1] : null;
+        var title = d.title || (lead && !n.av ? lead : textPlain.split(/[：:，,。]/)[0].slice(0, 40)) || badge;
+        if (lead && !n.av && !d.text) textPlain = plain(n.text.replace(/^<b>[^<]+<\/b>\s*/, ''));
+
+        document.getElementById('nfDetailBadge').textContent = badge;
+        document.getElementById('nfDetailTitle').innerHTML = '<i class="' + icon + ' nfc-accent-' + accent + '"></i>' + C.esc(title);
+        document.getElementById('nfDetailTime').textContent = n && D ? D.timeText(n) : (item.querySelector('.nf-meta span')?.textContent || '').trim();
+
+        var imgId = d.img || (n && n.thumb);
+        var img = document.getElementById('nfDetailImg');
+        if (img) {
+            img.hidden = !imgId;
+            if (imgId) { img.src = D.img(imgId, 1000); img.alt = title; }
+        }
+        var money = document.getElementById('nfDetailMoney');
+        setHidden(money, !d.amount);
+        if (d.amount) {
+            money.querySelector('strong').textContent = d.amount;
+            money.querySelector('p').textContent = textPlain;
+        }
+        var txt = document.getElementById('nfDetailText');
+        txt.textContent = textPlain;
+        // 正文与标题重复（如「Aria 评论了你的动态…」）时只留标题和引用
+        setHidden(txt, !!d.amount || textPlain.replace(/[：:\s]+$/, '') === title.replace(/[：:\s]+$/, ''));
+        var quote = document.getElementById('nfDetailQuote');
+        setHidden(quote, !(n && n.quote));
+        if (n && n.quote) quote.textContent = n.quote;
+        var kv = document.getElementById('nfDetailKv');
+        setHidden(kv, !(d.kv && d.kv.length));
+        if (d.kv) kv.innerHTML = d.kv.map(function (r) { return '<li><span>' + C.esc(r[0]) + '</span><span>' + C.esc(r[1]) + '</span></li>'; }).join('');
+
+        // 主按钮：条目上的主操作（带跳转的）或金额类「查看钱包流水」
+        var primary = document.getElementById('nfDetailPrimary');
+        var act = n && (n.acts || []).filter(function (a) { return a.href; })[0];
+        var href = act && D ? D.pick(act.href) : null;
+        if (!href && d.amount) { href = 'wallet.html'; act = { label: '查看钱包流水' }; }
+        var postAct = n && (n.acts || []).filter(function (a) { return a.post; })[0];
+        setHidden(primary, !href && !postAct);
+        if (!href && postAct) {
+            primary.textContent = postAct.label;
+            primary.onclick = function () { closeOvl('nfOvlDetail'); openPostFromItem(item); };
+        }
+        if (href) {
+            primary.innerHTML = (d.amount && !n.ad ? '<i class="fa-solid fa-wallet"></i> ' : '') + C.esc(act.label);
+            primary.onclick = function () { location.href = href; };
+        }
+        document.querySelector('#nfOvlDetail .nf-modal').classList.toggle('has-img', !!imgId);
         openOvl('nfOvlDetail');
+    }
+
+    function openPostFromItem(item) {
+        var n = itemData(item);
+        var D = window.FLNotifyCenterData;
+        var post = (n && n.post) || {};
+        if (window.FL_openContentDetail) {
+            window.FL_openContentDetail({ title: post.title, image: post.image && D ? D.img(post.image, 1200) : undefined });
+            return true;
+        }
+        location.href = 'content-detail.html';
+        return true;
     }
 
     document.getElementById('btnNfReplySend')?.addEventListener('click', function () {

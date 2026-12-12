@@ -1,0 +1,292 @@
+/**
+ * 通知分类与通知偏好 · 两端共用样式（Web / H5）
+ * 方案：docs/notification-preferences-optimization.md
+ * 浅色主题覆盖变量：css-web/global-display-prefs.css（Web）、css/h5-light-theme.css（H5）
+ */
+:root {
+    --nfc-badge-bg: rgba(168, 85, 247, 0.14);
+    --nfc-badge-fg: #D8B4FE;
+    --nfc-badge-bd: rgba(168, 85, 247, 0.3);
+    --nfc-plus: #6EE7B7;
+    --nfc-minus: #FCA5A5;
+    --nfc-muted: rgba(255, 255, 255, 0.45);
+    --nfc-c-rose: #F9A8D4;
+    --nfc-c-red: #FCA5A5;
+    --nfc-c-violet: #C4B5FD;
+    --nfc-c-amber: #FCD34D;
+    --nfc-c-indigo: #A5B4FC;
+    --nfc-c-blue: #93C5FD;
+    --nfc-c-emerald: #6EE7B7;
+    --nfc-c-cyan: #67E8F9;
+}
+
+/* —— 通知中心：条目角标 —— */
+.nf-item .nf-body .nf-meta > span.nfc-badge,
+.nfc-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--nfc-badge-fg);
+    background: var(--nfc-badge-bg);
+    border: 1px solid var(--nfc-badge-bd);
+    white-space: nowrap;
+}
+.nf-item .nf-body .nf-meta > span.nfc-expired { color: var(--nfc-muted); text-decoration: line-through; }
+.nf-item .nfc-plus { color: var(--nfc-plus); font-weight: 700; }
+.nf-item .nfc-minus { color: var(--nfc-minus); font-weight: 700; }
+
+/* 新增图标底色 */
+.nf-ic.t-follow { background: linear-gradient(135deg, #10B981, #06B6D4); }
+.nf-ic.t-security { background: linear-gradient(135deg, #DC2626, #7C3AED); }
+.nf-ic.t-service { background: linear-gradient(135deg, #0EA5E9, #6366F1); }
+.nf-ic.t-ad { background: linear-gradient(135deg, #F59E0B, #F97316); }
+
+.nf-filter .ck .cnt[hidden] { display: none; }
+
+.nfc-empty {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 48px 16px;
+    color: var(--t-tertiary);
+    font-size: 12.5px;
+}
+.nfc-empty i { font-size: 22px; opacity: 0.6; }
+
+/* —— 快捷设置 / 「通知设置」弹窗：分组总开关 —— */
+.nfc-q-ic { width: 16px; text-align: center; margin-right: 4px; }
+.nfc-c-rose { color: var(--nfc-c-rose); }
+.nfc-c-red { color: var(--nfc-c-red); }
+.nfc-c-violet { color: var(--nfc-c-violet); }
+.nfc-c-amber { color: var(--nfc-c-amber); }
+.nfc-c-indigo { color: var(--nfc-c-indigo); }
+.nfc-c-blue { color: var(--nfc-c-blue); }
+.nfc-c-emerald { color: var(--nfc-c-emerald); }
+.nfc-c-cyan { color: var(--nfc-c-cyan); }
+.nfc-q-tabs {
+    display: block;
+    margin: 2px 0 0 24px;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--t-tertiary);
+}
+.nf-setting-row .lb { display: block; }
+.nfc-quick-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+}
+.nfc-quick-row:last-child { border-bottom: none; }
+.nfc-quick-row .switch { flex-shrink: 0; cursor: pointer; }
+.nfc-note {
+    margin: 10px 0 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--t-tertiary);
+}
+.nfc-note i { margin-right: 4px; }
+
+/* —— 设置 › 通知偏好：分组 —— */
+.set-card .ssh.nfc-ssh { align-items: flex-start; }
+.set-card .ssh.nfc-ssh > .nfc-ssh-main { flex: 1; min-width: 0; }
+.set-card .ssh.nfc-ssh .switch { margin-top: 6px; flex-shrink: 0; cursor: pointer; }
+.nfc-group-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--nfc-badge-fg);
+}
+.nfc-group-hint > i { margin-right: 5px; }
+.nfc-group-hint b { font-weight: 700; white-space: nowrap; }
+.nfc-sec-title td {
+    padding: 12px 14px 6px !important;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--t-tertiary);
+    letter-spacing: 0.4px;
+    text-align: left !important;
+    background: transparent !important;
+}
+.notif-table .switch.nfc-locked,
+.nfc-h5-row .switch.nfc-locked { opacity: 0.45; cursor: not-allowed; }
+/* 分组总开关关闭：普通开关变灰不可点；「不能关闭」的开关保持原样，表示照常发送 */
+.nfc-group-off .notif-table .it-meta .sub,
+.nfc-group-off .notif-table .it-ic,
+.nfc-group-off .nfc-h5-row .sub,
+.nfc-group-off .nfc-h5-row .it-ic { opacity: 0.5; }
+.nfc-group-off .notif-table .switch:not(.nfc-locked),
+.nfc-group-off .nfc-h5-row .switch:not(.nfc-locked) { opacity: 0.3; pointer-events: none; }
+.nfc-group-note {
+    padding: 10px 22px 16px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--t-tertiary);
+    border-top: 1px solid var(--border);
+}
+.nfc-group-note i { margin-right: 5px; }
+body.page-settings-h5 .nfc-group-note { padding: 10px 16px 14px; }
+
+/* 事件图标色：Web 表格、H5 事件行（H5 表格版已在 css/h5-settings-common.css 定义） */
+body:not(.page-settings-h5) .notif-table .it-ic--rose,
+.nfc-h5-row .it-ic--rose { background: rgba(244, 114, 182, 0.18); color: var(--nfc-c-rose); }
+body:not(.page-settings-h5) .notif-table .it-ic--blue,
+.nfc-h5-row .it-ic--blue { background: rgba(59, 130, 246, 0.18); color: var(--nfc-c-blue); }
+body:not(.page-settings-h5) .notif-table .it-ic--violet,
+.nfc-h5-row .it-ic--violet { background: rgba(168, 85, 247, 0.18); color: var(--nfc-c-violet); }
+body:not(.page-settings-h5) .notif-table .it-ic--emerald,
+.nfc-h5-row .it-ic--emerald { background: rgba(16, 185, 129, 0.18); color: var(--nfc-c-emerald); }
+body:not(.page-settings-h5) .notif-table .it-ic--cyan,
+.nfc-h5-row .it-ic--cyan { background: rgba(6, 182, 212, 0.18); color: var(--nfc-c-cyan); }
+body:not(.page-settings-h5) .notif-table .it-ic--amber,
+.nfc-h5-row .it-ic--amber { background: rgba(251, 191, 36, 0.18); color: var(--nfc-c-amber); }
+body:not(.page-settings-h5) .notif-table .it-ic--red,
+.nfc-h5-row .it-ic--red { background: rgba(239, 68, 68, 0.18); color: var(--nfc-c-red); }
+body:not(.page-settings-h5) .notif-table .it-ic--indigo,
+.nfc-h5-row .it-ic--indigo { background: rgba(99, 102, 241, 0.18); color: var(--nfc-c-indigo); }
+
+/* Web 设置页 · 渠道卡（与线上 Web 一致：淡紫底 + 紫色细边） */
+.nfc-ch-tile {
+    padding: 18px;
+    border: 1px solid rgba(168, 85, 247, 0.24);
+    border-radius: 12px;
+    background: rgba(168, 85, 247, 0.055);
+}
+
+/* H5 设置页 · 渠道开关行（图标 | 名称说明 | 开关 一行，与线上 H5 一致） */
+body.page-settings-h5 .nfc-ch-card { padding: 0; }
+.nfc-ch-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.nfc-ch-row:last-child { border-bottom: none; }
+.nfc-ch-ic {
+    width: 30px; height: 30px; flex-shrink: 0;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px;
+}
+.nfc-ch-main, .nfc-h5-main { flex: 1; min-width: 0; }
+.nfc-ch-main .ti, .nfc-h5-main .ti { font-size: 12.5px; font-weight: 700; color: var(--t-primary); }
+.nfc-ch-main .sub, .nfc-h5-main .sub { font-size: 10.5px; color: var(--t-tertiary); margin-top: 2px; line-height: 1.45; }
+.nfc-ch-row .switch { flex-shrink: 0; }
+
+/* H5 设置页 · 事件行：三个小开关同一行（与线上 H5 一致，不横向滚动） */
+.nfc-h5-list { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.nfc-h5-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px 4px;
+    font-size: 10px; font-weight: 600; color: var(--t-tertiary);
+}
+.nfc-h5-chs { display: flex; gap: 6px; }
+.nfc-h5-chs > span { width: 34px; text-align: center; }
+.nfc-h5-sec { padding: 10px 12px 2px; font-size: 10.5px; font-weight: 700; color: var(--t-tertiary); }
+.nfc-h5-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.nfc-h5-row:last-child { border-bottom: none; }
+.nfc-h5-row .it-ic { width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.nfc-h5-sws { display: flex; gap: 6px; flex-shrink: 0; }
+.nfc-h5-sws .switch {
+    width: 34px !important; height: 20px !important; min-width: 34px;
+    flex-shrink: 0;
+}
+.nfc-h5-sws .switch::after {
+    width: 16px !important; height: 16px !important; top: 2px !important; left: 2px !important;
+}
+.nfc-h5-sws .switch.on::after { left: 16px !important; transform: none !important; }
+
+/* —— 通知详情弹层（与线上 Web「poster」卡片一致：角标 + 图标标题 + 时间，有图显示图） —— */
+.nf-modal.nfc-detail { max-width: 416px; border-radius: 22px; border-color: rgba(199, 146, 250, 0.28); box-shadow: 0 28px 76px rgba(0, 0, 0, 0.62), 0 0 42px rgba(168, 85, 247, 0.12); }
+.nf-modal.nfc-detail.has-img { max-width: 640px; }
+.nfc-detail .nf-modal-head h3 { display: flex; align-items: center; gap: 8px; }
+.nfc-detail .nf-ann-badge { margin-bottom: 8px; }
+.nfc-detail .nfc-detail-time { font-size: 11.5px; color: var(--t-tertiary); margin: 4px 0 0; }
+.nfc-detail .nf-ann-hero { display: block; height: 260px; max-height: none; border-radius: 16px; margin-bottom: 14px; }
+.nfc-detail [hidden] { display: none !important; }
+.nfc-detail .nfc-detail-text { font-size: 13px; line-height: 1.65; color: var(--t-secondary); margin: 0; }
+.nfc-detail .nfc-detail-quote { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 12.5px; color: var(--t-secondary); line-height: 1.6; }
+.nfc-money strong { display: block; font-size: 22px; font-weight: 800; color: var(--t-primary); }
+.nfc-money p { font-size: 12px; color: var(--t-tertiary); margin: 6px 0 0; }
+.nfc-detail .nf-detail-kv { margin-top: 12px; }
+.nfc-accent-brand { color: #C084FC; }
+.nfc-accent-warning { color: var(--nfc-c-amber); }
+.nfc-accent-danger { color: var(--nfc-c-red); }
+.nfc-accent-info { color: var(--nfc-c-blue); }
+.nfc-accent-success { color: var(--nfc-c-emerald); }
+body.page-notifications-h5 .nf-modal.nfc-detail { border-radius: 16px 16px 0 0; }
+body.page-notifications-h5 .nfc-detail .nf-ann-hero { height: 180px; }
+
+/* 广告通知：列表缩略图为广告素材，右下角标「AD」 */
+.nf-item .nf-thumb.nfc-ad-thumb { position: relative; }
+.nf-item .nf-thumb.nfc-ad-thumb::after {
+    content: 'AD'; position: absolute; right: 3px; bottom: 3px;
+    padding: 0 4px; border-radius: 4px;
+    font-size: 8.5px; font-weight: 800; line-height: 1.5;
+    color: #fff; background: rgba(0, 0, 0, 0.6);
+}
+
+/* Web 通知中心与通知偏好：线框按线上（暗色约 7% 白，表头 48% 白 11.5px），不受全站高对比的 22% 白边影响 */
+html[data-fl-theme="dark"] body.page-notifications-web,
+html[data-fl-theme="dark"] body.page-settings-notification {
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.12);
+}
+html[data-fl-theme="light"] body.page-notifications-web,
+html[data-fl-theme="light"] body.page-settings-notification {
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+}
+body.page-settings-notification .notif-table thead th { font-size: 11.5px; color: var(--nfc-th, rgba(255, 255, 255, 0.48)); }
+html[data-fl-theme="light"] body.page-settings-notification .notif-table thead th { --nfc-th: rgba(0, 0, 0, 0.5); }
+body.page-settings-notification .notif-table tbody td { padding-top: 14px; padding-bottom: 14px; }
+
+/* —— 第三轮（2026-12-12）：直播中呼吸灯、仅看未读、按钮图标 —— */
+/* 开播通知「直播中」前的红点：与线上 .pulse-dot 一致，1.2s 明暗呼吸 */
+.nfc-live-state { display: inline-flex; align-items: center; gap: 5px; }
+.nfc-pulse-dot {
+    width: 6px; height: 6px; flex-shrink: 0;
+    border-radius: 50%;
+    background: #EF4444;
+    animation: nfcPulse 1.2s ease infinite;
+}
+.nf-live-embed .bar .nfc-pulse-dot { width: 8px; height: 8px; }
+@keyframes nfcPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+@media (prefers-reduced-motion: reduce) { .nfc-pulse-dot { animation: none; } }
+
+/* 未读提示条右侧「仅看未读」：文字固定，☐ / ☑ 表示开关 */
+.nfc-only-unread {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 0;
+    border: 0; background: none;
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    color: var(--t-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.nfc-only-unread i { font-size: 14px; color: var(--t-tertiary); }
+.nfc-only-unread.on { color: var(--t-primary); }
+.nfc-only-unread.on i { color: var(--brand-purple); }
+.nfc-only-unread:focus-visible { outline: 2px solid var(--brand-purple); outline-offset: 2px; border-radius: 4px; }
+.nf-bulk .nfc-only-unread i { color: var(--t-tertiary); }
+.nf-bulk .nfc-only-unread.on i { color: var(--brand-purple); }
+
+/* 列表按钮图标（线上：感谢 / 前往钱包 / 查看主页 / 查看详情 / 立即续费 / 发欢迎私信 / 立即观看） */
+.nf-item .nf-act button { display: inline-flex; align-items: center; gap: 5px; }
+
+/* —— 第四轮（2026-12-12）：弹窗打开时，右上角「模拟推送」横幅（z-index 9800）降到弹窗层（1200）以下，
+   否则窗口不够宽时横幅盖住弹窗右上角 ×，点不到关闭 —— */
+body:has(.nf-overlay.show) .mac-notify-stack { z-index: 1100; }
+
+/* 「仅看未读」勾选态：Web 保留 Font Awesome 实心复选框（data-fl-icon-skip），和 H5 一样紫色实心 */
+.nfc-only-unread i { width: 14px; text-align: center; }
