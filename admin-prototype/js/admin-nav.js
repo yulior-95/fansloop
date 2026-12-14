@@ -18,6 +18,14 @@
 (function (global) {
   var GLOBAL_PARAM_PAGES = [
     {
+      key: "settings-content-policy",
+      href: "settings-content-policy.html",
+      icon: "fa-shield-halved",
+      label: "内容分级",
+      desc: "成人内容开关、18+ 人群标签、进站年龄确认、需证件年龄验证的国家、新人窗口与标签上限",
+      api: "GET /api/v1/admin/content-policy"
+    },
+    {
       key: "risk-switches",
       href: "risk-switches.html",
       icon: "fa-toggle-on",
