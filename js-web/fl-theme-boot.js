@@ -43,3 +43,16 @@
         }
     } catch (e) { /* ignore */ }
 })(window);
+/* 18+ 进站年龄确认：所有用户端页面都加载 age-gate-boot.js（docs/adult-content-optimization.md §4.6） */
+(function () {
+    try {
+        var cs = document.currentScript;
+        var src = cs && cs.src ? cs.src : '';
+        var i = src.indexOf('js-web/fl-theme-boot.js');
+        if (i < 0) return;
+        var s = document.createElement('script');
+        s.src = src.slice(0, i) + 'js-web/age-gate-boot.js?v=20261214';
+        s.async = true;
+        (document.head || document.documentElement).appendChild(s);
+    } catch (e) { /* ignore */ }
+})();

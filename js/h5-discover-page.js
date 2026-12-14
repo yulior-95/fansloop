@@ -134,7 +134,8 @@
         row.hidden = false;
         row.innerHTML = '<button type="button" class="dc-pill' + (state.sub ? '' : ' on') + '" data-sub="">全部</button>' +
             items.map(function (n) {
-                return '<button type="button" class="dc-pill' + (n.id === state.sub ? ' on' : '') + '" data-sub="' + n.id + '">' + esc(nodeName(n)) + '</button>';
+                return '<button type="button" class="dc-pill' + (n.id === state.sub ? ' on' : '') + '" data-sub="' + n.id + '">' +
+                    (n.icon ? '<span class="ico" aria-hidden="true">' + n.icon + '</span>' : '') + esc(nodeName(n)) + '</button>';
             }).join('');
         revealOn(row);
     }
@@ -148,10 +149,10 @@
             return;
         }
         var P = prefs();
-        var on = !isGuest() && !!(P && P.get().showAdult);
+        // 游客与登录用户同一个 18+ 标签；选中态按实际能否看到 18+（所在国家要求证件验证且没通过 KYC 时不选中）
+        var on = !!(P && P.canSeeAdult && P.canSeeAdult());
         row.hidden = false;
-        row.innerHTML = '<button type="button" class="dc-pill' + (on ? ' on' : '') + '" id="dcAdultToggle" aria-pressed="' + on + '">' +
-            (isGuest() ? '18+ · 登录后可设置' : '18+') + '</button>';
+        row.innerHTML = '<button type="button" class="dc-pill' + (on ? ' on' : '') + '" id="dcAdultToggle" aria-pressed="' + on + '" aria-label="显示成人内容">18+</button>';
     }
 
     /** 一级页按标签筛选：该一级使用最多的 8 个标签与话题，单选（规格 §14 P2） */
@@ -253,6 +254,13 @@
         if (isChannel && A.matchChannel) raw = raw.filter(function (p) { return A.matchChannel(state.cat, p); });
         var P = prefs();
         if (raw.length && P && P.hiddenByRating && raw.every(function (p) { return P.hiddenByRating(p); })) {
+            if (P.blockedByRegion && raw.some(function (p) { return P.blockedByRegion(p); })) {
+                // 只因所在国家看不到：按钮直接弹「需要身份验证」（§4.8）
+                var st = P.kycStatus();
+                var go = st === 'reviewing' ? '查看进度' : st === 'guest' ? '去登录' : '去验证';
+                return emptyBox('fa-solid fa-id-card', '你所在的地区（' + (P.regionName() || '你所在的地区') + '）需完成身份验证后才能查看 18+ 内容',
+                    '<button type="button" class="dc-empty-go" data-adult-region>' + go + '</button>');
+            }
             if (raw.some(function (p) { return p.rating === 'adult'; })) {
                 return emptyBox('fa-regular fa-eye-slash', '部分内容因 18+ 设置被隐藏', '<a class="dc-empty-go" href="settings-privacy.html#adult">前往设置</a>');
             }
@@ -346,15 +354,13 @@
             if (!e.target.closest('#dcAdultToggle')) return;
             var P = prefs();
             if (!P) return;
-            if (isGuest()) {
-                location.href = 'login.html';
+            // 游客确认成年后同样可切换 18+；在需要证件验证的国家由 requestEnable 弹身份验证说明（§4.8）
+            if (P.canSeeAdult()) {
+                if (P.chooseAdult) P.chooseAdult(false);
+                else P.set({ showAdult: false });
                 return;
             }
-            if (P.get().showAdult) {
-                P.set({ showAdult: false });
-                return;
-            }
-            if (window.FL_AGE_GATE) window.FL_AGE_GATE.requestEnable(function () { renderAll(); });
+            if (window.FL_AGE_GATE) window.FL_AGE_GATE.requestEnable(function () { renderAll(); }, { onLogin: function () { location.href = 'login.html'; } });
         });
         document.getElementById('dcFilterRow').addEventListener('change', function (e) {
             var s = e.target.closest('select[data-filter]');
@@ -375,6 +381,10 @@
                 renderSubRow();
                 renderGrid();
                 writeUrl();
+                return;
+            }
+            if (e.target.closest('[data-adult-region]') && window.FL_AGE_GATE) {
+                window.FL_AGE_GATE.showRegion({ onDone: function () { renderAll(); }, onLogin: function () { location.href = 'login.html'; } });
                 return;
             }
             if (e.target.closest('[data-clear-filter]')) {

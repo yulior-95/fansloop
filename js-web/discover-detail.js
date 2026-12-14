@@ -670,7 +670,12 @@
         // 深链只打开当前用户按分级能看到的帖子（规格 §6.2 第 2 步）
         var P = global.FL_CONTENT_PREFS;
         var hit = post && getPost(post);
-        if (hit && P && P.hiddenByRating && P.hiddenByRating(hit)) hit = null;
+        if (hit && P && P.hiddenByRating && P.hiddenByRating(hit)) {
+            // 只因所在国家看不到：直接弹「需要身份验证」，通过后回到这个链接打开帖子（§4.8）
+            var G = global.FL_AGE_GATE;
+            if (G && G.checkPost) G.checkPost(hit, { onDone: function () { if (stage.hidden) open(post); } });
+            hit = null;
+        }
         if (hit && stage.hidden) open(post);
     }
 

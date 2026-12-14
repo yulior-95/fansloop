@@ -33,6 +33,8 @@
     function bindSwitches() {
         document.querySelectorAll('.switch').forEach(function (sw) {
             if (sw.id === 'swGroupInviteConsent') return;
+            // 18+ 开关由 settings-content-prefs.js 管：打开前可能要先确认年龄，不能在这里直接切换
+            if (sw.id === 'adultSwitch') return;
             function toggle() {
                 sw.classList.toggle('on');
                 var on = sw.classList.contains('on');
