@@ -81,6 +81,10 @@
 .cd-hero.is-masked img { filter: blur(24px); transform: scale(1.12); }
 .cd-hero-mask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0; background: rgba(10,10,18,.38); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cd-hero-mask i { font-size: 22px; }
+.cd-hero.is-region-locked img { filter: blur(36px); transform: scale(1.2); }
+.cd-region-lock { margin: 4px 0 12px; padding: 12px 14px; border-radius: 12px; background: rgba(59,130,246,.12); border: 1px solid rgba(59,130,246,.35); font-size: 13px; line-height: 1.6; color: inherit; }
+.cd-region-lock.is-setting { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+.cd-region-lock a, .cd-region-lock button { margin-top: 8px; display: block; width: fit-content; line-height: 34px; text-decoration: none; height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cd-desc {
     font-size: 13px;
     line-height: 1.6;
@@ -293,8 +297,10 @@
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/content-report.js"></script>
-<script src="../js-web/content-policy-store.js"></script>
-<script src="../js-web/content-prefs-store.js?v=2"></script>
+<script src="../js-web/content-policy-store.js?v=20261214"></script>
+<script src="../js-web/content-prefs-store.js?v=20261214"></script>
+<script src="../js-web/age-gate-modal.js?v=20261214"></script>
+<link rel="stylesheet" href="../css-web/age-gate-modal.css?v=20261214">
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
 <script src="../js-web/creator-taxonomy-store.js?v=2"></script>
 <script src="../js-web/content-tag-store.js?v=4"></script>
@@ -381,6 +387,50 @@
         });
         wrap.appendChild(btn);
     }
+    /**
+     * 当前用户按分级看不到的帖子（分享链接、站内跳转进来都算，与 Web 详情同规则，规格 §6.2）：
+     * 不显示图片、标题、正文和互动。
+     * - 只因所在国家看不到的 18+ 帖（名单国家、没过 KYC，方案 §4.8）：直接弹「需要身份验证」，页面上留「去验证」；
+     * - 其他（未成年、自己关掉 18+、敏感过滤为「严格」）：提示被哪项设置隐藏，给「前往设置」。
+     */
+    function applyRatingLock(post) {
+        var P = window.FL_CONTENT_PREFS;
+        var G = window.FL_AGE_GATE;
+        if (!post || !P) return false;
+        var region = !!(P.blockedByRegion && P.blockedByRegion(post));
+        if (!region && !(P.hiddenByRating && P.hiddenByRating(post))) return false;
+        var adult = post.rating === 'adult';
+        var wrap = document.querySelector('.cd-hero');
+        if (wrap) wrap.classList.add('is-region-locked');
+        if (qs('cdTitle')) qs('cdTitle').textContent = adult ? '18+ 内容' : '敏感内容';
+        ['cdDesc', 'cdTags', 'cdSensNote', 'cdCommentList'].forEach(function (id) { if (qs(id)) qs(id).hidden = true; });
+        ['.cd-actions', '.cd-comments-hd'].forEach(function (sel) { var el = document.querySelector(sel); if (el) el.style.display = 'none'; });
+        var bar = qs('cdCommentInput') && qs('cdCommentInput').parentNode;
+        if (bar) bar.style.display = 'none';
+        var title = qs('cdTitle');
+        if (!region) {
+            var hid = document.createElement('div');
+            hid.className = 'cd-region-lock is-setting';
+            hid.innerHTML = (adult ? '该内容因 18+ 设置被隐藏。' : '该内容因敏感内容过滤被隐藏。') +
+                '<a href="settings-privacy.html#' + (adult ? 'adult' : 'sensitive') + '">前往设置</a>';
+            if (title && title.parentNode) title.parentNode.insertBefore(hid, title.nextSibling);
+            return true;
+        }
+        var st = P.kycStatus();
+        var go = st === 'reviewing' ? '查看进度' : st === 'guest' ? '去登录' : '去验证';
+        var box = document.createElement('div');
+        box.className = 'cd-region-lock';
+        box.innerHTML = '你所在的地区（' + esc(P.regionName() || '你所在的地区') + '）需完成身份验证后才能查看 18+ 内容。' +
+            '<button type="button" id="cdRegionGo">' + go + '</button>';
+        if (title && title.parentNode) title.parentNode.insertBefore(box, title.nextSibling);
+        var reload = function () { location.reload(); };
+        var toLogin = function () { location.href = 'login.html'; };
+        box.querySelector('button').addEventListener('click', function () {
+            if (G) G.showRegion({ onDone: reload, onLogin: toLogin });
+        });
+        if (G && G.checkPost) G.checkPost(post, { onDone: reload, onLogin: toLogin });
+        return true;
+    }
     function renderComments(list) {
         var el = qs('cdCommentList');
         if (!el) return;
@@ -413,7 +463,7 @@
     if (qs('cdLikeCount')) qs('cdLikeCount').textContent = data.likes || '0';
     if (data.post) {
         renderTags(data.post);
-        applySensitive(data.post);
+        if (!applyRatingLock(data.post)) applySensitive(data.post);
         if (!data.desc && qs('cdDesc')) qs('cdDesc').hidden = true;
         var sub = document.querySelector('.cd-author .s');
         if (sub) sub.textContent = (data.post.handle || '') + (data.post.type === 'video' ? ' · 视频' : ' · 图文');

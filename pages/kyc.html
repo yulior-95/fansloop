@@ -205,6 +205,11 @@
 (function () {
     var KYC_STORAGE_KEY = 'h5_withdraw_kyc_passed';
     var from = new URLSearchParams(location.search).get('from') || 'profile';
+    // from=adult：从 18+ 地区身份验证进来（docs/adult-content-optimization.md §4.8），完成后回到原页面
+    var adultReturn = (function () {
+        var r = new URLSearchParams(location.search).get('return') || '';
+        return /^[\w.-]+\.html([?#].*)?$/.test(r) ? r : 'discover.html';
+    })();
     var step = 1;
     var frontUploaded = false;
     var backUploaded = false;
@@ -227,6 +232,7 @@
     }
     function goBack() {
         if (from === 'withdraw') location.href = 'withdraw.html';
+        else if (from === 'adult') location.href = adultReturn;
         else if (history.length > 1) history.back();
         else location.href = 'profile.html';
     }
@@ -234,7 +240,8 @@
         localStorage.setItem(KYC_STORAGE_KEY, '1');
         $('pendingText').style.display = 'none';
         $('passText').style.display = 'block';
-        $('checkBtn').textContent = from === 'withdraw' ? '返回提现并继续' : '完成';
+        $('checkBtn').textContent = from === 'withdraw' ? '返回提现并继续' : from === 'adult' ? '返回继续浏览' : '完成';
+        if (from === 'adult') $('passText').textContent = '身份验证已通过，现在可以查看 18+ 内容。';
         reviewPassed = true;
         toast('KYC 已认证');
     }
@@ -294,6 +301,7 @@
     $('checkBtn').addEventListener('click', function () {
         if (reviewPassed) {
             if (from === 'withdraw') location.href = 'withdraw.html?resumeWithdraw=1';
+            else if (from === 'adult') location.href = adultReturn;
             else location.href = 'profile.html';
             return;
         }
@@ -304,8 +312,8 @@
     if (localStorage.getItem(KYC_STORAGE_KEY) === '1') {
         $('pendingText').style.display = 'none';
         $('passText').style.display = 'block';
-        $('passText').textContent = '你已完成 KYC 认证（已认证），可直接发起提现。';
-        $('checkBtn').textContent = from === 'withdraw' ? '返回提现' : '返回我的';
+        $('passText').textContent = from === 'adult' ? '你已完成 KYC 认证（已认证），可以查看 18+ 内容。' : '你已完成 KYC 认证（已认证），可直接发起提现。';
+        $('checkBtn').textContent = from === 'withdraw' ? '返回提现' : from === 'adult' ? '返回继续浏览' : '返回我的';
         reviewPassed = true;
         showStep(4);
     }

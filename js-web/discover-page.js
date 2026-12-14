@@ -225,10 +225,10 @@
         if (TX && isHotList()) {
             row.hidden = false;
             row.setAttribute('aria-label', t('disc_hot_board', '分类热榜'));
-            row.innerHTML = '<button type="button" class="sub-chip' + (activeSub ? '' : ' active') + '" data-sub="">' + T.esc(t('disc_sub_all', '全部')) + '</button>' +
+            row.innerHTML = '<button type="button" class="cat-pill is-sub' + (activeSub ? '' : ' active') + '" data-sub="">' + T.esc(t('disc_sub_all', '全部')) + '</button>' +
                 TX.getContentL1().map(function (n) {
-                    return '<button type="button" class="sub-chip' + (n.id === activeSub ? ' active' : '') + '" data-sub="' + n.id + '">' +
-                        (n.icon ? '<span class="ico">' + n.icon + '</span> ' : '') + T.esc(TX.nodeName(n)) + '</button>';
+                    return '<button type="button" class="cat-pill is-sub' + (n.id === activeSub ? ' active' : '') + '" data-sub="' + n.id + '">' +
+                        (n.icon ? '<span class="ico" aria-hidden="true">' + n.icon + '</span>' : '') + T.esc(TX.nodeName(n)) + '</button>';
                 }).join('');
             return;
         }
@@ -240,10 +240,10 @@
         }
         var subs = TX.getL2(activeCat);
         row.hidden = false;
-        row.innerHTML = '<button type="button" class="sub-chip' + (activeSub ? '' : ' active') + '" data-sub="">' + T.esc(t('disc_sub_all', '全部')) + '</button>' +
+        row.innerHTML = '<button type="button" class="cat-pill is-sub' + (activeSub ? '' : ' active') + '" data-sub="">' + T.esc(t('disc_sub_all', '全部')) + '</button>' +
             subs.map(function (n) {
-                return '<button type="button" class="sub-chip' + (n.id === activeSub ? ' active' : '') + '" data-sub="' + n.id + '">' +
-                    T.esc(TX.nodeName(n)) + '</button>';
+                return '<button type="button" class="cat-pill is-sub' + (n.id === activeSub ? ' active' : '') + '" data-sub="' + n.id + '">' +
+                    (n.icon ? '<span class="ico" aria-hidden="true">' + n.icon + '</span>' : '') + T.esc(TX.nodeName(n)) + '</button>';
             }).join('');
     }
 
@@ -286,12 +286,12 @@
             bar.innerHTML += opts('audience', t('disc_f_audience', '人群'), activeAud || 'all',
                 [['all', t('disc_sub_all', '全部')]].concat(audienceOptions().map(function (n) { return [n, n]; })));
         }
-        var prefs = window.FL_CONTENT_PREFS && window.FL_CONTENT_PREFS.get ? window.FL_CONTENT_PREFS.get() : { showAdult: false };
         var policy = window.FL_CONTENT_POLICY && window.FL_CONTENT_POLICY.get ? window.FL_CONTENT_POLICY.get() : { adultEnabled: true };
-        var guest = A.isGuest && A.isGuest();
         if (policy.adultEnabled !== false) {
-            bar.innerHTML += '<button type="button" class="sub-chip' + (!guest && prefs.showAdult ? ' active' : '') + '" id="discAdultToggle">' +
-                (guest ? '登录后可设置' : '18+') + '</button>';
+            // 游客与登录用户同一个 18+ 标签；选中态按实际能否看到 18+（所在国家要求证件验证且没通过 KYC 时不选中）
+            var adultOn = !!(prefs() && prefs().canSeeAdult && prefs().canSeeAdult());
+            bar.innerHTML += '<button type="button" class="cat-pill is-adult' + (adultOn ? ' active' : '') + '" id="discAdultToggle" aria-pressed="' + adultOn + '"' +
+                ' title="' + T.esc(t('disc_adult_title', '显示成人内容')) + '" aria-label="' + T.esc(t('disc_adult_title', '显示成人内容')) + '">18+</button>';
         }
         var sortSel = bar.querySelector('select[data-filter="sort"]');
         if (sortSel) sortSel.disabled = lockSort;
@@ -307,6 +307,14 @@
         };
         if (reason === 'live') {
             return emptyBox('fa-regular fa-compass', t('disc_empty_live_text', '暂时没有人在直播'), goHot(t('disc_empty_live_go', '看看热门内容')));
+        }
+        if (reason === 'adult-region') {
+            var P = prefs();
+            var st = P.kycStatus();
+            var name = P.regionName() || t('rg_unknown', '你所在的地区');
+            var go = st === 'reviewing' ? t('rg_progress', '查看进度') : st === 'guest' ? t('rg_login', '去登录') : t('rg_go', '去验证');
+            return emptyBox('fa-solid fa-id-card', t('disc_empty_adult_region', '你所在的地区（{region}）需完成身份验证后才能查看 18+ 内容').replace('{region}', name),
+                '<button type="button" class="disc-empty-go" data-adult-region>' + T.esc(go) + '</button>');
         }
         if (reason === 'adult') {
             return emptyBox('fa-regular fa-eye-slash', t('disc_empty_adult', '部分内容因 18+ 设置被隐藏'),
@@ -339,6 +347,7 @@
         var raw = rawOf(Object.assign(subOpts(), { format: activeFormat, pay: activePay }));
         var P = prefs();
         if (raw.length && P && P.hiddenByRating && raw.every(function (p) { return P.hiddenByRating(p); })) {
+            if (P.blockedByRegion && raw.some(function (p) { return P.blockedByRegion(p); })) return 'adult-region';
             if (raw.some(function (p) { return p.rating === 'adult' && P.hiddenByRating(p); })) return 'adult';
             return 'sensitive';
         }
@@ -536,12 +545,10 @@
                 if (!e.target.closest('#discAdultToggle')) return;
                 var P = prefs();
                 if (!P) return;
-                if (A.isGuest && A.isGuest()) {
-                    if (window.FL_openInteractionModal) window.FL_openInteractionModal('modal-login-main.html');
-                    return;
-                }
-                if (P.get().showAdult) {
-                    P.set({ showAdult: false });
+                // 游客确认成年后同样可切换 18+；在需要证件验证的国家由 requestEnable 弹身份验证说明（§4.8）
+                if (P.canSeeAdult()) {
+                    if (P.chooseAdult) P.chooseAdult(false);
+                    else P.set({ showAdult: false });
                     renderFilterBar();
                     renderTagRow();
                     renderPosts();
@@ -560,6 +567,16 @@
         }
         document.getElementById('discContentGrid').addEventListener('click', function (e) {
             if (e.target.closest('[data-go-hot]')) setCategory(HOT, '');
+            if (e.target.closest('[data-adult-region]') && window.FL_AGE_GATE) {
+                window.FL_AGE_GATE.showRegion({
+                    onDone: function () {
+                        renderFilterBar();
+                        renderTagRow();
+                        renderPosts();
+                        writeUrl();
+                    }
+                });
+            }
             if (e.target.closest('[data-sub-all]')) {
                 activeSub = '';
                 renderSubRow();

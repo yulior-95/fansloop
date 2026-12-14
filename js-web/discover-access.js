@@ -235,8 +235,9 @@
             list = global.FL_ContentReport.filterReported(list, 'id');
         }
         if (isGuest()) {
+            // 游客只看免费帖、最多 5 条；分级已在上面按进站确认结果过滤（确认成年可看 18+ 和遮罩后的敏感，docs/adult-content-optimization.md §4.4）
             list = list.filter(function (p) {
-                return (p.rating || 'all') === 'all' && T.payOf(p) === 'free';
+                return T.payOf(p) === 'free';
             });
             var guestList = sortFeed(list, channelId, opts.sort);
             if (shouldDisperse(channelId, opts.sort)) guestList = disperse(guestList);
