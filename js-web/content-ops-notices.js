@@ -65,7 +65,7 @@
             '<div class="nf-body">' +
             '<div class="nf-text"><b>分类调整</b> ' + esc(n.text) + '</div>' +
             '<div class="nf-ops-diff">' + diff + '</div>' +
-            '<div class="nf-meta"><span><i class="fa-regular fa-clock"></i> ' + esc(ago(n.at)) + '</span><span class="dot"></span><span>内容审核</span><span class="dot"></span><span>内容分类调整</span></div>' +
+            '<div class="nf-meta"><span><i class="fa-regular fa-clock"></i> ' + esc(ago(n.at)) + '</span><span class="dot"></span><span class="nfc-badge">分类调整</span></div>' +
             '<div class="nf-ops-acts"><button type="button" class="nf-ops-btn" data-ops-appeal="' + esc(n.id) + '"' + (n.appealed ? ' disabled' : '') + '>' +
             (n.appealed ? '已申诉' : '申诉') + '</button></div>' +
             '</div>';
@@ -82,6 +82,7 @@
                 el = document.createElement('div');
                 el.className = 'nf-item' + (n.read ? '' : ' unread');
                 el.setAttribute('data-nf-type', 'review');
+                el.setAttribute('data-nf-badge', '分类调整');
                 el.setAttribute('data-ops-notice', n.id);
                 el.setAttribute('data-actor-role', 'platform');
                 if (anchor) anchor.insertAdjacentElement('afterend', el);

@@ -496,6 +496,7 @@
             toast("已送出 " + name + " · " + price);
             spawnGiftFly("你", label);
             appendGiftChat("你", "送出 " + label + " · " + price);
+            if (window.FLLiveStickers && FLLiveStickers.notifyGift) FLLiveStickers.notifyGift(name);
             var n = parseFloat(String(price).replace(/[^\d.]/g, "")) || 0;
             if (window.FLFanClub) FLFanClub.notifyGift(n, name);
         }, 280);

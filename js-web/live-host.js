@@ -131,6 +131,7 @@
         } else {
             giftHint.classList.add("show");
         }
+        if (window.FLLiveStickers && FLLiveStickers.notifyGift) FLLiveStickers.notifyGift(gift);
     }
 
     function isAdmin(user) {

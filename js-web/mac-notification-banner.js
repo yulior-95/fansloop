@@ -164,6 +164,18 @@
                 href: 'notifications.html?tab=unread'
             });
         },
+        // 客服回复：只走推送（与私信一样），点开进消息页，不进通知中心
+        cs: function () {
+            return notify({
+                title: '官方客服回复了你',
+                body: '「提现未到账」已核实为链上拥堵，预计 2 小时内到账。',
+                icon: 'fa-headset',
+                href: 'messages.html',
+                actions: [
+                    { id: 'reply', label: '查看回复', primary: true, href: 'messages.html' }
+                ]
+            });
+        },
         expiry: function () {
             return notify({
                 title: '订阅即将到期',

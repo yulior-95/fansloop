@@ -220,7 +220,8 @@
         { u: 'Ken', m: '已订阅，求 Encore 🎹', kind: 'chat' },
         { u: 'Yuki', m: '可以点《Autumn Leaves》吗', kind: 'chat' },
         { u: '系统', m: '欢迎新订阅者 @River', sys: true },
-        { u: 'Yuki', m: '送出星光 ×5', gift: true }
+        { u: 'Yuki', m: '送出星光 ×5', gift: true },
+        { u: 'Aria', m: '送出火箭', gift: true }
     ];
     var chatInner = document.getElementById('chatFeedInner');
 
@@ -284,6 +285,7 @@
         clearTimeout(showGiftFloat._t);
         showGiftFloat._t = setTimeout(function () { giftFloat.innerHTML = ''; }, 3200);
         giftTotal += Math.floor(Math.random() * 8) + 2;
+        if (window.FLLiveStickers && FLLiveStickers.notifyGift) FLLiveStickers.notifyGift(text);
     }
 
     function startDanmakuSim() {
@@ -840,11 +842,15 @@
                 openSheet('lhFanClubSheet');
             }
             else if (action === 'share') openSheet('lhShareSheet');
+            else if (action === 'sticker') {
+                if (window.FLLiveStickers && FLLiveStickers.openEditor) FLLiveStickers.openEditor();
+            }
         });
     });
 
     function goCreatorProfile() {
         if (!isLive) return;
+        if (document.getElementById('lhStage') && document.getElementById('lhStage').classList.contains('ls-editing')) return;
         var back = 'live-host.html' + (skipPrep ? '?prep=0' : '');
         var slug = session.creatorSlug || 'luna_web3';
         location.href = 'creator-profile.html?u=' + encodeURIComponent(slug) +

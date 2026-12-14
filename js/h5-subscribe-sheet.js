@@ -175,8 +175,11 @@
             name: '',
             avatar: '',
             planPrice: 29.9,
-            promo: ''
+            promo: '',
+            mode: 'subscribe'
         };
+        var sheetTitleEl = sheet.querySelector('.hs-head .t');
+        var sheetTitleDefault = sheetTitleEl ? sheetTitleEl.textContent : '';
 
         function switchStep(id) {
             sheet.querySelectorAll('.sub-step').forEach(function (el) {
@@ -214,6 +217,16 @@
             state.avatar = config.avatar || '';
             state.planPrice = Number(config.defaultPlan) || 29.9;
             state.promo = '';
+            // resubscribe：订阅已到期后重新订阅，不算新订阅
+            state.mode = config.mode === 'resubscribe' ? 'resubscribe' : 'subscribe';
+            if (sheetTitleEl) sheetTitleEl.textContent = state.mode === 'resubscribe' ? '重新订阅' : sheetTitleDefault;
+            var hintEl = sheet.querySelector('.sub-creator .d');
+            if (hintEl) {
+                if (!hintEl.hasAttribute('data-default-text')) hintEl.setAttribute('data-default-text', hintEl.textContent);
+                hintEl.textContent = state.mode === 'resubscribe'
+                    ? (config.expireNote ? config.expireNote + '，' : '') + '重新订阅后可再次查看订阅专享内容'
+                    : hintEl.getAttribute('data-default-text');
+            }
             if (subPromoInput) subPromoInput.value = '';
             if (subPwdInput) subPwdInput.value = '';
 
@@ -272,6 +285,11 @@
                 var v = (subPromoInput && subPromoInput.value || '').trim();
                 if (!v) {
                     toast('请输入优惠码');
+                    return;
+                }
+                if (state.mode === 'resubscribe') {
+                    state.promo = '';
+                    toast('该优惠码仅限新订阅首月使用');
                     return;
                 }
                 state.promo = v.toUpperCase();
@@ -335,7 +353,7 @@
         if (doneBtn) {
             doneBtn.addEventListener('click', function () {
                 closeSheet();
-                toast('订阅成功，专属内容已解锁');
+                toast(state.mode === 'resubscribe' ? '重新订阅成功' : '订阅成功，专属内容已解锁');
                 if (typeof opts.onSubscribed === 'function') opts.onSubscribed(state);
                 document.querySelectorAll('[data-creator-slug="' + state.slug + '"]').forEach(function (el) {
                     syncSubscribeCta(el);

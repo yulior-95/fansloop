@@ -24,7 +24,7 @@
 
 /* Top tabs */
 .sub-tabs {
-    display: flex; gap: 14px;
+    display: flex; gap: 10px;
     padding: 0 16px;
     margin-top: 4px;
     border-bottom: 0.5px solid var(--border-color);
@@ -324,7 +324,7 @@
     position: absolute;
     inset: 0;
     background: var(--bg-overlay);
-    z-index: 70;
+    z-index: 260; /* 高于底部 .tab-bar（200），避免遮住确认按钮 */
     display: none;
     align-items: flex-end;
     justify-content: center;
@@ -697,6 +697,30 @@
     object-fit: cover;
     border-radius: 6px;
 }
+
+/* 订阅状态 · 即将到期 / 已到期（2026-12-09） */
+:root {
+    --sub-expiring-fg: #FBBF24;
+    --sub-expired-fg: #9CA3AF;
+    --sub-expired-bg: rgba(156, 163, 175, 0.12);
+}
+.sub-exp-item .sub.warn { color: var(--sub-expiring-fg); }
+.sub-exp-item.is-expired .sub { color: var(--sub-expired-fg); }
+.sub-exp-item.is-expired .name,
+.sub-exp-item.is-expired img { cursor: pointer; }
+.sub-exp-item .renew { white-space: nowrap; flex-shrink: 0; }
+.sub-exp-empty {
+    padding: 14px 0 6px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+.sub-expired-lazy {
+    padding: 8px 0 2px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-tertiary);
+}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 </head>
@@ -766,14 +790,31 @@
             <div class="avatar-ring"><span class="new-dot"></span><img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=120&q=80"></div>
             <span class="name">Saki</span>
         </div>
+        <div class="ci" data-creator="Lens 旅记" data-has-new="0">
+            <div class="avatar-ring"><span class="new-dot"></span><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&q=80"></div>
+            <span class="name">Lens 旅记</span>
+        </div>
+        <div class="ci" data-creator="声音之外" data-has-new="0">
+            <div class="avatar-ring"><span class="new-dot"></span><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&q=80"></div>
+            <span class="name">声音之外</span>
+        </div>
+        <div class="ci" data-creator="银盐时代" data-has-new="0">
+            <div class="avatar-ring"><span class="new-dot"></span><img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&q=80"></div>
+            <span class="name">银盐时代</span>
+        </div>
+        <div class="ci" data-creator="胶片少女" data-has-new="0">
+            <div class="avatar-ring"><span class="new-dot"></span><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=120&q=80"></div>
+            <span class="name">胶片少女</span>
+        </div>
     </div>
 
-    <!-- 子 Tabs：动态 / 直播 / 付费 / 即将到期 -->
+    <!-- 子 Tabs：动态 / 直播 / 付费 / 即将到期 / 已到期（已到期不显示数字） -->
     <div class="sub-tabs">
         <div class="tab active" data-sub-tab="feed">动态<span class="num">0</span></div>
         <div class="tab" data-sub-tab="live">直播<span class="num">0</span></div>
         <div class="tab" data-sub-tab="paid">付费独享<span class="num">0</span></div>
         <div class="tab" data-sub-tab="expire">即将到期<span class="num">0</span></div>
+        <div class="tab" data-sub-tab="expired">已到期</div>
     </div>
 
     <!-- Feed 面板 -->
@@ -808,23 +849,22 @@
                 </div>
                 <div class="bill" data-go="transactions.html">账变明细</div>
             </div>
-            <div class="sub-exp-item">
-                <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&q=80" alt="">
-                <div class="info">
-                    <div class="name">夜雨听弦</div>
-                    <div class="sub">3 天后到期 · 月度 28 USDT</div>
-                </div>
-                <button type="button" class="renew" data-renew-name="夜雨听弦">续费</button>
-            </div>
-            <div class="sub-exp-item">
-                <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&q=80" alt="">
-                <div class="info">
-                    <div class="name">山野食光</div>
-                    <div class="sub">12 天后到期 · 月度 28 USDT</div>
-                </div>
-                <button type="button" class="renew" data-renew-name="山野食光">续费</button>
-            </div>
+            <div id="subExpiringList"></div>
             <div class="sub-spend">订阅支出：本月 <b>68 USDT</b> · 约 ¥495</div>
+        </div>
+    </div>
+
+    <!-- 已到期面板（不限时长，最近到期的在前，每批 10 条） -->
+    <div class="sub-panel" id="subPanelExpired" data-sub-panel="expired">
+        <div class="sub-creator-col-foot">
+            <div class="hd">
+                <div>
+                    <div class="t">已到期的订阅</div>
+                    <div class="hint" style="margin-top:4px">重新订阅后，可再次查看订阅专享内容</div>
+                </div>
+            </div>
+            <div id="subExpiredList"></div>
+            <div class="sub-expired-lazy" id="subExpiredLazy" hidden>上滑加载更多</div>
         </div>
     </div>
 
@@ -832,12 +872,12 @@
 <div class="iol-overlay" id="ovlSubscribe">
     <div class="iol-panel">
         <div class="iol-head">
-            <div class="t">续费订阅</div>
+            <div class="t" id="iolTitle">续费订阅</div>
             <button type="button" class="iol-close" id="iolClose"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="iol-body">
             <div class="iol-step active" id="iolStepPlan">
-                <div class="iol-kv"><b id="iolCreatorName">夜雨听弦</b> · 选择月 / 季 / 年计划完成续费</div>
+                <div class="iol-kv"><b id="iolCreatorName">夜雨听弦</b> · <span id="iolHint">选择月 / 季 / 年计划完成续费</span></div>
                 <div class="iol-kv">钱包可用余额：<b id="iolBalanceVal">0.00 USDT</b></div>
                 <div class="iol-plan-list">
                     <button class="iol-plan-btn on" type="button" data-plan-price="28"><span><span>月度计划</span><small>可随时取消自动续订</small></span><b>28 USDT</b></button>
@@ -856,7 +896,7 @@
             </div>
             <div class="iol-step" id="iolStepRecharge">
                 <div class="iol-kv">余额不足，还需充值：<b id="iolNeedVal">0 USDT</b></div>
-                <div class="iol-kv">请先完成钱包充值，再返回继续续费订阅。</div>
+                <div class="iol-kv" id="iolRechargeHint">请先完成钱包充值，再返回继续续费订阅。</div>
                 <button class="iol-confirm" id="iolRechargeBtn" type="button">前往充值</button>
             </div>
             <div class="iol-step" id="iolStepPwd">
@@ -865,7 +905,7 @@
                 <button class="iol-confirm" id="iolPayBtn" type="button">确认支付</button>
             </div>
             <div class="iol-step" id="iolStepDone">
-                <div class="iol-kv"><b><i class="fa-solid fa-circle-check" style="color:#22c55e"></i> 续费成功</b></div>
+                <div class="iol-kv"><b><i class="fa-solid fa-circle-check" style="color:#22c55e"></i> <span id="iolDoneText">续费成功</span></b></div>
                 <button class="iol-confirm" id="iolDoneBtn" type="button">完成</button>
             </div>
         </div>
@@ -964,6 +1004,7 @@
 
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
+<script src="../js-web/subscription-store.js"></script>
 <script>
 (function () {
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.sub-tabs .tab[data-sub-tab]'));
@@ -971,6 +1012,11 @@
     var empty = document.getElementById('subFeedEmpty');
     var panelFeed = document.getElementById('subPanelFeed');
     var panelExpire = document.getElementById('subPanelExpire');
+    var panelExpired = document.getElementById('subPanelExpired');
+    var SubStore = window.FLSubscriptionStore || null;
+    var iolMode = 'renew';
+    var currentTabKey = 'feed';
+    var H5_WALLET_KEY = 'gf_h5_wallet_usdt_v1';
     var creatorSearchToggle = document.getElementById('creatorSearchToggle');
     var creatorSearchInline = document.getElementById('creatorSearchInline');
     var creatorSearchInput = document.getElementById('creatorSearchInput');
@@ -991,7 +1037,7 @@
     var iolPlanBtns = Array.prototype.slice.call(document.querySelectorAll('.iol-plan-btn[data-plan-price]'));
     var iolSteps = Array.prototype.slice.call(document.querySelectorAll('.iol-step'));
     if (!tabs.length || !feedList) return;
-    var iolBalance = 0;
+    var iolBalance = readWallet();
     var iolPlanPrice = 28;
     var iolPromo = '';
     var iolCreator = '';
@@ -1000,8 +1046,40 @@
         if (window.DigitalH5Nav && typeof DigitalH5Nav.toast === 'function') DigitalH5Nav.toast(msg);
     }
 
+    /** H5 钱包余额：与 h5-subscribe-sheet.js 共用 gf_h5_wallet_usdt_v1，默认 100 */
+    function readWallet() {
+        try {
+            var v = parseFloat(localStorage.getItem(H5_WALLET_KEY));
+            if (!isNaN(v)) return v;
+        } catch (e) { /* ignore */ }
+        return 100;
+    }
+    function writeWallet(n) {
+        try { localStorage.setItem(H5_WALLET_KEY, String(Math.max(0, Number(n) || 0))); } catch (e) { /* ignore */ }
+    }
+
+    function subRecord(name) {
+        return SubStore && name ? SubStore.get(name) : null;
+    }
+    function isCreatorExpired(name) {
+        var r = subRecord(name);
+        return !!(r && r.isExpired);
+    }
+
+    /** 订阅信息流里的卡片；已到期创作者的内容不进信息流（data-excluded） */
     function cards() {
-        return Array.prototype.slice.call(feedList.querySelectorAll('.feed-card[data-sub-type]'));
+        return Array.prototype.slice.call(feedList.querySelectorAll('.feed-card[data-sub-type]:not([data-excluded="1"])'));
+    }
+    function syncExcludedCards() {
+        Array.prototype.slice.call(feedList.querySelectorAll('.feed-card[data-sub-type]')).forEach(function (card) {
+            var ex = isCreatorExpired(card.getAttribute('data-creator'));
+            if (ex) {
+                card.setAttribute('data-excluded', '1');
+                card.style.display = 'none';
+            } else {
+                card.removeAttribute('data-excluded');
+            }
+        });
     }
     function showIolStep(id) {
         iolSteps.forEach(function (s) { s.classList.toggle('active', s.id === id); });
@@ -1014,15 +1092,36 @@
         if (iolPromo) v = Math.max(0, v - 2);
         return v;
     }
-    function openIol(name) {
+    function openIol(name, mode) {
         iolCreator = name || '创作者';
-        iolPlanPrice = 28;
+        var rec = subRecord(iolCreator);
+        iolMode = mode === 'resubscribe' || (rec && rec.isExpired) ? 'resubscribe' : 'renew';
+        var monthly = rec ? rec.price : 28;
+        iolPlanPrice = monthly;
         iolPromo = '';
+        iolBalance = readWallet();
         if (iolCreatorName) iolCreatorName.textContent = iolCreator;
+        var t = document.getElementById('iolTitle');
+        var hint = document.getElementById('iolHint');
+        var rHint = document.getElementById('iolRechargeHint');
+        var done = document.getElementById('iolDoneText');
+        var isResub = iolMode === 'resubscribe';
+        if (t) t.textContent = isResub ? '重新订阅' : '续费订阅';
+        if (hint) hint.textContent = isResub
+            ? '订阅已于 ' + (rec ? rec.expireDate : '') + ' 到期，重新订阅后可再次查看订阅专享内容'
+            : '选择月 / 季 / 年计划完成续费';
+        if (rHint) rHint.textContent = isResub ? '请先完成钱包充值，再返回继续重新订阅。' : '请先完成钱包充值，再返回继续续费订阅。';
+        if (done) done.textContent = isResub ? '重新订阅成功' : '续费成功';
+        if (iolConfirmBtn) iolConfirmBtn.textContent = isResub ? '确认重新订阅' : '确认';
         if (iolPromoInput) iolPromoInput.value = '';
         if (iolPwdInput) iolPwdInput.value = '';
-        iolPlanBtns.forEach(function (btn) {
-            btn.classList.toggle('on', Number(btn.getAttribute('data-plan-price')) === 28);
+        if (iolPlanBtns[0]) {
+            iolPlanBtns[0].setAttribute('data-plan-price', String(monthly));
+            var b0 = iolPlanBtns[0].querySelector('b');
+            if (b0) b0.textContent = monthly + ' USDT';
+        }
+        iolPlanBtns.forEach(function (btn, i) {
+            btn.classList.toggle('on', i === 0);
         });
         refreshIolBalance();
         showIolStep('iolStepPlan');
@@ -1031,16 +1130,21 @@
     function closeIol() {
         if (ovlSubscribe) ovlSubscribe.classList.remove('show');
     }
-    function applyCreatorFilter(keyword) {
+    /** 头像栏只列订阅中的创作者：已到期的移出，重新订阅后回到列表；到期订阅在「已到期」标签页看 */
+    function isStripExpired(item) {
+        var r = SubStore ? SubStore.get(item.getAttribute('data-creator')) : null;
+        return !!(r && r.isExpired);
+    }
+    function applyCreatorFilter(keyword, silent) {
         var q = String(keyword || '').trim().toLowerCase();
         var shown = 0;
         creatorItems.forEach(function (item) {
             var name = (item.querySelector('.name') ? item.querySelector('.name').textContent : '').toLowerCase();
-            var match = !q || name.indexOf(q) >= 0;
+            var match = (!q || name.indexOf(q) >= 0) && !isStripExpired(item);
             item.hidden = !match;
             if (match) shown += 1;
         });
-        if (q && shown === 0) toast('未找到相关创作者');
+        if (q && shown === 0 && !silent) toast('未找到相关创作者');
     }
 
     function tabGroup(type) {
@@ -1265,11 +1369,19 @@
                 saves: 30 + i * 5
             });
         }
+        // 已到期创作者（演示）的内容：到期后不进信息流，重新订阅后恢复
+        var lens = { name: 'Lens 旅记', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&q=80', pro: false };
+        var beyond = { name: '声音之外', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&q=80', pro: false };
+        list.push({ type: 'feed', i: 3, id: 'sub_feed_lens_1', creator: lens, title: '冰岛环岛第 6 天：黑沙滩的风大到站不稳，整组胶片已更新', time: '2 小时前', likes: '2.4K', comments: 132, saves: 61 });
+        list.push({ type: 'feed', i: 5, id: 'sub_feed_lens_2', creator: lens, title: '旅途中的早餐合集，第三张是最难忘的一顿', time: '1 天前', likes: '1.9K', comments: 88, saves: 40 });
+        list.push({ type: 'paid', i: 6, id: 'sub_paid_lens_1', creator: lens, title: '订阅专享 · 冰岛极光延时摄影 4K', time: '5 小时前 · 已订阅', likes: '3.1K', comments: 97, saves: 120 });
+        list.push({ type: 'paid', i: 2, id: 'sub_paid_beyond_1', creator: beyond, title: '订阅专享 · 雨夜环境音 60 分钟', time: '3 天前 · 已订阅', likes: '1.2K', comments: 45, saves: 66 });
         feedList.innerHTML = list.map(buildCardHtml).join('');
+        syncExcludedCards();
     }
 
     function recountUnread() {
-        unreadCounts = { feed: 0, live: 0, paid: 0, expire: document.querySelectorAll('#subPanelExpire .sub-exp-item').length };
+        unreadCounts = { feed: 0, live: 0, paid: 0, expire: SubStore ? SubStore.expiring().length : document.querySelectorAll('#subPanelExpire .sub-exp-item').length };
         cards().forEach(function (card) {
             if (String(card.getAttribute('data-unread')) !== '1') return;
             var key = tabGroup(card.getAttribute('data-sub-type'));
@@ -1316,11 +1428,14 @@
 
     function setPanel(tabKey) {
         var isExpire = tabKey === 'expire';
-        if (panelFeed) panelFeed.classList.toggle('active', !isExpire);
+        var isExpired = tabKey === 'expired';
+        if (panelFeed) panelFeed.classList.toggle('active', !isExpire && !isExpired);
         if (panelExpire) panelExpire.classList.toggle('active', isExpire);
+        if (panelExpired) panelExpired.classList.toggle('active', isExpired);
     }
 
     function applyTab(tabKey) {
+        currentTabKey = tabKey;
         tabs.forEach(function (tab) {
             tab.classList.toggle('active', tab.getAttribute('data-sub-tab') === tabKey);
         });
@@ -1331,7 +1446,7 @@
             item.hidden = !show;
             if (show) item.style.display = (unreadCounts[forKey] || 0) <= 0 ? 'none' : '';
         });
-        if (tabKey === 'expire') {
+        if (tabKey === 'expire' || tabKey === 'expired') {
             if (empty) empty.style.display = 'none';
             return;
         }
@@ -1721,12 +1836,75 @@
         }
         goFeedHref(resolveFeedDetailHref(card));
     });
-    document.querySelectorAll('.sub-exp-item .renew').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var name = btn.getAttribute('data-renew-name') || '该创作者';
-            openIol(name);
+    /* ----- 即将到期 / 已到期 列表 ----- */
+    var expiringListEl = document.getElementById('subExpiringList');
+    var expiredListEl = document.getElementById('subExpiredList');
+    var expiredLazyEl = document.getElementById('subExpiredLazy');
+    var EXPIRED_BATCH = 10;
+    var expiredShown = EXPIRED_BATCH;
+
+    function expRow(r, expired) {
+        return '<div class="sub-exp-item' + (expired ? ' is-expired' : '') + '" data-name="' + esc(r.name) + '">'
+            + '<img src="' + esc(r.av) + '" alt=""' + (expired ? ' data-profile="' + esc(r.slug || r.name) + '"' : '') + '>'
+            + '<div class="info"><div class="name"' + (expired ? ' data-profile="' + esc(r.slug || r.name) + '"' : '') + '>' + esc(r.name) + '</div>'
+            + '<div class="sub' + (expired ? '' : ' warn') + '">' + esc(r.statusText) + ' · ' + esc(r.planLabel) + ' ' + r.price + ' USDT</div></div>'
+            + '<button type="button" class="renew" data-renew-name="' + esc(r.name) + '" data-mode="' + (expired ? 'resubscribe' : 'renew') + '">' + (expired ? '重新订阅' : '续费') + '</button>'
+            + '</div>';
+    }
+
+    function renderExpiryLists() {
+        if (!SubStore) return;
+        var soon = SubStore.expiring();
+        if (expiringListEl) {
+            expiringListEl.innerHTML = soon.length
+                ? soon.map(function (r) { return expRow(r, false); }).join('')
+                : '<div class="sub-exp-empty">暂无即将到期的订阅</div>';
+        }
+        var gone = SubStore.expired();
+        if (expiredListEl) {
+            expiredListEl.innerHTML = gone.length
+                ? gone.slice(0, expiredShown).map(function (r) { return expRow(r, true); }).join('')
+                : '<div class="sub-exp-empty">暂无已到期的订阅</div>';
+        }
+        if (expiredLazyEl) expiredLazyEl.hidden = gone.length <= expiredShown;
+    }
+
+    if (expiredLazyEl && typeof IntersectionObserver === 'function') {
+        new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting || expiredLazyEl.hidden) return;
+                expiredShown += EXPIRED_BATCH;
+                renderExpiryLists();
+            });
+        }).observe(expiredLazyEl);
+    }
+
+    [panelExpire, panelExpired].forEach(function (panel) {
+        if (!panel) return;
+        panel.addEventListener('click', function (e) {
+            var btn = e.target.closest('.renew[data-renew-name]');
+            if (btn) {
+                openIol(btn.getAttribute('data-renew-name') || '该创作者', btn.getAttribute('data-mode'));
+                return;
+            }
+            var prof = e.target.closest('[data-profile]');
+            if (prof) {
+                goFeedHref('creator-profile.html?u=' + encodeURIComponent(prof.getAttribute('data-profile')) + '&from=subscriptions.html');
+            }
         });
     });
+
+    /** 续费 / 重新订阅成功：写共用订阅数据，刷新信息流、未读数与两个列表 */
+    function refreshSubscriptionState() {
+        applyCreatorFilter(creatorSearchInput ? creatorSearchInput.value : '', true);
+        syncExcludedCards();
+        renderExpiryLists();
+        updateTabCounts();
+        if (seenObs) bindSeenObserver();
+        applyTab(currentTabKey);
+    }
+    // 共用订阅数据有变化（本页或其他页面续费 / 重新订阅）时刷新头像栏与列表，与 Web 一致
+    window.addEventListener('fl-subscriptions-changed', refreshSubscriptionState);
     iolPlanBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
             iolPlanBtns.forEach(function (b) { b.classList.remove('on'); });
@@ -1741,8 +1919,9 @@
                 toast('请输入优惠码');
                 return;
             }
-            iolPromo = code.toUpperCase();
-            toast('优惠码已应用');
+            // 续费 / 重新订阅都不算新订阅，不能用仅限新订阅首月的优惠码
+            iolPromo = '';
+            toast('该优惠码仅限新订阅首月使用');
         });
     }
     if (iolConfirmBtn) {
@@ -1775,14 +1954,22 @@
                 return;
             }
             iolBalance = Math.max(0, iolBalance - iolFinalPay());
+            writeWallet(iolBalance);
             refreshIolBalance();
+            if (SubStore) {
+                var idx = iolPlanBtns.findIndex(function (b) { return b.classList.contains('on'); });
+                var plan = ['monthly', 'quarterly', 'annual'][idx] || 'monthly';
+                if (iolMode === 'resubscribe') SubStore.resubscribe(iolCreator, plan, iolPlanPrice);
+                else SubStore.renew(iolCreator, plan);
+            }
             showIolStep('iolStepDone');
         });
     }
     if (iolDoneBtn) {
         iolDoneBtn.addEventListener('click', function () {
             closeIol();
-            toast('续费成功：' + iolCreator);
+            refreshSubscriptionState();
+            toast(iolMode === 'resubscribe' ? '重新订阅成功' : '续费成功：' + iolCreator);
         });
     }
     if (iolClose) iolClose.addEventListener('click', closeIol);
@@ -1793,9 +1980,11 @@
     }
 
     seedFeed();
+    renderExpiryLists();
     updateTabCounts();
     bindSeenObserver();
-    applyTab('feed');
+    var initTab = new URLSearchParams(location.search).get('tab');
+    applyTab(initTab === 'expire' || initTab === 'expired' || initTab === 'live' || initTab === 'paid' ? initTab : 'feed');
     applyCreatorFilter('');
 })();
 </script>

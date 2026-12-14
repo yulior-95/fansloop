@@ -18,8 +18,36 @@
     var cancelTargetName = '';
 
     var SUB_AUTO_RENEW_KEY = 'fl_sub_auto_renew_v1';
-    var manageState = { search: '', page: 1, pageSize: 6, loading: false, hasMore: true };
+    var manageState = { search: '', status: 'all', page: 1, pageSize: 6, loading: false, hasMore: true };
     var subscribedCreators = [];
+    var SubStore = window.FLSubscriptionStore || null;
+
+    function subRecord(name) {
+        return SubStore && name ? SubStore.get(name) : null;
+    }
+    function isCreatorExpired(name) {
+        var r = subRecord(name);
+        return !!(r && r.isExpired);
+    }
+    function cardCreatorName(card) {
+        return card.getAttribute('data-creator')
+            || (card.querySelector('.sfc-creator-name') ? card.querySelector('.sfc-creator-name').textContent.trim() : '');
+    }
+    /** 已到期创作者的内容不进订阅信息流 */
+    function isCardExcluded(card) {
+        return isCreatorExpired(cardCreatorName(card));
+    }
+    /** 各 Tab 中因订阅已到期而移出的条数（从未读数里扣除） */
+    function excludedCounts() {
+        var out = {};
+        if (!feedList) return out;
+        feedList.querySelectorAll('[data-sub-type]').forEach(function (card) {
+            if (!isCardExcluded(card)) return;
+            var k = tabKeyForCard(card);
+            if (k) out[k] = (out[k] || 0) + 1;
+        });
+        return out;
+    }
 
     var SUB_MANAGE_EXTRA = [
         { name: '东京夜跑团', av: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=200', plan: '月度订阅', price: 24, expire: '2026-07-15 到期', autoRenew: true, hint: '自动续费已开启', subscribedAt: 1738000000 },
@@ -100,7 +128,8 @@
     }
 
     function applyAllTabCounts(counts) {
-        Object.keys(counts || {}).forEach(function (k) { setTabCount(k, Number(counts[k] || 0)); });
+        var ex = excludedCounts();
+        Object.keys(counts || {}).forEach(function (k) { setTabCount(k, Math.max(0, Number(counts[k] || 0) - (ex[k] || 0))); });
     }
 
     function tabKeyForCard(card) {
@@ -134,6 +163,48 @@
         applyAllTabCounts(counts);
     }
 
+    function railUnread(el) {
+        return Number(el.getAttribute('data-unread') || 0);
+    }
+
+    /** 左栏只列订阅中的创作者：已到期的移出，重新订阅后回到列表；到期订阅在左栏底部「已到期」卡和「管理订阅」里看 */
+    function syncRailMeta() {
+        if (!rail) return;
+        rail.querySelectorAll('.creator-col-item[data-creator]').forEach(function (el) {
+            var expired = isCreatorExpired(el.getAttribute('data-creator'));
+            el.style.display = expired ? 'none' : '';
+            if (expired) el.classList.remove('active');
+            if (el.getAttribute('data-live') === '1') return;
+            var info = el.querySelector('.col-info');
+            if (!info) return;
+            var unread = railUnread(el);
+            var old = info.querySelector('.col-unread, .col-meta');
+            if (old) old.remove();
+            if (unread > 0) {
+                info.insertAdjacentHTML('beforeend', '<span class="col-unread">' + unread + '个作品未看</span>');
+            } else {
+                if (!el.hasAttribute('data-meta-fallback') && old && old.classList.contains('col-meta')) {
+                    el.setAttribute('data-meta-fallback', old.textContent);
+                }
+                info.insertAdjacentHTML('beforeend', '<div class="col-meta">' + escHtml(el.getAttribute('data-meta-fallback') || '') + '</div>');
+            }
+        });
+        syncCreatorCount();
+    }
+
+    /** 人数：页头「N 位创作者」与左栏标题「（N 位创作者）」= 左栏里订阅中的创作者数，已到期不算（线上取接口 activeCount） */
+    function syncCreatorCount() {
+        if (!rail) return;
+        var n = Array.prototype.filter.call(rail.querySelectorAll('.creator-col-item[data-creator]'), function (el) {
+            return el.style.display !== 'none';
+        }).length;
+        var chip = document.getElementById('subCreatorCountChip');
+        var total = document.getElementById('subCreatorCountTotal');
+        if (chip) chip.textContent = n + ' 位创作者';
+        if (total) total.textContent = '（' + n + ' 位创作者）';
+    }
+
+    /** 左栏排序：沿用线上 直播中 → 未看数多 → 到期时间早 */
     function sortCreatorCol() {
         if (!rail) return;
         var items = Array.prototype.slice.call(rail.querySelectorAll('.creator-col-item'));
@@ -141,12 +212,14 @@
             var liveA = Number(a.getAttribute('data-live') || 0);
             var liveB = Number(b.getAttribute('data-live') || 0);
             if (liveB !== liveA) return liveB - liveA;
-            return Number(b.getAttribute('data-subscribed-at') || 0) - Number(a.getAttribute('data-subscribed-at') || 0);
+            var ua = railUnread(a), ub = railUnread(b);
+            if (ub !== ua) return ub - ua;
+            var ra = subRecord(a.getAttribute('data-creator'));
+            var rb = subRecord(b.getAttribute('data-creator'));
+            return (ra ? ra.expireAt : Infinity) - (rb ? rb.expireAt : Infinity);
         });
         items.forEach(function (el) { rail.appendChild(el); });
     }
-
-    sortCreatorCol();
 
     if (rail) {
         rail.querySelectorAll('.cr-card').forEach(function (card) {
@@ -267,6 +340,7 @@
             if (tab === 'feed') show = type === 'post';
             else if (tab === 'live') show = type === 'live' || type === 'preview';
             else if (tab === 'paid') show = type === 'paid' || type === 'video';
+            if (show && isCardExcluded(el)) show = false;
             el.style.display = show ? '' : 'none';
             if (show) shown++;
         });
@@ -284,13 +358,15 @@
         applyTab(currentTab);
     });
 
-    function openManage() {
+    function openManage(status) {
         manageOverlay?.classList.add('show');
         manageDetail?.classList.remove('show');
         manageList?.classList.remove('hide');
         manageState.search = '';
+        manageState.status = typeof status === 'string' ? status : 'all';
         manageState.page = 1;
         if (manageSearch) manageSearch.value = '';
+        buildSubscribedCreators();
         renderManageSubscriptions(true);
         if (manageSearch) manageSearch.focus();
     }
@@ -299,7 +375,7 @@
         cancelOverlay?.classList.remove('show');
     }
 
-    document.getElementById('btnManageSubs')?.addEventListener('click', openManage);
+    document.getElementById('btnManageSubs')?.addEventListener('click', function () { openManage('all'); });
     document.getElementById('btnCloseManage')?.addEventListener('click', closeManage);
     manageOverlay?.addEventListener('click', function (e) {
         if (e.target === manageOverlay) closeManage();
@@ -316,71 +392,56 @@
         }
     }
 
-    function saveAutoRenewMap(map) {
-        try { localStorage.setItem(SUB_AUTO_RENEW_KEY, JSON.stringify(map || {})); } catch (e) {}
-    }
-
     function isAutoRenewOn(name, fallback) {
         var map = loadAutoRenewMap();
         if (Object.prototype.hasOwnProperty.call(map, name)) return !!map[name];
         return fallback !== false;
     }
 
+    /** 自动续费开关：写共用订阅数据（同时同步 fl_sub_auto_renew_v1） */
     function setAutoRenewOn(name, on) {
+        if (SubStore) {
+            SubStore.setAutoRenew(name, on);
+            return;
+        }
         var map = loadAutoRenewMap();
         map[name] = !!on;
-        saveAutoRenewMap(map);
+        try { localStorage.setItem(SUB_AUTO_RENEW_KEY, JSON.stringify(map)); } catch (e) {}
     }
 
-    function parseAvFromCard(card) {
-        var img = card.querySelector('.av-wrap .img, .img');
-        if (!img) return '';
-        var raw = img.style.backgroundImage || getComputedStyle(img).backgroundImage || '';
-        var m = raw.match(/url\(["']?([^"')]+)["']?\)/);
-        return m ? m[1] : '';
+    function manageHint(item) {
+        if (item.status === 'expired') return { text: item.statusText, warn: false };
+        if (item.status === 'expiring') return { text: item.statusText, warn: true };
+        return { text: item.autoRenew ? '自动续费已开启' : '自动续费已关闭 · ' + item.expireDate + ' 到期', warn: false };
     }
 
     function buildSubscribedCreators() {
-        var byName = {};
-        if (rail) {
-            rail.querySelectorAll('.creator-col-item[data-creator]').forEach(function (card) {
-                var name = card.getAttribute('data-creator');
-                if (!name) return;
-                var price = 28;
-                if (name === '山野食光' || name === '极简料理') price = 18;
-                if (name === '代码诗人') price = 38;
-                if (name === '夜间速写') price = 22;
-                var hint = '自动续费已开启';
-                var warn = false;
-                if (name === '夜雨听弦') {
-                    hint = '3 天后到期';
-                    warn = true;
-                }
-                byName[name] = {
-                    name: name,
-                    av: parseAvFromCard(card),
-                    plan: '月度订阅',
-                    price: price,
-                    expire: '2026-07-02 到期',
-                    autoRenew: name !== '代码诗人',
-                    hint: hint,
-                    warn: warn,
-                    subscribedAt: Number(card.getAttribute('data-subscribed-at') || 0)
-                };
-            });
-        }
-        SUB_MANAGE_EXTRA.forEach(function (item) {
-            if (!byName[item.name]) byName[item.name] = item;
+        var list = SubStore ? SubStore.all() : SUB_MANAGE_EXTRA.map(function (x) {
+            return { name: x.name, av: x.av, price: x.price, planLabel: '月度', status: 'active', statusText: x.expire, expireDate: x.expire.replace(' 到期', ''), autoRenew: isAutoRenewOn(x.name, x.autoRenew), subscribedAt: x.subscribedAt, expireAt: 0 };
         });
-        subscribedCreators = Object.keys(byName).map(function (k) { return byName[k]; });
+        subscribedCreators = list.map(function (r) {
+            var h = manageHint(r);
+            return {
+                name: r.name,
+                av: r.av,
+                plan: (r.planLabel || '月度') + '订阅',
+                price: r.price,
+                status: r.status,
+                isExpired: r.status === 'expired',
+                expireAt: r.expireAt,
+                expireDate: r.expireDate,
+                expire: r.status === 'expired' ? r.statusText : r.expireDate + ' 到期',
+                autoRenew: !!r.autoRenew,
+                hint: h.text,
+                warn: h.warn,
+                subscribedAt: r.subscribedAt || 0
+            };
+        });
+        // 订阅中在前（按订阅时间倒序）；已到期在后（最近到期的在前）
         subscribedCreators.sort(function (a, b) {
+            if (a.isExpired !== b.isExpired) return a.isExpired ? 1 : -1;
+            if (a.isExpired) return b.expireAt - a.expireAt;
             return (b.subscribedAt || 0) - (a.subscribedAt || 0);
-        });
-        subscribedCreators.forEach(function (item) {
-            item.autoRenew = isAutoRenewOn(item.name, item.autoRenew);
-            if (!item.warn) {
-                item.hint = item.autoRenew ? '自动续费已开启' : '自动续费已关闭';
-            }
         });
         return subscribedCreators;
     }
@@ -388,6 +449,8 @@
     function getFilteredSubscriptions() {
         var q = (manageState.search || '').trim().toLowerCase();
         return subscribedCreators.filter(function (item) {
+            if (manageState.status === 'active' && item.isExpired) return false;
+            if (manageState.status === 'expired' && !item.isExpired) return false;
             if (!q) return true;
             return item.name.toLowerCase().indexOf(q) >= 0;
         });
@@ -397,13 +460,16 @@
         var on = item.autoRenew;
         var hintCls = item.warn ? ' warn' : '';
         var hintHtml = item.warn
-            ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + item.hint
-            : item.hint;
+            ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + escHtml(item.hint)
+            : escHtml(item.hint);
+        var ctrl = item.isExpired
+            ? '<button type="button" class="row-resub" data-resub="' + escHtml(item.name) + '">重新订阅</button>'
+            : '<div class="switch' + (on ? ' on' : '') + '" title="自动续订" data-auto-renew="' + (on ? '1' : '0') + '" aria-label="自动续订"></div>';
         return (
-            '<div class="sub-manage-row" data-name="' + escHtml(item.name) + '" data-plan="' + escHtml(item.plan) + '" data-price="' + item.price + '" data-expire="' + escHtml(item.expire) + '" data-av="url(\'' + escHtml(item.av) + '\')">' +
+            '<div class="sub-manage-row' + (item.isExpired ? ' is-expired' : '') + '" data-name="' + escHtml(item.name) + '" data-plan="' + escHtml(item.plan) + '" data-price="' + item.price + '" data-expire="' + escHtml(item.expire) + '" data-av="url(\'' + escHtml(item.av) + '\')">' +
             '<div class="av av-sm" style="background-image:url(\'' + escHtml(item.av) + '\')"></div>' +
             '<div class="info"><div class="n">' + escHtml(item.name) + '</div><div class="h' + hintCls + '">' + hintHtml + '</div></div>' +
-            '<div class="switch' + (on ? ' on' : '') + '" title="自动续订" data-auto-renew="' + (on ? '1' : '0') + '" aria-label="自动续订"></div>' +
+            ctrl +
             '<span class="price">' + item.price + '/月</span>' +
             '</div>'
         );
@@ -431,7 +497,8 @@
         if (loader) loader.remove();
 
         if (!all.length) {
-            manageRows.innerHTML = '<div class="sub-manage-empty"><i class="fa-regular fa-face-frown" style="font-size:22px;display:block;margin-bottom:8px;opacity:.5"></i>未找到匹配的订阅创作者</div>';
+            var emptyTxt = manageState.search ? '未找到匹配的订阅创作者' : (manageState.status === 'expired' ? '暂无已到期的订阅' : '暂无订阅中的创作者');
+            manageRows.innerHTML = '<div class="sub-manage-empty"><i class="fa-regular fa-face-frown" style="font-size:22px;display:block;margin-bottom:8px;opacity:.5"></i>' + emptyTxt + '</div>';
         } else {
             var current = manageRows.querySelectorAll('.sub-manage-row').length;
             if (reset || slice.length <= current) {
@@ -445,8 +512,12 @@
         }
 
         if (manageSummary) {
-            manageSummary.textContent = '共 ' + subscribedCreators.length + ' 位订阅创作者 · 当前显示 ' + slice.length + ' / ' + all.length + ' 条';
+            var expiredN = subscribedCreators.filter(function (c) { return c.isExpired; }).length;
+            manageSummary.textContent = '共 ' + subscribedCreators.length + ' 位创作者 · 订阅中 ' + (subscribedCreators.length - expiredN) + ' · 已到期 ' + expiredN;
         }
+        document.querySelectorAll('#subManageFilter [data-manage-status]').forEach(function (b) {
+            b.classList.toggle('on', b.getAttribute('data-manage-status') === manageState.status);
+        });
     }
 
     function tryLoadMoreSubscriptions() {
@@ -456,6 +527,50 @@
         manageState.page += 1;
         renderManageSubscriptions(false);
         manageState.loading = false;
+    }
+
+    function findCreator(name) {
+        return subscribedCreators.filter(function (c) { return c.name === name; })[0] || null;
+    }
+
+    function openManageDetail(name) {
+        var c = findCreator(name);
+        if (!c) return;
+        document.getElementById('subDetailName').textContent = c.name;
+        document.getElementById('subDetailPlan').textContent = c.plan;
+        document.getElementById('subDetailPrice').textContent = c.price + ' USDT / 月';
+        document.getElementById('subDetailExpire').textContent = c.isExpired ? c.expireDate : c.expire;
+        document.getElementById('subDetailAv').style.backgroundImage = "url('" + c.av + "')";
+        var st = document.getElementById('subDetailStatus');
+        if (st) {
+            st.textContent = c.isExpired ? '已到期' : '订阅中';
+            st.classList.toggle('is-expired', c.isExpired);
+        }
+        var autoRow = document.getElementById('subDetailAutoRow');
+        if (autoRow) autoRow.style.display = c.isExpired ? 'none' : 'flex';
+        var detailAuto = document.getElementById('subDetailAutoRenew');
+        if (detailAuto) {
+            detailAuto.textContent = c.autoRenew ? '已开启' : '已关闭';
+            detailAuto.style.color = c.autoRenew ? 'var(--success-light)' : 'var(--danger-light)';
+        }
+        var renewBtn = document.getElementById('btnDetailRenew');
+        if (renewBtn) {
+            renewBtn.setAttribute('data-creator', c.name);
+            renewBtn.setAttribute('data-plan', String(c.price));
+            renewBtn.setAttribute('data-av', c.av);
+            renewBtn.setAttribute('data-mode', c.isExpired ? 'resubscribe' : 'renew');
+            renewBtn.innerHTML = c.isExpired
+                ? '<i class="fa-solid fa-rotate-right"></i> 重新订阅'
+                : '<i class="fa-solid fa-rotate"></i> 立即续费';
+        }
+        var cancelBtn = document.getElementById('btnDetailCancel');
+        if (cancelBtn) {
+            cancelBtn.setAttribute('data-sub-cancel', c.name);
+            // 已到期或已关闭自动续费：没有可取消的续费
+            cancelBtn.style.display = (c.isExpired || !c.autoRenew) ? 'none' : '';
+        }
+        manageList?.classList.add('hide');
+        manageDetail?.classList.add('show');
     }
 
     function bindManageSubscriptions() {
@@ -469,65 +584,43 @@
             });
         }
 
+        document.querySelectorAll('#subManageFilter [data-manage-status]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                manageState.status = b.getAttribute('data-manage-status');
+                manageState.page = 1;
+                renderManageSubscriptions(true);
+            });
+        });
+
         if (manageScroll) {
             manageScroll.addEventListener('scroll', tryLoadMoreSubscriptions);
         }
 
         if (manageRows) {
             manageRows.addEventListener('click', function (e) {
+                var resub = e.target.closest('[data-resub]');
+                if (resub) {
+                    e.stopPropagation();
+                    var rc = findCreator(resub.getAttribute('data-resub'));
+                    if (rc) openRenewModal({ creator: rc.name, price: rc.price, av: rc.av, mode: 'resubscribe' });
+                    return;
+                }
                 var sw = e.target.closest('.switch');
                 if (sw) {
                     e.stopPropagation();
-                    sw.classList.toggle('on');
-                    var on = sw.classList.contains('on');
-                    sw.setAttribute('data-auto-renew', on ? '1' : '0');
-                    var row = sw.closest('.sub-manage-row');
-                    var name = row?.getAttribute('data-name');
-                    if (name) {
-                        setAutoRenewOn(name, on);
-                        subscribedCreators.forEach(function (item) {
-                            if (item.name === name) {
-                                item.autoRenew = on;
-                                if (!item.warn) item.hint = on ? '自动续费已开启' : '自动续费已关闭';
-                            }
-                        });
-                        var hint = row.querySelector('.info .h');
-                        if (hint && !hint.classList.contains('warn')) {
-                            hint.textContent = on ? '自动续费已开启' : '自动续费已关闭';
-                        }
-                    }
+                    var on = !sw.classList.contains('on');
+                    var swRow = sw.closest('.sub-manage-row');
+                    var swName = swRow?.getAttribute('data-name');
+                    if (swName) setAutoRenewOn(swName, on);
+                    buildSubscribedCreators();
+                    renderManageSubscriptions(false);
                     toast(on ? '已开启用户的自动续订功能' : '已关闭用户的自动续订功能');
                     return;
                 }
 
                 var row = e.target.closest('.sub-manage-row');
                 if (!row || e.target.closest('button, a')) return;
-                var name = row.getAttribute('data-name');
-                var plan = row.getAttribute('data-plan');
-                var price = row.getAttribute('data-price');
-                var expire = row.getAttribute('data-expire');
-                document.getElementById('subDetailName').textContent = name;
-                document.getElementById('subDetailPlan').textContent = plan;
-                document.getElementById('subDetailPrice').textContent = price + ' USDT / 月';
-                document.getElementById('subDetailExpire').textContent = expire;
-                document.getElementById('subDetailAv').style.backgroundImage = row.getAttribute('data-av') || '';
-                var renewBtn = document.getElementById('btnDetailRenew');
-                if (renewBtn) {
-                    renewBtn.setAttribute('data-creator', name || '');
-                    renewBtn.setAttribute('data-plan', price || '28');
-                    var avRaw = row.getAttribute('data-av') || '';
-                    var avUrl = avRaw.replace(/^url\(['"]?|['"]?\)$/g, '');
-                    if (avUrl) renewBtn.setAttribute('data-av', avUrl);
-                }
-                var detailAuto = document.getElementById('subDetailAutoRenew');
-                if (detailAuto) {
-                    var creator = subscribedCreators.filter(function (c) { return c.name === name; })[0];
-                    var on = creator && creator.autoRenew;
-                    detailAuto.textContent = on ? '已开启' : '已关闭';
-                    detailAuto.style.color = on ? '#86efac' : '#fca5a5';
-                }
-                manageList?.classList.add('hide');
-                manageDetail?.classList.add('show');
+                openManageDetail(row.getAttribute('data-name'));
             });
         }
     }
@@ -539,7 +632,8 @@
         openRenewModal({
             creator: this.getAttribute('data-creator') || document.getElementById('subDetailName')?.textContent,
             price: this.getAttribute('data-plan') || '28',
-            av: this.getAttribute('data-av') || ''
+            av: this.getAttribute('data-av') || '',
+            mode: this.getAttribute('data-mode') || 'renew'
         });
     });
 
@@ -556,7 +650,9 @@
         btn.setAttribute('data-creator', creator);
         btn.setAttribute('data-plan', String(price));
         if (av) btn.setAttribute('data-av', av);
-        btn.setAttribute('data-sub-mode', 'renew');
+        btn.setAttribute('data-sub-mode', opts.mode === 'resubscribe' ? 'resubscribe' : 'renew');
+        var rec = subRecord(creator);
+        if (rec && rec.isExpired) btn.setAttribute('data-expire-note', '订阅已于 ' + rec.expireDate + ' 到期');
         if (window.FL_openSubscribeModal) {
             window.FL_openSubscribeModal(btn);
         } else {
@@ -565,7 +661,8 @@
     }
 
     document.getElementById('btnDetailProfile')?.addEventListener('click', function () {
-        location.href = 'creator-profile.html';
+        var name = document.getElementById('subDetailName')?.textContent || '';
+        location.href = 'creator-profile.html' + (name ? '?u=' + encodeURIComponent(name) : '');
     });
 
     document.querySelectorAll('[data-sub-cancel]').forEach(function (btn) {
@@ -580,23 +677,80 @@
     document.getElementById('btnCancelDismiss')?.addEventListener('click', function () {
         cancelOverlay?.classList.remove('show');
     });
+    /** 取消续费 = 关闭自动续费：到期前仍可访问，状态仍为订阅中 */
     document.getElementById('btnCancelConfirm')?.addEventListener('click', function () {
-        toast('已取消对「' + cancelTargetName + '」的订阅（原型）');
+        if (cancelTargetName) setAutoRenewOn(cancelTargetName, false);
         cancelOverlay?.classList.remove('show');
-        closeManage();
+        buildSubscribedCreators();
+        renderManageSubscriptions(true);
+        if (cancelTargetName) openManageDetail(cancelTargetName);
+        toast('已关闭自动续费');
     });
 
-    document.querySelectorAll('.btn-sub-renew').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            e.preventDefault();
-            openRenewModal({
-                creator: btn.getAttribute('data-creator'),
-                price: btn.getAttribute('data-plan'),
-                av: btn.getAttribute('data-av')
-            });
-        });
+    /* ----- 左栏底部 · 即将到期 / 已到期 ----- */
+    var expiringList = document.getElementById('subExpiringList');
+    var expiredCard = document.getElementById('subExpiredCard');
+    var expiredList = document.getElementById('subExpiredList');
+    var expiredMore = document.getElementById('btnSubExpiredMore');
+
+    function miniRow(r, expired) {
+        return '<div class="expire-mini' + (expired ? ' is-expired' : '') + '">' +
+            '<div class="av av-sm" style="background-image:url(\'' + escHtml(r.av) + '\')"></div>' +
+            '<div class="info"><div class="n">' + escHtml(r.name) + '</div><div class="h' + (expired ? '' : ' warn') + '">' + escHtml(r.statusText) + '</div></div>' +
+            '<button type="button" data-mini-renew="' + escHtml(r.name) + '" data-mode="' + (expired ? 'resubscribe' : 'renew') + '">' + (expired ? '重新订阅' : '续费') + '</button>' +
+            '</div>';
+    }
+
+    function renderExpiryCards() {
+        if (!SubStore) return;
+        var soon = SubStore.expiring().slice(0, 3);
+        if (expiringList) {
+            expiringList.innerHTML = soon.length
+                ? soon.map(function (r) { return miniRow(r, false); }).join('')
+                : '<div class="sub-expire-empty">暂无即将到期的订阅</div>';
+        }
+        var gone = SubStore.expired();
+        if (expiredCard) expiredCard.hidden = !gone.length;
+        if (expiredList) expiredList.innerHTML = gone.slice(0, 3).map(function (r) { return miniRow(r, true); }).join('');
+        if (expiredMore) {
+            expiredMore.hidden = gone.length <= 3;
+            expiredMore.textContent = '查看全部 ' + gone.length + ' 条';
+        }
+    }
+
+    document.querySelector('.sub-creator-col-foot')?.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-mini-renew]');
+        if (!b) return;
+        e.stopPropagation();
+        var r = subRecord(b.getAttribute('data-mini-renew'));
+        if (!r) return;
+        openRenewModal({ creator: r.name, price: r.price, av: r.av, mode: b.getAttribute('data-mode') });
     });
+    expiredMore?.addEventListener('click', function () { openManage('expired'); });
+
+    /** 续费 / 重新订阅支付成功：写共用订阅数据，刷新页面各处 */
+    function refreshSubscriptionState() {
+        syncRailMeta();
+        sortCreatorCol();
+        renderExpiryCards();
+        buildSubscribedCreators();
+        if (manageOverlay?.classList.contains('show')) {
+            renderManageSubscriptions(true);
+            if (manageDetail?.classList.contains('show')) {
+                var cur = document.getElementById('subDetailName')?.textContent;
+                if (cur) openManageDetail(cur);
+            }
+        }
+        applyAllTabCounts(getUnreadCounts());
+        applyTab(currentTab);
+    }
+
+    // 共用订阅数据有变化（续费 / 重新订阅 / 自动续费开关）时刷新页面各处
+    window.addEventListener('fl-subscriptions-changed', refreshSubscriptionState);
+
+    syncRailMeta();
+    sortCreatorCol();
+    renderExpiryCards();
 
     var SESSION_PREVIEW_KEY = 'sub_page_preview_booked';
     var previewBookBtn = document.getElementById('subPreviewBookBtn');
@@ -652,6 +806,19 @@
 
     var params = new URLSearchParams(window.location.search);
     if (params.get('manage') === 'open') {
-        setTimeout(openManage, 320);
+        setTimeout(function () { openManage('all'); }, 320);
+    } else if (params.get('manage') === 'expired') {
+        setTimeout(function () { openManage('expired'); }, 320);
+    } else if (params.get('focus') === 'expired') {
+        // 「订阅已到期」通知落地：定位左栏「已到期」卡；没有已到期订阅时打开管理订阅的已到期筛选
+        setTimeout(function () {
+            if (expiredCard && !expiredCard.hidden) {
+                expiredCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                expiredCard.classList.add('is-focus');
+                setTimeout(function () { expiredCard.classList.remove('is-focus'); }, 2400);
+            } else {
+                openManage('expired');
+            }
+        }, 320);
     }
 })();

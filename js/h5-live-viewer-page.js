@@ -162,6 +162,7 @@
             var meLv = FLFanClub.snap && FLFanClub.snap() ? FLFanClub.snap().level : null;
             if (FLFanClub.pushGiftBanner) FLFanClub.pushGiftBanner({ name: '我', gift: '钻石', levelObj: meLv });
             FLFanClub.notifyGift(6, '钻石');
+            if (window.FLLiveStickers && FLLiveStickers.notifyGift) FLLiveStickers.notifyGift('钻石');
         }
     });
     document.getElementById('lvBtnShare')?.addEventListener('click', function () {
