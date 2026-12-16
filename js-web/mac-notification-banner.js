@@ -1,6 +1,8 @@
 /**
  * macOS 风格系统通知 · 右上角侧边滑入
- * API: FL_macNotify({ title, body, app, time, icon, iconUrl, thumb, href, duration, actions })
+ * API: FL_macNotify({ title, body, app, time, icon, iconUrl, thumb, href, detail, duration, actions })
+ * 打赏 thumb 规则：作品/动态/直播打赏 → 传作品首图/封面；创作者主页打赏 → 不传 thumb
+ * detail：有则优先走通知页 nfOvlDetail 弹层（与列表点击一致），无弹层时再跳 href
  */
 (function (global) {
     if (global.FL_macNotify) return;
@@ -33,6 +35,19 @@
         card.classList.remove('is-visible');
         card.classList.add('is-leaving');
         setTimeout(function () { card.remove(); }, 340);
+    }
+
+    /** 优先打开通知页同款详情弹层；无弹层时再跳转 fallbackHref */
+    function openNotifyDetail(payload, fallbackHref) {
+        if (typeof global.FL_nfOpenDetailPayload === 'function' &&
+            global.FL_nfOpenDetailPayload(payload || {})) {
+            return true;
+        }
+        if (fallbackHref) {
+            location.href = fallbackHref;
+            return true;
+        }
+        return false;
     }
 
     function notify(opts) {
@@ -86,6 +101,12 @@
             if (e.target.closest('.mac-notify-close') || e.target.closest('.mac-notify-actions')) return;
             if (typeof opts.onClick === 'function') {
                 opts.onClick(opts);
+                dismiss(card);
+                return;
+            }
+            if (opts.detail) {
+                openNotifyDetail(opts.detail, opts.href);
+                dismiss(card);
                 return;
             }
             if (opts.href) location.href = opts.href;
@@ -97,6 +118,7 @@
                 var id = btn.getAttribute('data-mac-act');
                 var action = (opts.actions || []).find(function (a) { return a.id === id; });
                 if (action && typeof action.onClick === 'function') action.onClick(opts);
+                else if (action && action.detail) openNotifyDetail(action.detail, action.href || opts.href);
                 else if (action && action.href) location.href = action.href;
                 dismiss(card);
             });
@@ -123,18 +145,40 @@
 
     /** 预置演示场景 */
     global.FL_macNotifyPresets = {
-        tip: function () {
+        /**
+         * 打赏通知。opts.context: post|live|message|profile（默认 post）
+         * 作品相关打赏展示 cover/thumb（作品首图）；主页打赏不展示右侧图。
+         */
+        tip: function (opts) {
+            opts = opts || {};
+            var context = opts.context || 'post';
+            var isProfile = context === 'profile';
+            var title = isProfile ? 'Sophie 🌸 在你的主页打赏了你' : 'BlockTrader 打赏了你';
+            var body = isProfile ? '+28 USDT · 主页打赏' : '+50 USDT · 动态打赏';
+            var cover = opts.cover || opts.thumb || '';
+            if (!isProfile && !cover) {
+                cover = 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200';
+            }
+            var detail = {
+                title: title + ' ' + body,
+                type: isProfile ? '主页打赏' : '动态打赏',
+                time: '刚刚 · 收益通知'
+            };
+            var fallback = 'notifications.html?tab=unread';
             return notify({
-                title: 'BlockTrader 打赏了你',
-                body: '+50 USDT',
+                title: title,
+                body: body,
                 icon: 'fa-gift',
-                thumb: 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=200',
-                href: 'notifications.html?tab=unread',
+                thumb: isProfile ? '' : cover,
+                detail: detail,
+                href: fallback,
                 actions: [
-                    { id: 'thanks', label: '感谢', primary: true },
-                    { id: 'open', label: '查看', href: 'notifications.html?tab=unread' }
+                    { id: 'open', label: '查看', primary: true, detail: detail, href: fallback }
                 ]
             });
+        },
+        tipProfile: function () {
+            return global.FL_macNotifyPresets.tip({ context: 'profile' });
         },
         live: function () {
             return notify({

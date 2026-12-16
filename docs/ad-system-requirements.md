@@ -167,7 +167,7 @@
 | 用户 · 广告创建 | 广告位、名称、素材、文案、链接 | 7 步创编 `create`；直播间位仅平台可选（`userAllowed: false`） | ✅ |
 | 用户 · 素材校验 | 尺寸、格式、大小、必填、链接 | `FLAdService.validateMaterial` / `validateLink`；创编分步拦截 | ✅ |
 | 用户 · 广告列表 | 全部/审核中/待开始/投放中/暂停/结束/驳回（无「待支付」筛选项） | 中心 `data-ad-filter` + `renderList` | ✅ |
-| 用户 · 套餐选择 | 价格、天数、**有效曝光次数**、适用位；文案如「信息流·7天·有效曝光次数100次——10USDT」；**支付成功后才创建广告** | 步骤 4；`createAndPayAd` + 模拟支付 | ✅ |
+| 用户 · 套餐选择 | 可多选广告位；天数档合成套餐（价/次数按位加总、共享总池）；文案如「信息流+Banner·7天·共600次——49USDT」；**支付成功后才创建广告** | 步骤 4；`composePackageBundle` + `createAndPayAd` | ✅ |
 | 后台 · 广告位 | 信息流/Banner/直播间、启停、展示规则 | `ads-slots.html`；启停 +「展示规则」弹窗 | ✅ |
 | 后台 · 套餐 | 新增、编辑、上下架、价格、天数、**有效曝光次数**、适用位 | `ads-packages.html`；新增弹窗 + 行内编辑 + 可售开关 | ✅ |
 | 后台 · 广告管理 | 列表、详情、筛选、暂停/恢复/下架 | `ads-list.html` / `ads-review.html` | ✅ |
@@ -203,9 +203,9 @@
 | 实体 | 要点 |
 |---|---|
 | **Advertiser** | `uid`、`accountStatus`、申请信息、驳回原因、违规次数 |
-| **Ad** | 来源 `user`/`platform`、`brandLogoUrl`（品牌头像）、素材/文案/链接、`auditStatus`、`payStatus`、`deliveryStatus`、`contentVersion`、`versions[]` |
-| **Order** | `priceSnapshot`（下单时套餐价）、`durationDays`、`effectiveImpressions`、支付/退款状态、幂等键 |
-| **Package** | 广告位、`durationDays`、`effectiveImpressions`（有效曝光配额）、现价、`enabled`；历史订单不随改价变化 |
+| **Ad** | 来源 `user`/`platform`、`slotCodes[]`（兼容旧 `slotCode`）、`brandLogoUrl`、素材/文案/链接、`auditStatus`、`payStatus`、`deliveryStatus`、`contentVersion`、`versions[]`；多位时 `effectiveImpressions` 为共享总池配额 |
+| **Order** | `priceSnapshot`、`durationDays`、`effectiveImpressions`（共享总池）、`slotCodes`、`packageId`（单位 id 或 `BUNDLE:…`）、支付/退款状态、幂等键 |
+| **Package** | 仍 **一位一档** SKU：`slotCode`、`durationDays`、`effectiveImpressions`、现价、`enabled`；多选由下单时 `composePackageBundle` 按位加总合成快照，不新建组合 SKU；历史订单不随改价变化 |
 | **FinanceLedger** | 充值 / **冻结** / 消耗 / 退款；唯一单号；**不可删改**（原型）。冻结入账变，不单独推通知（见 §5.3.1） |
 | **Notice** | `type`：`pay_ok`/`pay_fail`/`audit_*`/`delivery_*`/`refund_*`；`read`；可选 `adId`/`orderId`（见 §5.3.1） |
 | **Risk / OpLog** | 异常事件、操作人/时间/原因 |
@@ -520,16 +520,38 @@ flowchart LR
 
 ### 9.2 套餐、排期与计费口径
 
-- **套餐（Package）** = **广告位 + 投放天数 + 有效曝光次数配额** + **一次付清** USDT（非按自然日逐日扣费，非按次 CPM/CPC 扣费）；下单时 `priceSnapshot` / `durationDays` / `effectiveImpressions` 快照，改价不影响历史订单。  
-  - 选项文案示例：`信息流·7天·有效曝光次数100次——10USDT`。  
-  - 字段：`durationDays`、`effectiveImpressions`、`priceUsdt`、`slotCode`、`name`。  
-- **有效曝光（Effective Impression）**（计配额口径，与原始展示次数区分）：  
-  1. **同一用户**对同一广告被推送 / 展示 **多次，只计 1 次**有效曝光；  
-  2. **3 个不同用户**各至少被推送 1 次 → 计 **3 次**有效曝光；  
-  3. 实现：按 `adId + viewerId` 去重累计（原型 `FLAdService.recordImpression` → `fl_ad_effective_imp_v1`）；达套餐 `effectiveImpressions` 后该广告不再进入投放候选（`underEffectiveQuota`）。  
-  4. 日频控（`freqCaps`）仍限制「同一用户当日最多展示几次」，**不改变**有效曝光去重定义。  
-- **排期**：用户填写 **开始时间**；**结束时间 = 开始 + 套餐 `durationDays`**（创编选套餐后自动写入，支付/提审前校验，允许 ±2 分钟误差）。  
-- **投放窗口**：仅在 `[startAt, endAt]` 且审核通过、已支付、`delivering`/`paused`、**且有效曝光未达配额** 时展示；到期或有效曝光耗尽即停投；**不按曝光/点击二次扣费**（一期一口价买断天数+有效曝光配额）。
+#### 多选广告位 · 研发调整说明（相对原「单选一位」）
+
+| | 内容 |
+|---|---|
+| **改什么** | ① 创编广告位 **单选 → 多选**（字段 `slotCodes[]`，兼容旧 `slotCode`）<br>② 同一天数档下，所选各位套餐 **价相加、有效曝光次数相加**，合成 **一笔订单 / 一个共享总池**<br>③ 有效曝光去重键改为 `adId + viewerId + slotCode`（按位分别计） |
+| **防占便宜** | 同用户可在多个位看到同一广告，但 **不同位各扣 1 次总池**；不能用一次配额换多位触达。总池耗尽或到期 → **所有已选位一并停投** |
+| **不改什么** | 后台套餐仍 **一位一档 SKU**（不建组合商品）；投放 / 排序 / 日频控仍按当前展示位；一口价与排期规则不变；**后台统计维度仍按广告汇总**，不必为多选拆位 |
+
+**有效曝光口径（计配额，与原始展示次数区分）**
+
+1. 同用户 · **同一广告位** · 多次展示 → 计 **1**  
+2. 同用户 · **不同广告位** 各见一次 → 各计 **1**（例：信息流 + Banner = 2）  
+3. 3 个不同用户各见至少一次 → 计 **3**
+
+**计价 / 下单**
+
+- 实付 = 各位可售套餐 `priceUsdt` 之和；总池 = 各位 `effectiveImpressions` 之和  
+- 文案例：`信息流+首页Banner·7天·有效曝光共600次（100+500）——49USDT`  
+- 多位时 `packageId = BUNDLE:id1+id2…`（`composePackageBundle`）；只选一位时与旧单选一致  
+
+**实现入口（原型）**
+
+- 合成：`FLAdService.composePackageBundle(slotCodes, durationDays)`  
+- 曝光：`recordImpression(adId, viewerId, slotCode)` → 去重键含 slot；`underEffectiveQuota(ad)` 看共享总池  
+- 投放：`getDeliveringAds(slotCode)` 候选 = `slotCodes` 含该位 **且** 总池未耗尽  
+
+**未变基线**
+
+- 套餐 = 广告位 + 天数 + 有效曝光配额 + 一次付清 USDT；下单快照 `priceSnapshot` / `durationDays` / `effectiveImpressions` / `slotCodes`，改价不影响历史单  
+- 排期：开始时间用户填；结束 = 开始 + `durationDays`  
+- 投放窗口：`[startAt, endAt]` + 已支付审核通过 + 总池未耗尽；**不按曝光/点击二次扣费**  
+- 日频控 `freqCaps[slot]` 仍按展示位限制当日次数，与有效曝光去重独立
 
 ### 9.3 资金字段与退款公式（已定 · 原型 `FLAdService.computeRefundQuote`）
 
@@ -585,7 +607,7 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 | 指标 | 公式 / 字段 | 异常口径 | 研发是否可采集 | 说明 |
 |---|---|---|---|---|
 | **曝光（原始）** | Σ `stats.impressions` | 风控异常流量可剔除 | ✅ 客户端可视曝光埋点上报 | 含同用户重复展示 |
-| **有效曝光** | Σ 去重观众数（`stats.effectiveImpressions` / `effectiveImpressionCount`） | 同用户多次只计 1；达套餐配额停投 | ✅ 与展示埋点同源，按 `adId+viewerId` 去重 | **套餐计配额口径**；见 §9.2 |
+| **有效曝光** | Σ 去重键数（`stats.effectiveImpressions` / `effectiveImpressionCount`） | 同用户同位多次只计 1，跨位各计 1；达共享总池停投 | ✅ 与展示埋点同源，按 `adId+viewerId+slotCode` 去重 | **套餐计配额口径**；见 §9.2 |
 | **点击** | Σ `stats.clicks` | 短时连点合并；异常点击不计有效 | ✅ CTA / Banner / 信息流卡点击埋点，带同一归因 ID | 与曝光同源 `adId` |
 | **CTR** | 有效点击 ÷ 有效曝光 × 100%（曝光=0 → 0%） | 分子分母皆为有效口径 | ✅ 派生，无需单独埋点 | 明细按单条广告算 |
 | **消耗 USDT** | Σ 已结转金额（展示字段 `stats.spend`，应对齐账变） | 退款回冲；暂停不自动结转 | ✅ **权威源 = 资金账变** `spend`/`refund` + 订单冻结结转，**非**按次计费 | 一期一口价，不按曝光/点击扣费 |
@@ -724,3 +746,5 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 本文档为广告系统 **唯一需求说明入口**（HTML 完整版：`docs/ad-system-requirements.html`；摘要版：`docs/guanggao.html`）。改 MD 后可执行 `node docs/_md2html-ad-req.js` 重新导出 HTML。原型迭代时同步更新本章与 `js/ad-system-api.js` / `js-web/ad-system-display-web.js` 行为，避免多份文档分叉。
 
 **近期展示相关变更（须与 §7 保持一致）：** WEB/H5 均展示首页 Banner 轮播；信息流原生帖按密度投放；创编含广告位样式预览；投放排序 + 兴趣匹配；创编必传品牌 LOGO；正文只展示文案；曝光频控 + 会话去重。**§7.3.1 / §7.7 已写清匹配投放算法**（过滤→打分→截断→铺排；Banner 100 条只取 Top5 轮播；`matchScore` 定义；禁止全量随机/按创建时间硬塞）。**§5.3.1 已汇总广告通知目录**（含「不单独做冻结通知」批注；全部已读）。
+
+**多选广告位（§9.2）：** 创编多选 + 按位加总价/次数 + 共享有效曝光总池；去重键 `adId+viewerId+slotCode`；后台 SKU / 统计维度 / 按位投放逻辑不改。详见 §9.2「多选广告位 · 研发调整说明」。

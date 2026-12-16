@@ -192,14 +192,14 @@
         if (!existing) host.parent.insertBefore(el, host.before);
 
         if (global.FLAdService && FLAdService.recordImpression) {
-            var key = 'fl_ad_imp_sess_' + ad.id;
+            var key = 'fl_ad_imp_sess_' + ad.id + '_live_room';
             try {
                 if (sessionStorage.getItem(key) !== '1') {
                     sessionStorage.setItem(key, '1');
-                    FLAdService.recordImpression(ad.id);
+                    FLAdService.recordImpression(ad.id, null, 'live_room');
                 }
             } catch (err) {
-                try { FLAdService.recordImpression(ad.id); } catch (e2) { /* ignore */ }
+                try { FLAdService.recordImpression(ad.id, null, 'live_room'); } catch (e2) { /* ignore */ }
             }
         }
     }

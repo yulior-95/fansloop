@@ -71,7 +71,12 @@
         '<div class="ad-wizard-steps"><span data-step="1" class="on">1 目标</span><span data-step="2">2 基础</span><span data-step="3">3 素材</span><span data-step="4">4 套餐</span><span data-step="5">5 支付</span></div>' +
         '<form id="adCreateForm" class="ad-form">' +
         '<section class="ad-step-panel on" data-step="1">' +
-        '<div class="ad-field"><label for="adFSlot">投放位置</label><select id="adFSlot" name="slotCode" class="ad-select-native"></select></div>' +
+        '<div class="ad-field" id="adSlotField">' +
+        '<label>投放位置 <span class="ad-muted" style="font-weight:400">可多选</span></label>' +
+        '<div class="ad-slot-checks" id="adFSlotChecks" role="group" aria-label="投放位置"></div>' +
+        '<input type="hidden" id="adFSlot" name="slotCode" value="">' +
+        '<p class="ad-muted ad-field-help">多选时价与有效曝光按位加总，共用一个曝光总池；跨位触达分别计次。</p>' +
+        '</div>' +
         '<div class="ad-field ad-slot-style-preview" id="adSlotStylePreview">' +
         '<label>展示样式预览</label>' +
         '<p class="ad-muted ad-field-help">该广告位在 WEB / H5 首页的大致形态（示意，非实时素材）。</p>' +
@@ -138,7 +143,8 @@
         '</div></div>' +
         '<div class="ad-step-actions"><button type="button" class="btn btn-secondary" data-prev>上一步</button><button type="button" class="btn btn-primary" data-next>下一步</button></div></section>' +
         '<section class="ad-step-panel" data-step="4">' +
-        '<div class="ad-field"><label for="adFPkg">套餐</label><select id="adFPkg" name="packageId" class="ad-select-native"></select></div>' +
+        '<div class="ad-field"><label for="adFPkg">套餐档位</label><select id="adFPkg" name="packageId" class="ad-select-native"></select></div>' +
+        '<div id="adPackageBreakdown" class="ad-package-breakdown" hidden></div>' +
         '<p class="ad-muted" id="adPackageMeta"></p>' +
         '<div class="ad-field"><label for="adFStart">投放开始时间</label><input id="adFStart" type="datetime-local" name="startAt"></div>' +
         '<div class="ad-field"><label for="adFEnd">投放结束时间</label><input id="adFEnd" type="datetime-local" name="endAt" readonly title="由套餐天数自动计算"></div>' +
@@ -210,7 +216,7 @@
         if (!document.querySelector('link[href*="ad-system.css"]')) {
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = scriptBase() + 'css/ad-system.css?v=20261202e';
+            link.href = scriptBase() + 'css/ad-system.css?v=20261212mslot1';
             document.head.appendChild(link);
         }
         if (!document.querySelector('link[href*="dev-glass-note"]')) {
@@ -240,8 +246,8 @@
         if (scriptsLoaded) return Promise.resolve();
         if (scriptsLoading) return scriptsLoading;
         var base = scriptBase();
-        scriptsLoading = loadScript(base + 'js/ad-system-store.js?v=20261202h5')
-            .then(function () { return loadScript(base + 'js/ad-system-api.js?v=20261202h5'); })
+        scriptsLoading = loadScript(base + 'js/ad-system-store.js?v=20261212mslot1')
+            .then(function () { return loadScript(base + 'js/ad-system-api.js?v=20261212mslot1'); })
             .then(function () { return loadScript(base + 'js/ad-center-promo-markup.js?v=20261125pkg'); })
             .then(function () { return loadScript(base + 'js/ad-advertiser-terms.js'); })
             .then(function () { return loadScript(base + 'js/ad-advertiser-apply-markup.js'); })
@@ -252,7 +258,7 @@
                     return loadScript(base + 'js-web/dev-glass-viewport.js');
                 }
             })
-            .then(function () { return loadScript(base + 'js/ad-system-user.js?v=20261202e'); })
+            .then(function () { return loadScript(base + 'js/ad-system-user.js?v=20261212mslot1'); })
             .then(function () { return loadScript(base + 'js/ad-settings-shell.js'); })
             .then(function () {
                 if (!global.FLAdStore || !global.FLAdService || !global.FLAdUser) {

@@ -97,31 +97,52 @@
     }
 
     function applyPackageSchedule(ad, packageId) {
-        var pkg = getPackage(packageId);
-        if (!pkg) return fail('套餐不存在');
+        var codes = normalizeSlotCodes(ad);
+        var resolved = resolvePackageBundle(packageId || ad.packageId, codes, ad.durationDays);
+        if (!resolved.ok) return resolved;
+        var bundle = resolved.data;
         if (!ad.startAt) return fail('请设置投放开始时间');
         var startMs = toMs(ad.startAt);
         if (!startMs) return fail('开始时间格式无效');
-        ad.endAt = new Date(startMs + pkg.durationDays * MS_DAY).toISOString();
-        ad.packageId = pkg.id;
-        ad.packageName = pkg.name;
-        ad.priceUsdt = pkg.priceUsdt;
-        ad.effectiveImpressions = pkg.effectiveImpressions || 0;
-        return ok({ endAt: ad.endAt, durationDays: pkg.durationDays, effectiveImpressions: ad.effectiveImpressions });
+        ad.endAt = new Date(startMs + bundle.durationDays * MS_DAY).toISOString();
+        ad.packageId = bundle.packageId;
+        ad.packageIds = bundle.packageIds;
+        ad.packageName = bundle.packageName;
+        ad.priceUsdt = bundle.priceUsdt;
+        ad.effectiveImpressions = bundle.effectiveImpressions || 0;
+        ad.durationDays = bundle.durationDays;
+        ad.slotCodes = bundle.slotCodes.slice();
+        ad.slotCode = bundle.slotCode;
+        return ok({
+            endAt: ad.endAt,
+            durationDays: bundle.durationDays,
+            effectiveImpressions: ad.effectiveImpressions,
+            slotCodes: ad.slotCodes,
+            priceUsdt: ad.priceUsdt
+        });
     }
 
     function validatePackageSchedule(ad) {
-        var pkg = getPackage(ad.packageId);
-        if (!pkg || !ad.startAt) return ok();
+        if (!ad || !ad.startAt) return ok();
+        var days = Number(ad.durationDays) || 0;
+        if (!days && ad.packageId) {
+            var resolved = resolvePackageBundle(ad.packageId, normalizeSlotCodes(ad), ad.durationDays);
+            if (resolved.ok) days = resolved.data.durationDays;
+        }
+        if (!days) {
+            var pkg = getPackage(ad.packageId);
+            if (pkg) days = pkg.durationDays;
+        }
+        if (!days) return ok();
         var startMs = toMs(ad.startAt);
-        var expectedEnd = startMs + pkg.durationDays * MS_DAY;
+        var expectedEnd = startMs + days * MS_DAY;
         if (!ad.endAt) {
             ad.endAt = new Date(expectedEnd).toISOString();
             return ok();
         }
         var endMs = toMs(ad.endAt);
         if (Math.abs(endMs - expectedEnd) > 120000) {
-            return fail('结束时间须为开始时间 +' + pkg.durationDays + ' 天（与所选套餐一致）');
+            return fail('结束时间须为开始时间 +' + days + ' 天（与所选套餐一致）');
         }
         return ok();
     }
@@ -134,9 +155,17 @@
         var startMs = toMs(ad.startAt);
         if (startMs == null) return fail('开始时间格式无效');
         var endMs = toMs(ad.endAt);
-        if (endMs == null && ad.packageId) {
-            var pkg = getPackage(ad.packageId);
-            if (pkg) endMs = startMs + pkg.durationDays * MS_DAY;
+        if (endMs == null) {
+            var daysPay = Number(ad.durationDays) || 0;
+            if (!daysPay && ad.packageId) {
+                var resolvedPay = resolvePackageBundle(ad.packageId, normalizeSlotCodes(ad), ad.durationDays);
+                if (resolvedPay.ok) daysPay = resolvedPay.data.durationDays;
+                else {
+                    var pkgPay = getPackage(ad.packageId);
+                    if (pkgPay) daysPay = pkgPay.durationDays;
+                }
+            }
+            if (daysPay) endMs = startMs + daysPay * MS_DAY;
         }
         if (endMs != null && endMs <= nowMs) {
             return fail('排期已结束，请先修改投放时间后再支付');
@@ -622,7 +651,142 @@
     }
 
     function getPackage(pkgId) {
+        if (!pkgId || String(pkgId).indexOf('BUNDLE:') === 0) return null;
         return FLAdStore.load().packages.filter(function (p) { return p.id === pkgId; })[0];
+    }
+
+    /** 归一化广告位列表；兼容旧数据仅有 slotCode */
+    function normalizeSlotCodes(src) {
+        if (!src) return [];
+        if (Array.isArray(src)) {
+            return src.filter(Boolean).filter(function (c, i, arr) { return arr.indexOf(c) === i; });
+        }
+        if (Array.isArray(src.slotCodes) && src.slotCodes.length) {
+            return src.slotCodes.filter(Boolean).filter(function (c, i, arr) { return arr.indexOf(c) === i; });
+        }
+        if (src.slotCode) return [src.slotCode];
+        return [];
+    }
+
+    function adHasSlot(ad, slotCode) {
+        if (!slotCode) return true;
+        var codes = normalizeSlotCodes(ad);
+        return codes.indexOf(slotCode) >= 0;
+    }
+
+    function slotShortLabel(code) {
+        if (code === 'home_banner') return '首页Banner';
+        if (code === 'live_room') return '直播间';
+        return '信息流';
+    }
+
+    /**
+     * 多广告位合成套餐：价与有效曝光按位加总（防占便宜）。
+     * 不新建后台 SKU；packageId 为单套餐 id 或 BUNDLE:id1+id2。
+     */
+    function composePackageBundle(slotCodes, durationDays) {
+        var codes = normalizeSlotCodes(slotCodes);
+        var days = Number(durationDays) || 0;
+        if (!codes.length) return fail('请选择投放位置');
+        if (!days) return fail('请选择套餐天数');
+        var all = FLAdStore.getPackages() || [];
+        var pkgs = [];
+        var i;
+        for (i = 0; i < codes.length; i++) {
+            var code = codes[i];
+            var p = all.filter(function (x) {
+                return x.enabled !== false && x.slotCode === code && Number(x.durationDays) === days;
+            })[0];
+            if (!p) return fail(slotShortLabel(code) + ' 暂无 ' + days + ' 天可售套餐');
+            pkgs.push(p);
+        }
+        var price = 0;
+        var impressions = 0;
+        var parts = [];
+        pkgs.forEach(function (p) {
+            price += Number(p.priceUsdt) || 0;
+            impressions += Number(p.effectiveImpressions) || 0;
+            parts.push(Number(p.effectiveImpressions) || 0);
+        });
+        price = Math.round(price * 100) / 100;
+        var name = codes.map(slotShortLabel).join('+') + '·' + days + '天·有效曝光共' + impressions + '次';
+        if (pkgs.length > 1) name += '（' + parts.join('+') + '）';
+        var packageId = pkgs.length === 1
+            ? pkgs[0].id
+            : ('BUNDLE:' + pkgs.map(function (p) { return p.id; }).join('+'));
+        return ok({
+            packageId: packageId,
+            packageIds: pkgs.map(function (p) { return p.id; }),
+            packageName: name,
+            priceUsdt: price,
+            effectiveImpressions: impressions,
+            durationDays: days,
+            slotCodes: codes.slice(),
+            slotCode: codes[0],
+            packages: pkgs
+        });
+    }
+
+    /** 解析单套餐或组合：支持 packageId / BUNDLE:… / slotCodes+durationDays */
+    function resolvePackageBundle(packageId, slotCodes, durationDays) {
+        var codes = normalizeSlotCodes(slotCodes);
+        var id = packageId ? String(packageId) : '';
+        if (id.indexOf('BUNDLE:') === 0) {
+            var ids = id.slice(7).split('+').filter(Boolean);
+            var pkgs = [];
+            var i;
+            for (i = 0; i < ids.length; i++) {
+                var p = getPackage(ids[i]);
+                if (!p) return fail('组合套餐缺少子套餐：' + ids[i]);
+                if (p.enabled === false) return fail('套餐已停售：' + (p.name || p.id));
+                pkgs.push(p);
+            }
+            if (!pkgs.length) return fail('套餐不存在');
+            var days = Number(pkgs[0].durationDays) || 0;
+            var resolvedCodes = pkgs.map(function (p) { return p.slotCode; });
+            if (codes.length) {
+                for (i = 0; i < codes.length; i++) {
+                    if (resolvedCodes.indexOf(codes[i]) < 0) {
+                        return fail('组合套餐与所选广告位不一致');
+                    }
+                }
+            }
+            return composePackageBundle(resolvedCodes, days);
+        }
+        var single = id ? getPackage(id) : null;
+        if (single) {
+            if (single.enabled === false) return fail('套餐已停售');
+            var days2 = Number(durationDays) || Number(single.durationDays) || 0;
+            if (codes.length > 1) {
+                return composePackageBundle(codes, days2 || single.durationDays);
+            }
+            if (codes.length === 1 && codes[0] !== single.slotCode) {
+                return composePackageBundle(codes, days2 || single.durationDays);
+            }
+            return composePackageBundle([single.slotCode], single.durationDays);
+        }
+        if (codes.length && durationDays) return composePackageBundle(codes, durationDays);
+        return fail('套餐不存在');
+    }
+
+    /** 所选广告位在可售套餐上的天数交集 */
+    function availablePackageDays(slotCodes) {
+        var codes = normalizeSlotCodes(slotCodes);
+        if (!codes.length) return [];
+        var all = FLAdStore.getPackages() || [];
+        var sets = codes.map(function (code) {
+            var days = {};
+            all.forEach(function (p) {
+                if (p.enabled !== false && p.slotCode === code && p.durationDays) {
+                    days[Number(p.durationDays)] = 1;
+                }
+            });
+            return days;
+        });
+        var first = sets[0];
+        return Object.keys(first).map(Number).filter(function (d) {
+            return sets.every(function (s) { return s[d]; });
+        }).sort(function (a, b) { return a - b; });
     }
 
     function pushNotice(uid, type, title, body, extra) {
@@ -645,7 +809,7 @@
     }
 
     function impressionKey() { return 'fl_ad_impressions_v1'; }
-    /** 有效曝光：按广告去重观众 uid，同用户多次推送只计 1 次 */
+    /** 有效曝光：按 adId + viewerId + slotCode 去重；跨位各计 1 次，共享总池 */
     function effectiveImpKey() { return 'fl_ad_effective_imp_v1'; }
 
     function todayKey() {
@@ -669,6 +833,11 @@
         localStorage.setItem(effectiveImpKey(), JSON.stringify(map));
     }
 
+    function effectiveViewerKey(viewerId, slotCode) {
+        viewerId = viewerId || 'demo-viewer';
+        return slotCode ? (viewerId + '|' + slotCode) : viewerId;
+    }
+
     function effectiveImpressionCount(adId) {
         var row = readEffectiveImps()[adId];
         if (!row || !row.viewers) return 0;
@@ -680,12 +849,14 @@
         if (ad.effectiveImpressions != null && Number(ad.effectiveImpressions) > 0) {
             return Number(ad.effectiveImpressions);
         }
+        var resolved = resolvePackageBundle(ad.packageId, normalizeSlotCodes(ad), ad.durationDays);
+        if (resolved.ok) return Number(resolved.data.effectiveImpressions) || 0;
         var pkg = getPackage(ad.packageId);
         if (pkg && pkg.effectiveImpressions != null) return Number(pkg.effectiveImpressions) || 0;
         return 0;
     }
 
-    /** 有效曝光未达套餐配额（平台广告不计配额） */
+    /** 有效曝光未达共享总池配额（平台广告不计配额） */
     function underEffectiveQuota(ad) {
         if (!ad || ad.source === 'platform') return true;
         var quota = packageEffectiveQuota(ad);
@@ -693,24 +864,47 @@
         return effectiveImpressionCount(ad.id) < quota;
     }
 
-    function recordImpression(adId, viewerId) {
+    function todayImpressionCount(adId, viewerId, slotCode) {
         viewerId = viewerId || 'demo-viewer';
+        var map = readImpressions();
+        var row = (map[viewerId] || {})[adId];
+        if (!row) return 0;
+        var day = todayKey();
+        if (slotCode && row[slotCode] && typeof row[slotCode] === 'object') {
+            return Number(row[slotCode][day]) || 0;
+        }
+        /* 兼容旧结构：map[viewer][adId][day] = n */
+        if (typeof row[day] === 'number') return Number(row[day]) || 0;
+        return 0;
+    }
+
+    function recordImpression(adId, viewerId, slotCode) {
+        viewerId = viewerId || 'demo-viewer';
+        var ad0 = null;
+        try { ad0 = FLAdStore.getAd(adId); } catch (e0) { ad0 = null; }
+        if (!slotCode && ad0) slotCode = normalizeSlotCodes(ad0)[0] || ad0.slotCode || '';
         var map = readImpressions();
         map[viewerId] = map[viewerId] || {};
         map[viewerId][adId] = map[viewerId][adId] || {};
         var day = todayKey();
-        map[viewerId][adId][day] = (map[viewerId][adId][day] || 0) + 1;
+        if (slotCode) {
+            map[viewerId][adId][slotCode] = map[viewerId][adId][slotCode] || {};
+            map[viewerId][adId][slotCode][day] = (map[viewerId][adId][slotCode][day] || 0) + 1;
+        } else {
+            map[viewerId][adId][day] = (map[viewerId][adId][day] || 0) + 1;
+        }
         writeImpressions(map);
 
-        /* 有效曝光：同一观众全周期只计 1 次 */
+        /* 有效曝光：同观众同广告位全周期只计 1；跨位分别计入共享总池 */
         var eff = readEffectiveImps();
         eff[adId] = eff[adId] || { viewers: {} };
-        var isNewViewer = !eff[adId].viewers[viewerId];
-        if (isNewViewer) {
-            eff[adId].viewers[viewerId] = 1;
+        var vKey = effectiveViewerKey(viewerId, slotCode);
+        var isNew = !eff[adId].viewers[vKey];
+        if (isNew) {
+            eff[adId].viewers[vKey] = 1;
             writeEffectiveImps(eff);
             try {
-                var ad = FLAdStore.getAd(adId);
+                var ad = ad0 || FLAdStore.getAd(adId);
                 if (ad) {
                     ad.stats = ad.stats || { impressions: 0, clicks: 0, spend: 0, conversions: 0 };
                     ad.stats.effectiveImpressions = effectiveImpressionCount(adId);
@@ -719,6 +913,7 @@
                 }
             } catch (e) { /* ignore */ }
         }
+        if (slotCode && map[viewerId][adId][slotCode]) return map[viewerId][adId][slotCode][day];
         return map[viewerId][adId][day];
     }
 
@@ -825,20 +1020,14 @@
         return st;
     }
 
-    function underFreqCap(ad, viewerId) {
+    function underFreqCap(ad, viewerId, slotCode) {
         viewerId = viewerId || 'demo-viewer';
+        slotCode = slotCode || (normalizeSlotCodes(ad)[0] || (ad && ad.slotCode) || '');
         var caps = FLAdStore.getFreqCaps();
-        var cap = caps[ad.slotCode];
+        var cap = caps[slotCode];
         if (!cap) return true;
-        var map = readImpressions();
-        var n = (((map[viewerId] || {})[ad.id] || {})[todayKey()]) || 0;
+        var n = todayImpressionCount(ad.id, viewerId, slotCode);
         return n < cap;
-    }
-
-    function todayImpressionCount(adId, viewerId) {
-        viewerId = viewerId || 'demo-viewer';
-        var map = readImpressions();
-        return (((map[viewerId] || {})[adId] || {})[todayKey()]) || 0;
     }
 
     /** 一期统一投放：不做地域 / 语言定向过滤 */
@@ -966,9 +1155,10 @@
         var gate = canCreatePaidAd(uid);
         if (!gate.ok) return gate;
         var ad = FLAdStore.getAd(adId);
-        var pkg = getPackage(packageId);
-        if (!ad || !pkg) return fail('广告或套餐不存在');
-        if (!pkg.enabled) return fail('套餐已停售');
+        if (!ad) return fail('广告或套餐不存在');
+        var resolved = resolvePackageBundle(packageId, normalizeSlotCodes(ad), ad.durationDays);
+        if (!resolved.ok) return resolved;
+        var bundle = resolved.data;
         var data = FLAdStore.load();
         data.orders = data.orders || [];
         var existing = data.orders.filter(function (o) {
@@ -978,10 +1168,14 @@
         if (existing && existing.payStatus === 'unpaid') return ok({ order: existing, reused: true });
         if (existing && existing.payStatus === 'failed') {
             existing.payStatus = 'unpaid';
-            existing.packageId = pkg.id;
-            existing.packageName = pkg.name;
-            existing.priceSnapshot = pkg.priceUsdt;
-            existing.durationDays = pkg.durationDays;
+            existing.packageId = bundle.packageId;
+            existing.packageIds = bundle.packageIds;
+            existing.packageName = bundle.packageName;
+            existing.priceSnapshot = bundle.priceUsdt;
+            existing.durationDays = bundle.durationDays;
+            existing.effectiveImpressions = bundle.effectiveImpressions || 0;
+            existing.slotCode = bundle.slotCode;
+            existing.slotCodes = bundle.slotCodes.slice();
             FLAdStore.save(data);
             return ok({ order: existing, reused: true });
         }
@@ -993,12 +1187,14 @@
             id: 'ORD' + Date.now(),
             adId: adId,
             uid: uid,
-            packageId: pkg.id,
-            packageName: pkg.name,
-            slotCode: pkg.slotCode,
-            priceSnapshot: pkg.priceUsdt,
-            durationDays: pkg.durationDays,
-            effectiveImpressions: pkg.effectiveImpressions || 0,
+            packageId: bundle.packageId,
+            packageIds: bundle.packageIds,
+            packageName: bundle.packageName,
+            slotCode: bundle.slotCode,
+            slotCodes: bundle.slotCodes.slice(),
+            priceSnapshot: bundle.priceUsdt,
+            durationDays: bundle.durationDays,
+            effectiveImpressions: bundle.effectiveImpressions || 0,
             payStatus: 'unpaid',
             paidAmount: 0,
             refundedAmount: 0,
@@ -1010,10 +1206,15 @@
         var adInData = (data.ads || []).filter(function (a) { return a.id === adId; })[0];
         if (adInData) {
             adInData.orderId = order.id;
-            adInData.packageId = pkg.id;
-            adInData.packageName = pkg.name;
+            adInData.packageId = bundle.packageId;
+            adInData.packageIds = bundle.packageIds;
+            adInData.packageName = bundle.packageName;
             adInData.payStatus = 'unpaid';
-            adInData.priceUsdt = pkg.priceUsdt;
+            adInData.priceUsdt = bundle.priceUsdt;
+            adInData.effectiveImpressions = bundle.effectiveImpressions || 0;
+            adInData.slotCodes = bundle.slotCodes.slice();
+            adInData.slotCode = bundle.slotCode;
+            adInData.durationDays = bundle.durationDays;
             if (!adInData.createdAt) adInData.createdAt = new Date().toISOString();
         }
         FLAdStore.save(data);
@@ -1035,24 +1236,29 @@
         }
         var gate = canCreatePaidAd(uid);
         if (!gate.ok) return gate;
-        var pkg = getPackage(packageId);
-        if (!pkg) return fail('套餐不存在');
-        if (!pkg.enabled) return fail('套餐已停售');
+        var codes = normalizeSlotCodes(adFields);
+        if (!codes.length) return fail('请选择投放位置');
+        var resolved = resolvePackageBundle(packageId, codes, adFields && adFields.durationDays);
+        if (!resolved.ok) return resolved;
+        var bundle = resolved.data;
         var data0 = FLAdStore.load();
         var bal0 = pocket(data0, uid).balance || 0;
-        if (bal0 < pkg.priceUsdt) {
-            return fail('余额不足，还需 ' + (pkg.priceUsdt - bal0).toFixed(2) + ' USDT');
+        if (bal0 < bundle.priceUsdt) {
+            return fail('余额不足，还需 ' + (bundle.priceUsdt - bal0).toFixed(2) + ' USDT');
         }
         var adId = (adFields && adFields.id) || FLAdStore.nextAdId();
         var ad = Object.assign({}, adFields || {}, {
             id: adId,
             advertiserUid: uid,
             source: 'user',
-            packageId: pkg.id,
-            packageName: pkg.name,
-            priceUsdt: pkg.priceUsdt,
-            effectiveImpressions: pkg.effectiveImpressions || 0,
-            slotCode: pkg.slotCode || (adFields && adFields.slotCode) || '',
+            packageId: bundle.packageId,
+            packageIds: bundle.packageIds,
+            packageName: bundle.packageName,
+            priceUsdt: bundle.priceUsdt,
+            effectiveImpressions: bundle.effectiveImpressions || 0,
+            durationDays: bundle.durationDays,
+            slotCode: bundle.slotCode,
+            slotCodes: bundle.slotCodes.slice(),
             payStatus: 'unpaid',
             auditStatus: 'none',
             deliveryStatus: 'pending_start',
@@ -1063,14 +1269,15 @@
             stats: (adFields && adFields.stats) || { impressions: 0, effectiveImpressions: 0, clicks: 0, spend: 0, conversions: 0 },
             createdAt: (adFields && adFields.createdAt) || new Date().toISOString()
         });
-        var sch = applyPackageSchedule(ad, packageId);
+        var sch = applyPackageSchedule(ad, bundle.packageId);
         if (!sch.ok) return sch;
         var schPay = assertSchedulePayable(ad);
         if (!schPay.ok) return schPay;
         var link = validateLink(ad.landingUrl);
         if (!link.ok) return link;
-        if (ad.slotCode === 'feed_video' && !ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
-        if (ad.slotCode === 'home_banner' || ad.slotCode === 'live_room') {
+        var hasFeed = adHasSlot(ad, 'feed_video');
+        if (hasFeed && !ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
+        if (!hasFeed) {
             ad.brandLogoUrl = '';
             ad.copy = '';
             ad.title = '';
@@ -1090,12 +1297,14 @@
             id: 'ORD' + Date.now(),
             adId: adId,
             uid: uid,
-            packageId: pkg.id,
-            packageName: pkg.name,
-            slotCode: pkg.slotCode,
-            priceSnapshot: pkg.priceUsdt,
-            durationDays: pkg.durationDays,
-            effectiveImpressions: pkg.effectiveImpressions || 0,
+            packageId: bundle.packageId,
+            packageIds: bundle.packageIds,
+            packageName: bundle.packageName,
+            slotCode: bundle.slotCode,
+            slotCodes: bundle.slotCodes.slice(),
+            priceSnapshot: bundle.priceUsdt,
+            durationDays: bundle.durationDays,
+            effectiveImpressions: bundle.effectiveImpressions || 0,
             payStatus: 'unpaid',
             paidAmount: 0,
             refundedAmount: 0,
@@ -1599,24 +1808,25 @@
         if (ad.deliveryStatus === 'delivering' || ad.deliveryStatus === 'active') {
             return fail('投放中不可改套餐，请先暂停');
         }
-        var pkg = getPackage(packageId);
-        if (!pkg) return fail('套餐不存在');
-        if (!pkg.enabled) return fail('套餐已停售');
+        var resolved = resolvePackageBundle(packageId, normalizeSlotCodes(ad), ad.durationDays);
+        if (!resolved.ok) return resolved;
+        var bundle = resolved.data;
         if (startAt) ad.startAt = startAt;
         if (!ad.startAt) return fail('请设置投放开始时间');
         var startMs = toMs(ad.startAt);
         if (startMs != null && startMs <= Date.now()) {
             return fail('投放开始时间须晚于当前时间');
         }
-        var samePkg = ad.packageId === packageId;
+        var samePkg = ad.packageId === bundle.packageId;
         /* 先校验排期，再动账，避免半截扣款 */
-        var schPre = applyPackageSchedule(ad, packageId);
+        var schPre = applyPackageSchedule(ad, bundle.packageId);
         if (!schPre.ok) return schPre;
         var schPay = assertSchedulePayable(ad);
         if (!schPay.ok) return schPay;
 
         if (samePkg) {
-            ad.slotCode = pkg.slotCode;
+            ad.slotCode = bundle.slotCode;
+            ad.slotCodes = bundle.slotCodes.slice();
             FLAdStore.save(data);
             try {
                 global.dispatchEvent(new CustomEvent('fl-ad-store-changed'));
@@ -1631,7 +1841,7 @@
         if (paidOrd) {
             back = Math.max(0, (paidOrd.paidAmount || paidOrd.priceSnapshot || 0) - (paidOrd.refundedAmount || 0));
         }
-        var price = pkg.priceUsdt;
+        var price = bundle.priceUsdt;
         var pkgAcc = pocket(data, ad.advertiserUid);
         var bal = pkgAcc.balance || 0;
         if (bal + back < price) {
@@ -1667,12 +1877,14 @@
             id: 'ORD' + Date.now(),
             adId: adId,
             uid: ad.advertiserUid,
-            packageId: pkg.id,
-            packageName: pkg.name,
-            slotCode: pkg.slotCode,
+            packageId: bundle.packageId,
+            packageIds: bundle.packageIds,
+            packageName: bundle.packageName,
+            slotCode: bundle.slotCode,
+            slotCodes: bundle.slotCodes.slice(),
             priceSnapshot: price,
-            durationDays: pkg.durationDays,
-            effectiveImpressions: pkg.effectiveImpressions || 0,
+            durationDays: bundle.durationDays,
+            effectiveImpressions: bundle.effectiveImpressions || 0,
             payStatus: 'paid',
             paidAmount: price,
             refundedAmount: 0,
@@ -1682,7 +1894,8 @@
             createdAt: new Date().toISOString(),
             idempotencyPaid: 'pkg-swap-' + adId + '-' + Date.now()
         };
-        ad.effectiveImpressions = pkg.effectiveImpressions || 0;
+        ad.effectiveImpressions = bundle.effectiveImpressions || 0;
+        ad.durationDays = bundle.durationDays;
         data.orders = data.orders || [];
         data.orders.unshift(newOrder);
         data.finance = data.finance || [];
@@ -1697,9 +1910,11 @@
             note: '改套餐·新订单支付冻结'
         });
 
-        ad.slotCode = pkg.slotCode;
-        ad.packageId = pkg.id;
-        ad.packageName = pkg.name;
+        ad.slotCode = bundle.slotCode;
+        ad.slotCodes = bundle.slotCodes.slice();
+        ad.packageId = bundle.packageId;
+        ad.packageIds = bundle.packageIds;
+        ad.packageName = bundle.packageName;
         ad.priceUsdt = price;
         ad.orderId = newOrder.id;
         ad.payStatus = 'paid';
@@ -2084,13 +2299,14 @@
             if (a.payStatus !== 'paid' && a.payStatus !== 'none' && a.source === 'user') return false;
             if (a.source === 'platform' && a.payStatus !== 'none' && a.payStatus !== 'paid') return false;
             if (a.deliveryStatus !== 'delivering') return false;
-            if (slotCode && a.slotCode !== slotCode) return false;
-            var slot = FLAdStore.getSlots().filter(function (s) { return s.code === a.slotCode; })[0];
+            if (slotCode && !adHasSlot(a, slotCode)) return false;
+            var checkCode = slotCode || normalizeSlotCodes(a)[0] || a.slotCode;
+            var slot = FLAdStore.getSlots().filter(function (s) { return s.code === checkCode; })[0];
             if (slot && slot.enabled === false) return false;
             var adv = advertiser(a.advertiserUid);
             if (adv && (adv.accountStatus === 'restricted' || adv.accountStatus === 'disabled')) return false;
             if (!audienceMatches(a, ctx)) return false;
-            if (!underFreqCap(a, ctx.viewerId)) return false;
+            if (!underFreqCap(a, ctx.viewerId, checkCode)) return false;
             if (!underEffectiveQuota(a)) return false;
             return true;
         });
@@ -2098,7 +2314,7 @@
         /* 未指定位：按位分别排序后拼接，避免混排冲刷某一广告位 */
         var out = [];
         ['feed_video', 'home_banner', 'live_room'].forEach(function (code) {
-            var part = list.filter(function (a) { return a.slotCode === code; });
+            var part = list.filter(function (a) { return adHasSlot(a, code); });
             out = out.concat(rankAdsForDelivery(part, code, ctx));
         });
         return out;
@@ -2272,6 +2488,12 @@
         requireAdminPerm: requireAdminPerm,
         mockRecharge: mockRecharge,
         getPackage: getPackage,
+        normalizeSlotCodes: normalizeSlotCodes,
+        adHasSlot: adHasSlot,
+        composePackageBundle: composePackageBundle,
+        resolvePackageBundle: resolvePackageBundle,
+        availablePackageDays: availablePackageDays,
+        slotShortLabel: slotShortLabel,
         REFUND_SERVICE_FEE_RATE: REFUND_SERVICE_FEE_RATE,
         computeRefundQuote: computeRefundQuote,
         computeRefundQuoteForOrder: computeRefundQuoteForOrder,

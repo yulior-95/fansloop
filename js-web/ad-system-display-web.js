@@ -106,7 +106,7 @@
             idx = (idx + 1) % els.length;
             els[idx].classList.add('is-on');
             if (dotEls[idx]) dotEls[idx].classList.add('is-on');
-            recordImpressionOnce(els[idx].getAttribute('data-ad-id'));
+            recordImpressionOnce(els[idx].getAttribute('data-ad-id'), 'home_banner');
         }, rotateMs);
     }
 
@@ -209,14 +209,15 @@
         return list.slice(0, max);
     }
 
-    function recordImpressionOnce(adId) {
+    function recordImpressionOnce(adId, slotCode) {
         if (!adId || !window.FLAdService || !FLAdService.recordImpression) return;
-        var key = 'fl_ad_imp_sess_' + adId;
+        slotCode = slotCode || '';
+        var key = 'fl_ad_imp_sess_' + adId + (slotCode ? ('_' + slotCode) : '');
         try {
             if (sessionStorage.getItem(key) === '1') return;
             sessionStorage.setItem(key, '1');
         } catch (err) { /* ignore */ }
-        FLAdService.recordImpression(adId);
+        FLAdService.recordImpression(adId, null, slotCode);
     }
 
     function clearBannerTimer() {
@@ -377,7 +378,7 @@
                 '</div>';
             slide.addEventListener('click', function () { openLanding(ad); });
             wrap.appendChild(slide);
-            if (i === 0) recordImpressionOnce(ad.id);
+            if (i === 0) recordImpressionOnce(ad.id, 'home_banner');
         });
 
         var closeBtn = document.createElement('button');
@@ -412,7 +413,7 @@
             if (slides.length > insertAt) track.insertBefore(slide, slides[insertAt]);
             else if (slides.length) track.insertBefore(slide, slides[slides.length - 1].nextSibling);
             else track.appendChild(slide);
-            recordImpressionOnce(feedAd.id);
+            recordImpressionOnce(feedAd.id, 'feed_video');
         });
         if (typeof window.FL_refreshFeedStacks === 'function') window.FL_refreshFeedStacks();
     }

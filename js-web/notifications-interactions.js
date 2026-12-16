@@ -285,13 +285,27 @@
         return false;
     }
 
+    function openDetailPayload(payload) {
+        payload = payload || {};
+        if (!document.getElementById('nfOvlDetail')) return false;
+        var titleEl = document.getElementById('nfDetailTitle');
+        var typeEl = document.getElementById('nfDetailType');
+        var timeEl = document.getElementById('nfDetailTime');
+        if (titleEl) titleEl.textContent = payload.title || '通知详情';
+        if (typeEl) typeEl.textContent = payload.type || '通知';
+        if (timeEl) timeEl.textContent = payload.time || '—';
+        openOvl('nfOvlDetail');
+        return true;
+    }
+
     function openDetailFromItem(item) {
         if (tryOpenAnnouncement(item)) return;
         var typeTag = item.querySelector('.nf-meta span')?.textContent || '通知';
-        document.getElementById('nfDetailTitle').textContent = item.querySelector('.nf-text')?.innerText?.slice(0, 80) || '通知详情';
-        document.getElementById('nfDetailType').textContent = typeTag;
-        document.getElementById('nfDetailTime').textContent = item.querySelector('.nf-meta')?.textContent?.replace(/\s+/g, ' ') || '—';
-        openOvl('nfOvlDetail');
+        openDetailPayload({
+            title: item.querySelector('.nf-text')?.innerText?.slice(0, 80) || '通知详情',
+            type: typeTag,
+            time: item.querySelector('.nf-meta')?.textContent?.replace(/\s+/g, ' ') || '—'
+        });
     }
 
     document.getElementById('btnNfReplySend')?.addEventListener('click', function () {
@@ -326,4 +340,5 @@
 
     window.FL_nfToast = toast;
     window.FL_nfOpenDetail = openDetailFromItem;
+    window.FL_nfOpenDetailPayload = openDetailPayload;
 })();

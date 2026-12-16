@@ -100,6 +100,13 @@
         return code || '—';
     }
 
+    function slotNamesOf(ad) {
+        var codes = (FLAdService.normalizeSlotCodes && FLAdService.normalizeSlotCodes(ad)) ||
+            (ad && ad.slotCodes) || (ad && ad.slotCode ? [ad.slotCode] : []);
+        if (!codes.length) return '—';
+        return codes.map(slotName).join(' + ');
+    }
+
     function fmtDateRange(start, end) {
         function d(iso) {
             if (!iso) return '—';
@@ -207,8 +214,8 @@
             '<span class="ad-badge ' + esc(st.cls) + '">' + esc(st.label) + '</span>' +
             (showHint ? '<span class="ad-row-next">' + esc(st.hint) + '</span>' : '');
         var subParts = isH5
-            ? [slotName(a.slotCode), fmtDateRange(a.startAt, a.endAt)]
-            : [slotName(a.slotCode), fmtDateRange(a.startAt, a.endAt)];
+            ? [slotNamesOf(a), fmtDateRange(a.startAt, a.endAt)]
+            : [slotNamesOf(a), fmtDateRange(a.startAt, a.endAt)];
         if (!isH5 && a.packageName) subParts.push(a.packageName);
         var imp = a.stats && a.stats.impressions ? a.stats.impressions : 0;
         if (!isH5 && imp > 0) subParts.push(imp.toLocaleString() + ' 曝光');
@@ -732,6 +739,9 @@
     /** 套餐选项文案：信息流·7天·有效曝光次数100次——10USDT */
     function formatPackageOptionLabel(p) {
         if (!p) return '—';
+        if (p.packageName && p.priceUsdt != null) {
+            return p.packageName + '——' + p.priceUsdt + 'USDT';
+        }
         var name = p.name;
         if (!name || String(name).indexOf('有效曝光') < 0) {
             var slotShort = p.slotCode === 'home_banner' ? '首页Banner' : (p.slotCode === 'live_room' ? '直播间' : '信息流');
@@ -740,13 +750,33 @@
         return name + '——' + p.priceUsdt + 'USDT';
     }
 
-    function populatePackages(slotCode) {
+    function currentBundle() {
+        var sel = qs('[name="packageId"]');
+        if (!sel || !sel.value) return null;
+        var r = FLAdService.resolvePackageBundle(sel.value, currentSlotCodes());
+        return r && r.ok ? r.data : null;
+    }
+
+    function populatePackages() {
         var sel = qs('[name="packageId"]');
         if (!sel) return;
-        var pkgs = FLAdStore.getPackages().filter(function (p) { return p.enabled && (!slotCode || p.slotCode === slotCode); });
-        sel.innerHTML = pkgs.map(function (p) {
-            return '<option value="' + p.id + '">' + formatPackageOptionLabel(p) + '</option>';
-        }).join('');
+        var codes = currentSlotCodes();
+        var daysList = (FLAdService.availablePackageDays && FLAdService.availablePackageDays(codes)) || [];
+        var opts = [];
+        daysList.forEach(function (days) {
+            var r = FLAdService.composePackageBundle(codes, days);
+            if (!r.ok) return;
+            var b = r.data;
+            opts.push({
+                value: b.packageId,
+                label: formatPackageOptionLabel(b)
+            });
+        });
+        sel.innerHTML = opts.length
+            ? opts.map(function (o) {
+                return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>';
+            }).join('')
+            : '<option value="">所选广告位暂无共同可售天数档</option>';
         updatePackageMeta();
         sel.onchange = function () {
             updatePackageMeta();
@@ -761,41 +791,55 @@
     }
 
     function updatePackageMeta() {
-        var sel = qs('[name="packageId"]');
         var el = qs('#adPackageMeta');
-        if (!sel || !el) return;
-        var p = FLAdService.getPackage(sel.value);
-        if (!p) { el.textContent = ''; return; }
-        var cover = '';
-        if (p.slotCode === 'home_banner') cover = ' · 含 Web 横幅与 H5 图章 / 弹框展示';
-        el.textContent = '一口价套餐 · 投放 ' + p.durationDays + ' 天 · 有效曝光 ' + (p.effectiveImpressions || 0) +
-            ' 次（同用户多次只计 1 次）· ' + slotLabel(p.slotCode) + ' · 一次支付 ' + p.priceUsdt + ' USDT' + cover;
+        var box = qs('#adPackageBreakdown');
+        var b = currentBundle();
+        if (!el) return;
+        if (!b) {
+            el.textContent = currentSlotCodes().length ? '请选择套餐档位' : '请先选择投放位置';
+            if (box) { box.hidden = true; box.innerHTML = ''; }
+            return;
+        }
+        var cover = b.slotCodes.indexOf('home_banner') >= 0 ? ' · 含 Web 横幅与 H5 图章 / 弹框展示' : '';
+        el.textContent = '一口价 · ' + b.durationDays + ' 天 · 共享有效曝光总池 ' + (b.effectiveImpressions || 0) +
+            ' 次（同用户同位多次只计 1；跨位各计 1）· 一次支付 ' + b.priceUsdt + ' USDT' + cover;
+        if (box) {
+            var rows = (b.packages || []).map(function (p) {
+                return '<div class="ad-package-breakdown-row"><span>' + esc(slotLabel(p.slotCode)) +
+                    '</span><strong>' + esc(String(p.effectiveImpressions || 0)) + ' 次 · ' +
+                    esc(String(p.priceUsdt)) + ' USDT</strong></div>';
+            }).join('');
+            box.innerHTML = rows +
+                '<div class="ad-package-breakdown-row ad-package-breakdown-total"><span>合计</span><strong>' +
+                esc(String(b.effectiveImpressions || 0)) + ' 次 · ' + esc(String(b.priceUsdt)) + ' USDT</strong></div>';
+            box.hidden = !rows;
+        }
     }
 
     function renderPayConfirm(draft) {
         var box = qs('#adPayConfirmBox');
         if (!box) return;
-        var pkgSel = qs('[name="packageId"]');
-        var pkg = pkgSel && FLAdService.getPackage(pkgSel.value);
+        var b = currentBundle();
         var acc = FLAdStore.load().account;
         var name = draft.name || (qs('[name="name"]') || {}).value || '—';
-        var price = pkg ? pkg.priceUsdt : '—';
-        var enough = pkg && Number(acc.balance) >= Number(pkg.priceUsdt);
+        var price = b ? b.priceUsdt : '—';
+        var enough = b && Number(acc.balance) >= Number(b.priceUsdt);
         box.innerHTML =
             '<div class="ad-pay-card">' +
             '<div class="ad-pay-card-hd"><i class="fa-solid fa-receipt" aria-hidden="true"></i><div><h4>确认支付</h4><p>支付成功后才会创建广告并提交审核</p></div></div>' +
             '<div class="ad-pay-rows">' +
             '<div class="ad-pay-row"><span>广告名称</span><strong>' + esc(name) + '</strong></div>' +
-            '<div class="ad-pay-row"><span>套餐</span><strong>' + esc(pkg ? formatPackageOptionLabel(pkg) : '—') + '</strong></div>' +
-            '<div class="ad-pay-row"><span>投放天数</span><strong>' + esc(pkg ? (pkg.durationDays + ' 天') : '—') + '</strong></div>' +
-            '<div class="ad-pay-row"><span>有效曝光</span><strong>' + esc(pkg ? ((pkg.effectiveImpressions || 0) + ' 次') : '—') + '</strong></div>' +
+            '<div class="ad-pay-row"><span>广告位</span><strong>' + esc(b ? b.slotCodes.map(slotLabel).join(' + ') : '—') + '</strong></div>' +
+            '<div class="ad-pay-row"><span>套餐</span><strong>' + esc(b ? formatPackageOptionLabel(b) : '—') + '</strong></div>' +
+            '<div class="ad-pay-row"><span>投放天数</span><strong>' + esc(b ? (b.durationDays + ' 天') : '—') + '</strong></div>' +
+            '<div class="ad-pay-row"><span>有效曝光总池</span><strong>' + esc(b ? ((b.effectiveImpressions || 0) + ' 次') : '—') + '</strong></div>' +
             '<div class="ad-pay-row ad-pay-row--price"><span>应付金额</span><strong>' + esc(String(price)) + ' <small>USDT</small></strong></div>' +
             '</div>' +
             '<div class="ad-pay-balance">' +
             '<div><span>可用余额</span><b>' + esc(String(acc.balance)) + ' USDT</b></div>' +
             '<div><span>已冻结</span><b>' + esc(String(acc.frozen || 0)) + ' USDT</b></div>' +
             '<div class="' + (enough ? 'is-ok' : 'is-warn') + '"><span>支付后可用</span><b>' +
-            (pkg ? esc(String(Math.round((Number(acc.balance) - Number(pkg.priceUsdt)) * 100) / 100)) : '—') +
+            (b ? esc(String(Math.round((Number(acc.balance) - Number(b.priceUsdt)) * 100) / 100)) : '—') +
             ' USDT</b></div>' +
             '</div>' +
             '</div>';
@@ -1026,9 +1070,9 @@
         if (urlField) urlField.hidden = isCreator;
     }
 
-    /** 按广告位显隐：信息流要标题/文案/LOGO；首页 Banner 全隐藏（通栏图即可） */
+    /** 按广告位显隐：含信息流时要标题/文案/LOGO */
     function syncCopyField() {
-        var isFeed = currentSlotCode() === 'feed_video';
+        var isFeed = hasSlotSelected('feed_video');
         var titleField = qs('#adTitleField');
         var titleEl = qs('#adFTitle') || qs('[name="title"]');
         var copyField = qs('#adCopyField');
@@ -1093,24 +1137,72 @@
     }
 
     function populateSlotSelect() {
-        var sel = qs('[name="slotCode"]');
-        if (!sel) return;
-        /* 用户端可投的广告位，另加直播间广告 */
+        var box = qs('#adFSlotChecks');
+        var hidden = qs('#adFSlot') || qs('[name="slotCode"]');
+        if (!box) return;
         var labelOverride = { live_room: '直播间广告' };
         var slots = FLAdStore.getSlots().filter(function (s) {
             return s.enabled && (s.userAllowed || s.code === 'live_room');
         });
-        sel.innerHTML = slots.map(function (s) {
+        var prev = currentSlotCodes();
+        if (!prev.length && slots[0]) prev = [slots[0].code];
+        box.innerHTML = slots.map(function (s) {
             var name = labelOverride[s.code] || s.name;
-            return '<option value="' + esc(s.code) + '">' + esc(name) + '</option>';
+            var on = prev.indexOf(s.code) >= 0;
+            return '<label class="ad-slot-check' + (on ? ' is-on' : '') + '">' +
+                '<input type="checkbox" name="slotCodes" value="' + esc(s.code) + '"' + (on ? ' checked' : '') + '>' +
+                '<span>' + esc(name) + '</span></label>';
         }).join('');
-        if (slots[0]) sel.value = slots[0].code;
-        enhanceAdSelect(sel);
+        function syncHidden() {
+            var codes = currentSlotCodes();
+            if (hidden) hidden.value = codes[0] || '';
+            box.querySelectorAll('.ad-slot-check').forEach(function (lab) {
+                var inp = lab.querySelector('input');
+                lab.classList.toggle('is-on', !!(inp && inp.checked));
+            });
+        }
+        box.onchange = function () {
+            syncHidden();
+            onSlotSelectionChanged();
+        };
+        syncHidden();
+    }
+
+    function currentSlotCodes() {
+        var box = qs('#adFSlotChecks');
+        if (box && box.querySelectorAll('input[name="slotCodes"]').length) {
+            var checked = [];
+            box.querySelectorAll('input[name="slotCodes"]:checked').forEach(function (el) {
+                if (el.value) checked.push(el.value);
+            });
+            return checked;
+        }
+        var slot = qs('#adFSlot') || qs('[name="slotCode"]');
+        return slot && slot.value ? [slot.value] : [];
+    }
+
+    function hasSlotSelected(code) {
+        return currentSlotCodes().indexOf(code) >= 0;
     }
 
     function currentSlotCode() {
-        var slot = qs('[name="slotCode"]');
-        return slot && slot.value ? slot.value : 'feed_video';
+        var codes = currentSlotCodes();
+        return codes[0] || 'feed_video';
+    }
+
+    function onSlotSelectionChanged() {
+        populatePackages();
+        updateMaterialHint();
+        syncCopyField();
+        syncSlotStylePreview();
+        syncScheduleEndFromPackage();
+        var zone = qs('#adMaterialZone');
+        var roleBox = qs('#adBannerRoleBox');
+        if (roleBox) roleBox.hidden = !hasSlotSelected('home_banner');
+        if (zone) {
+            /* Banner 专有角色区与通用上传区可并存 */
+            zone.hidden = hasSlotSelected('home_banner') && currentSlotCodes().length === 1;
+        }
     }
 
     function materialMaxImages(slotCode) {
@@ -1148,34 +1240,47 @@
         var formats = qs('#adMaterialFormats') || qs('.ad-upload-formats');
         var help = qs('#adMaterialFieldHelp');
         var input = qs('#adMaterialInput');
+        var codes = currentSlotCodes();
         var slotCode = currentSlotCode();
         var rule = FLAdService.MATERIAL_RULES && FLAdService.MATERIAL_RULES[slotCode];
-        var maxImg = materialMaxImages(slotCode);
+        var maxImg = materialMaxImages(hasSlotSelected('feed_video') ? 'feed_video' : slotCode);
+        var onlyBanner = codes.length === 1 && codes[0] === 'home_banner';
+        var onlyLive = codes.length === 1 && codes[0] === 'live_room';
         if (hint) {
-            hint.textContent = slotCode === 'live_room'
-                ? '直播间广告仅 1 张图，不可视频。须精确上传 1440×160（9:1）。'
-                : (rule ? rule.hint : '请上传广告展示内容');
+            if (onlyLive) {
+                hint.textContent = '直播间广告仅 1 张图，不可视频。须精确上传 1440×160（9:1）。';
+            } else if (onlyBanner) {
+                hint.textContent = '请在下方分别上传 Web 横幅、H5 图章、H5 弹框三套图。';
+            } else if (codes.length > 1) {
+                hint.textContent = '已选多广告位：请按各位要求分别备齐素材（信息流图/视频、Banner 三套图、直播间 1440×160）。';
+            } else {
+                hint.textContent = rule ? rule.hint : '请上传广告展示内容';
+            }
         }
         if (help) {
-            if (slotCode === 'home_banner' && rule) {
-                help.innerHTML =
-                    '首页 Banner 须同时上传 <strong>三套图</strong>，缺一不可：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）。<br>' +
-                    '格式：JPG / PNG / WebP，不可视频。尺寸必须与标准像素完全一致，不符会提示当前尺寸。不新建广告位，套餐仍是首页 Banner。';
-            } else if (slotCode === 'live_room' && rule) {
-                help.innerHTML =
-                    '直播间推广 <strong>仅 1 张图片</strong>，不可上传视频；不展示标题/LOGO。<br>' +
-                    '格式：' + esc(rule.formatsLabel || 'JPG / PNG / WebP') + ' · ≤500KB<br>' +
-                    '标准出图：必须 <strong>' + esc(rule.recommendedSize || '1440×160') + '</strong>（宽高比 ' + esc(rule.aspectLabel || '9:1') + '），其它尺寸将报错。<br>' +
-                    '适配说明：小屏按比例缩小显示，不会糊；WEB / H5 同一张图，不裁剪。';
+            var parts = [];
+            if (hasSlotSelected('home_banner')) {
+                parts.push('首页 Banner 须同时上传 <strong>三套图</strong>：Web 横幅 2400×300、H5 图章 168×84、H5 弹框 840×1120。');
+            }
+            if (hasSlotSelected('live_room')) {
+                parts.push('直播间须精确上传 <strong>1440×160</strong> 横幅图（不可视频）。');
+            }
+            if (hasSlotSelected('feed_video')) {
+                parts.push('信息流：图片可多选，或 1 个视频；需品牌 LOGO 与文案。');
+            }
+            if (parts.length) {
+                help.innerHTML = parts.join('<br>');
             } else {
                 help.textContent = '观众实际看到的画面。图片可一次选多张；视频只能上传 1 个，且不可与图片混用。';
             }
         }
         if (formats) {
-            if (slotCode === 'home_banner') {
+            if (onlyBanner) {
                 formats.textContent = '三套都要传 · Web 2400×300 · 图章 168×84 · 弹框 840×1120';
-            } else if (slotCode === 'live_room') {
+            } else if (onlyLive) {
                 formats.textContent = '仅 1 张图 · 禁视频 · 必须 1440×160（9:1）';
+            } else if (hasSlotSelected('feed_video')) {
+                formats.textContent = '图片可多选（最多 ' + maxImg + ' 张）· 视频仅 1 个';
             } else if (rule && rule.allowVideo) {
                 formats.textContent = '图片可多选（最多 ' + maxImg + ' 张）· 视频仅 1 个';
             } else {
@@ -1185,13 +1290,14 @@
             }
         }
         if (input && FLAdService.materialAccept) {
-            input.accept = FLAdService.materialAccept(slotCode);
-            input.multiple = slotCode === 'home_banner' ? false : maxImg > 1;
+            var acceptSlot = hasSlotSelected('feed_video') ? 'feed_video' : (onlyLive ? 'live_room' : slotCode);
+            input.accept = FLAdService.materialAccept(acceptSlot);
+            input.multiple = onlyBanner || onlyLive ? false : maxImg > 1;
         }
         var zone = qs('#adMaterialZone');
         var roleBox = qs('#adBannerRoleBox');
-        if (zone) zone.hidden = slotCode === 'home_banner';
-        if (roleBox) roleBox.hidden = slotCode !== 'home_banner';
+        if (zone) zone.hidden = onlyBanner;
+        if (roleBox) roleBox.hidden = !hasSlotSelected('home_banner');
     }
 
     var BANNER_ROLES = [
@@ -1296,7 +1402,7 @@
             zone.parentNode.insertBefore(box, zone.nextSibling);
         }
         if (!box.querySelector('[data-role="h5_chip"]')) box.innerHTML = bannerRoleBoxHtml();
-        box.hidden = currentSlotCode() !== 'home_banner';
+        box.hidden = !hasSlotSelected('home_banner');
         if (box.getAttribute('data-bound') === '1') {
             renderBannerRoles(draft);
             return;
@@ -1790,16 +1896,14 @@
     function syncScheduleEndFromPackage() {
         var startEl = qs('[name="startAt"]');
         var endEl = qs('[name="endAt"]');
-        var pkgSel = qs('[name="packageId"]');
-        if (!startEl || !endEl || !pkgSel || !pkgSel.value || !startEl.value) return;
-        var pkg = FLAdService.getPackage(pkgSel.value);
-        if (!pkg) return;
+        var b = currentBundle();
+        if (!startEl || !endEl || !b || !startEl.value) return;
         var start = new Date(startEl.value);
         if (isNaN(start.getTime())) return;
-        endEl.value = toDatetimeLocalValue(new Date(start.getTime() + pkg.durationDays * 86400000));
+        endEl.value = toDatetimeLocalValue(new Date(start.getTime() + b.durationDays * 86400000));
         endEl.readOnly = true;
         var hint = qs('#adScheduleHint');
-        if (hint) hint.textContent = '结束时间 = 开始 + ' + pkg.durationDays + ' 天（套餐「' + pkg.name + '」）';
+        if (hint) hint.textContent = '结束时间 = 开始 + ' + b.durationDays + ' 天（套餐「' + b.packageName + '」）';
     }
 
     function initWizard() {
@@ -1816,6 +1920,7 @@
             populateCreatorSelect();
             syncLandingFields();
             syncCopyField();
+            onSlotSelectionChanged();
             enhanceAdFormSelects(form);
             if (form._adWizard && form._adWizard.reset) form._adWizard.reset();
             return;
@@ -1853,7 +1958,11 @@
         function validateStep(n) {
             clearFieldErrors();
             if (n === 1) {
-                if (!requireField('[name="slotCode"]', '请选择投放位置')) return false;
+                if (!currentSlotCodes().length) {
+                    markFieldInvalid(qs('#adSlotField') || qs('#adFSlotChecks'));
+                    toast('请至少选择一个投放位置');
+                    return false;
+                }
                 if (!requireField('[name="landingType"]', '请选择用户点广告后去哪')) return false;
                 var landingType = (qs('[name="landingType"]') || {}).value || 'creator';
                 if (landingType === 'creator' || landingType === 'live') {
@@ -1889,7 +1998,7 @@
                 syncCopyField();
                 if (!requireField('[name="name"]', '请填写广告名称')) return false;
                 if (!requireField('[name="type"]', '请选择广告类型')) return false;
-                if (currentSlotCode() === 'feed_video') {
+                if (hasSlotSelected('feed_video')) {
                     if (!requireField('[name="title"]', '请填写对外标题')) return false;
                 } else {
                     var titleEl = qs('#adFTitle') || qs('[name="title"]');
@@ -1899,8 +2008,7 @@
             }
             if (n === 3) {
                 syncCopyField();
-                var isFeed = currentSlotCode() === 'feed_video';
-                if (isFeed) {
+                if (hasSlotSelected('feed_video')) {
                     if (!requireField('[name="copy"]', '请填写信息流文案')) return false;
                     if (!draft.brandLogoUrl) {
                         markFieldInvalid(qs('#adBrandLogoRow') || qs('#adBrandLogoField'));
@@ -1913,23 +2021,39 @@
                     draft.title = '';
                 }
                 syncDraftMaterials(draft);
-                if (currentSlotCode() === 'home_banner') {
-                    var missing = BANNER_ROLES.filter(function (spec) { return !bannerRoleOf(draft, spec.role); });
-                    if (missing.length) {
+                if (hasSlotSelected('home_banner')) {
+                    var missingBanner = BANNER_ROLES.filter(function (spec) { return !bannerRoleOf(draft, spec.role); });
+                    if (missingBanner.length) {
                         markFieldInvalid(qs('#adBannerRoleBox') || qs('#adMaterialZone'));
-                        toast('请上传' + missing[0].title + '（' + missing[0].spec + '）');
+                        toast('请上传' + missingBanner[0].title + '（' + missingBanner[0].spec + '）');
                         return false;
                     }
-                    return true;
+                }
+                if (hasSlotSelected('feed_video') || hasSlotSelected('live_room')) {
+                    var nonBannerMats = (draft.materials || []).filter(function (m) {
+                        return m && m.validated && m.role !== 'web_banner' && m.role !== 'h5_chip' && m.role !== 'h5_popup';
+                    });
+                    if (!nonBannerMats.length) {
+                        markFieldInvalid(qs('#adMaterialZone'));
+                        toast(hasSlotSelected('live_room') && !hasSlotSelected('feed_video')
+                            ? '请上传直播间横幅（1440×160）'
+                            : '请上传广告展示内容（可多张图片，或 1 个视频）');
+                        return false;
+                    }
                 }
                 if (!(draft.materials && draft.materials.length && draft.materialMeta && draft.materialMeta.validated)) {
                     markFieldInvalid(qs('#adMaterialZone'));
-                    toast('请上传广告展示内容（可多张图片，或 1 个视频）');
+                    toast('请上传符合规范的素材');
                     return false;
                 }
                 return true;
             }
             if (n === 4) {
+                if (!currentBundle()) {
+                    markFieldInvalid(qs('[name="packageId"]'));
+                    toast('请选择套餐档位');
+                    return false;
+                }
                 if (!requireField('[name="packageId"]', '请选择套餐')) return false;
                 if (!requireField('[name="startAt"]', '请选择投放开始时间')) return false;
                 syncScheduleEndFromPackage();
@@ -1981,37 +2105,7 @@
         if (landingSel) {
             landingSel.addEventListener('change', syncLandingFields);
         }
-        var slotSel = qs('[name="slotCode"]');
-        if (slotSel) slotSel.onchange = function () {
-            populatePackages(slotSel.value);
-            updateMaterialHint();
-            syncCopyField();
-            syncSlotStylePreview();
-            syncScheduleEndFromPackage();
-            if (draft.materials && draft.materials.length) {
-                var maxKeep = materialMaxImages(slotSel.value);
-                var ruleNow = FLAdService.MATERIAL_RULES && FLAdService.MATERIAL_RULES[slotSel.value];
-                var bad = draft.materials.some(function (m) {
-                    if (m.kind === 'video' && ruleNow && !ruleNow.allowVideo) return true;
-                    return !FLAdService.validateMaterial(slotSel.value, m, m.role).ok;
-                });
-                if (bad) {
-                    draft.materials = [];
-                    syncDraftMaterials(draft);
-                    renderMaterialGallery(draft);
-                    renderBannerRoles(draft);
-                    toast('已切换广告位，请按新规范重新上传素材');
-                } else {
-                    if (draft.materials.length > maxKeep) {
-                        draft.materials = draft.materials.slice(0, maxKeep);
-                        toast('该广告位仅支持 ' + maxKeep + ' 张图片，已自动保留前 ' + maxKeep + ' 张');
-                    }
-                    syncDraftMaterials(draft);
-                    renderMaterialGallery(draft);
-                }
-            }
-        };
-        populatePackages(slotSel ? slotSel.value : 'feed_video');
+        onSlotSelectionChanged();
         updateMaterialHint();
         bindBrandLogoUpload(draft);
         ensureBannerRoleBox(draft);
@@ -2097,11 +2191,18 @@
         function collect(d) {
             var f = qs('#adCreateForm');
             if (!f) return;
+            var codes = currentSlotCodes();
+            var b = currentBundle();
             d.name = f.name.value;
             d.type = f.type.value;
             d.title = f.title.value;
-            d.copy = (f.slotCode && f.slotCode.value === 'feed_video' && f.copy) ? f.copy.value : '';
-            d.slotCode = f.slotCode.value;
+            d.copy = (hasSlotSelected('feed_video') && f.copy) ? f.copy.value : '';
+            d.slotCodes = codes.slice();
+            d.slotCode = codes[0] || '';
+            if (b) {
+                d.durationDays = b.durationDays;
+                d.packageIds = b.packageIds;
+            }
             d.landingType = f.landingType.value === 'live' ? 'creator' : f.landingType.value;
             if (d.landingType === 'creator') {
                 var creatorSel = qs('#adFCreator') || qs('[name="creator"]') || qs('#adFLiveRoom') || qs('[name="liveRoom"]');
@@ -2348,7 +2449,7 @@
             '<div class="ad-detail-main">' +
             '<div class="ad-detail-badges">' + statusHtml + '</div>' +
             '<h2 class="ad-detail-name">' + esc(ad.name) + '</h2>' +
-            '<p class="ad-detail-meta">' + esc(ad.id) + ' · v' + esc(String(ad.contentVersion || 1)) + ' · ' + esc(slotName(ad.slotCode)) + '</p>' +
+            '<p class="ad-detail-meta">' + esc(ad.id) + ' · v' + esc(String(ad.contentVersion || 1)) + ' · ' + esc(slotNamesOf(ad)) + '</p>' +
             '</div></div>' +
             alertHtml +
             '<div class="ad-detail-section">' +
@@ -2356,13 +2457,16 @@
             '<div class="ad-detail-kv">' +
             '<div><span>套餐</span><strong>' + esc(ad.packageName || (order && order.packageName) || '—') + '</strong></div>' +
             '<div><span>排期</span><strong>' + esc(fmtDateRange(ad.startAt, ad.endAt)) + '</strong></div>' +
-            '<div><span>广告位</span><strong>' + esc(slotName(ad.slotCode)) + '</strong></div>' +
+            '<div><span>广告位</span><strong>' + esc(slotNamesOf(ad)) + '</strong></div>' +
+            '<div><span>有效曝光</span><strong>' +
+            esc(String((ad.stats && ad.stats.effectiveImpressions) || (FLAdService.effectiveImpressionCount && FLAdService.effectiveImpressionCount(ad.id)) || 0)) +
+            ' / ' + esc(String(ad.effectiveImpressions || (order && order.effectiveImpressions) || '—')) + ' 次（共享总池）</strong></div>' +
             '<div><span>落地</span><strong>' + esc(ad.landingType === 'creator' || ad.landingType === 'live' ? '主播主页' : (ad.landingType === 'external' ? '外部网页' : (ad.landingType || '—'))) + '</strong></div>' +
-            (ad.slotCode === 'home_banner'
-                ? '<div><span>对外标题</span><strong class="ad-muted">Banner 位不展示标题</strong></div>'
+            (!(FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) && ad.slotCode !== 'feed_video'
+                ? '<div><span>对外标题</span><strong class="ad-muted">当前广告位不展示标题</strong></div>'
                 : '<div><span>对外标题</span><strong>' + esc(ad.title || '—') + '</strong></div>') +
-            (ad.slotCode === 'home_banner'
-                ? '<div><span>信息流文案</span><strong class="ad-muted">Banner 位不展示文案</strong></div>'
+            (!(FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) && ad.slotCode !== 'feed_video'
+                ? '<div><span>信息流文案</span><strong class="ad-muted">当前广告位不展示文案</strong></div>'
                 : '<div><span>信息流文案</span><strong>' + esc(ad.copy || '—') + '</strong></div>') +
             '</div></div>' +
             orderHtml +
@@ -2373,7 +2477,7 @@
                 ? '驳回后可改素材文案；若要换套餐，原订单（未开投）将退回余额并当场扣新套餐款，成功后可再提审。'
                 : '已通过的广告须先暂停再改；修改标题/文案后需重新审核。') +
             '</p>' +
-            (ad.slotCode === 'feed_video'
+            ((FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) || ad.slotCode === 'feed_video'
                 ? '<div class="ad-field" id="adEditBrandLogoField"><label>品牌头像 / LOGO</label>' +
                   '<p class="ad-muted ad-field-help">信息流顶栏展示；正方形 JPG / PNG / WebP，边长 ≥ 200px</p>' +
                   '<div class="ad-brand-logo-row" id="adEditBrandLogoRow">' +
@@ -2385,7 +2489,7 @@
                   '<button type="button" class="btn btn-secondary btn-sm" id="adEditBrandLogoPick"><i class="fa-solid fa-upload"></i> 更换 LOGO</button>' +
                   '</div></div></div>'
                 : '') +
-            (ad.slotCode === 'feed_video'
+            ((FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) || ad.slotCode === 'feed_video'
                 ? '<div class="ad-field"><label for="adEditTitle">对外标题</label>' +
                   '<input id="adEditTitle" type="text" maxlength="80" value="' + esc(ad.title || '') + '" autocomplete="off"></div>' +
                   '<div class="ad-field"><label for="adEditCopy">文案</label>' +
@@ -2474,18 +2578,17 @@
             syncEditBrandLogoPreview();
             var pkgSel = qs('#adEditPkg');
             if (pkgSel) {
-                var pkgs = (FLAdStore.getPackages ? FLAdStore.getPackages() : []).filter(function (p) {
-                    return p.enabled !== false;
-                });
-                var userSlots = {};
-                (FLAdStore.getSlots ? FLAdStore.getSlots() : []).forEach(function (s) {
-                    if (s.userAllowed !== false) userSlots[s.code] = 1;
-                });
-                pkgs = pkgs.filter(function (p) { return userSlots[p.slotCode]; });
+                var codes = (FLAdService.normalizeSlotCodes && FLAdService.normalizeSlotCodes(ad)) || [ad.slotCode];
+                var daysList = (FLAdService.availablePackageDays && FLAdService.availablePackageDays(codes)) || [];
                 var curPkg = ad.packageId || '';
-                pkgSel.innerHTML = pkgs.map(function (p) {
-                    return '<option value="' + esc(p.id) + '"' + (p.id === curPkg ? ' selected' : '') + '>' +
-                        esc(formatPackageOptionLabel(p)) + '</option>';
+                var opts = daysList.map(function (days) {
+                    var r = FLAdService.composePackageBundle(codes, days);
+                    if (!r.ok) return null;
+                    return r.data;
+                }).filter(Boolean);
+                pkgSel.innerHTML = opts.map(function (b) {
+                    return '<option value="' + esc(b.packageId) + '"' + (b.packageId === curPkg ? ' selected' : '') + '>' +
+                        esc(formatPackageOptionLabel(b)) + '</option>';
                 }).join('');
                 enhanceAdSelect(pkgSel);
             }
@@ -2517,7 +2620,8 @@
             var startEl = qs('#adEditStart');
             var title = titleEl ? String(titleEl.value || '').trim() : '';
             var copy = copyEl ? String(copyEl.value || '').trim() : '';
-            if (live.slotCode === 'feed_video' && !title) { toast('请填写对外标题'); return; }
+            var liveHasFeed = (FLAdService.adHasSlot && FLAdService.adHasSlot(live, 'feed_video')) || live.slotCode === 'feed_video';
+            if (liveHasFeed && !title) { toast('请填写对外标题'); return; }
             var packageSwapped = false;
             var canChangePkg = live.auditStatus === 'rejected' || live.auditStatus === 'draft' || live.auditStatus === 'none';
             if (pkgEl && canChangePkg) {
@@ -2545,9 +2649,9 @@
                     live = FLAdStore.getAd(id) || live;
                 }
             }
-            if (live.slotCode === 'feed_video' && !editBrandLogoUrl) { toast('请上传品牌头像 / LOGO'); return; }
+            if (liveHasFeed && !editBrandLogoUrl) { toast('请上传品牌头像 / LOGO'); return; }
             var patch = {};
-            if (live.slotCode === 'feed_video') {
+            if (liveHasFeed) {
                 patch.title = title;
                 patch.copy = copy;
                 patch.brandLogoUrl = editBrandLogoUrl;
@@ -2847,13 +2951,22 @@
         var ad = id && FLAdStore.getAd(id);
         if (!ad) return;
         var note = qs('#adStatsNote');
-        if (note) note.textContent = '转化数据为原型模拟；异常点击已在后台标记，不计入有效 CTR（演示）。';
+        var used = (ad.stats && ad.stats.effectiveImpressions) ||
+            (FLAdService.effectiveImpressionCount && FLAdService.effectiveImpressionCount(ad.id)) || 0;
+        var quota = ad.effectiveImpressions || 0;
+        if (note) {
+            note.textContent = '有效曝光 ' + used + ' / ' + (quota || '—') +
+                '（共享总池；同用户同位多次计 1，跨位各计 1）。转化数据为原型模拟。';
+        }
         ['stDImp', 'stDClk', 'stDCtr', 'stDSpend', 'stDConv'].forEach(function (elId, i) {
             var el = qs('#' + elId);
             if (!el) return;
-            var s = ad.stats;
+            var s = ad.stats || {};
             var ctr = s.impressions ? (s.clicks / s.impressions * 100).toFixed(2) + '%' : '0%';
-            el.textContent = [s.impressions, s.clicks, ctr, ad.priceUsdt || s.spend, s.conversions][i];
+            var impLabel = quota
+                ? (String(used) + '/' + String(quota))
+                : (s.impressions || 0);
+            el.textContent = [impLabel, s.clicks, ctr, ad.priceUsdt || s.spend, s.conversions][i];
         });
     }
 

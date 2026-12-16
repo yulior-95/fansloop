@@ -416,10 +416,10 @@
             event('ad_chip_show', { adId: ad.id, index: index, total: queue.length, slot: 'home_banner' });
             try {
                 if (window.FLAdService && FLAdService.recordImpression) {
-                    var key = 'fl_ad_imp_sess_' + ad.id;
+                    var key = 'fl_ad_imp_sess_' + ad.id + '_home_banner';
                     if (ssGet(key) !== '1') {
                         ssSet(key, '1');
-                        FLAdService.recordImpression(ad.id);
+                        FLAdService.recordImpression(ad.id, null, 'home_banner');
                     }
                 }
             } catch (e) { /* ignore */ }
