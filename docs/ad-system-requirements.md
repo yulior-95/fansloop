@@ -520,38 +520,21 @@ flowchart LR
 
 ### 9.2 套餐、排期与计费口径
 
-#### 多选广告位 · 研发调整说明（相对原「单选一位」）
+- **套餐基线** = 广告位 + 投放天数 + 有效曝光配额 + **一次付清** USDT；下单快照 `priceSnapshot` / `durationDays` / `effectiveImpressions` / `slotCodes`，改价不影响历史单。  
+- **排期**：开始时间用户填；结束 = 开始 + `durationDays`。  
+- **投放窗口**：`[startAt, endAt]` + 已支付审核通过 + 有效曝光未达配额；**不按曝光/点击二次扣费**。  
+- **日频控** `freqCaps[slot]` 按展示位限制当日次数，与有效曝光去重独立。
 
-| | 内容 |
+#### 多选广告位（摘要）
+
+> **专项需求文档（完整说明）→ [ad-multi-slot-requirements.md](./ad-multi-slot-requirements.md)**
+
+| | 摘要 |
 |---|---|
-| **改什么** | ① 创编广告位 **单选 → 多选**（字段 `slotCodes[]`，兼容旧 `slotCode`）<br>② 同一天数档下，所选各位套餐 **价相加、有效曝光次数相加**，合成 **一笔订单 / 一个共享总池**<br>③ 有效曝光去重键改为 `adId + viewerId + slotCode`（按位分别计） |
-| **防占便宜** | 同用户可在多个位看到同一广告，但 **不同位各扣 1 次总池**；不能用一次配额换多位触达。总池耗尽或到期 → **所有已选位一并停投** |
-| **不改什么** | 后台套餐仍 **一位一档 SKU**（不建组合商品）；投放 / 排序 / 日频控仍按当前展示位；一口价与排期规则不变；**后台统计维度仍按广告汇总**，不必为多选拆位 |
-
-**有效曝光口径（计配额，与原始展示次数区分）**
-
-1. 同用户 · **同一广告位** · 多次展示 → 计 **1**  
-2. 同用户 · **不同广告位** 各见一次 → 各计 **1**（例：信息流 + Banner = 2）  
-3. 3 个不同用户各见至少一次 → 计 **3**
-
-**计价 / 下单**
-
-- 实付 = 各位可售套餐 `priceUsdt` 之和；总池 = 各位 `effectiveImpressions` 之和  
-- 文案例：`信息流+首页Banner·7天·有效曝光共600次（100+500）——49USDT`  
-- 多位时 `packageId = BUNDLE:id1+id2…`（`composePackageBundle`）；只选一位时与旧单选一致  
-
-**实现入口（原型）**
-
-- 合成：`FLAdService.composePackageBundle(slotCodes, durationDays)`  
-- 曝光：`recordImpression(adId, viewerId, slotCode)` → 去重键含 slot；`underEffectiveQuota(ad)` 看共享总池  
-- 投放：`getDeliveringAds(slotCode)` 候选 = `slotCodes` 含该位 **且** 总池未耗尽  
-
-**未变基线**
-
-- 套餐 = 广告位 + 天数 + 有效曝光配额 + 一次付清 USDT；下单快照 `priceSnapshot` / `durationDays` / `effectiveImpressions` / `slotCodes`，改价不影响历史单  
-- 排期：开始时间用户填；结束 = 开始 + `durationDays`  
-- 投放窗口：`[startAt, endAt]` + 已支付审核通过 + 总池未耗尽；**不按曝光/点击二次扣费**  
-- 日频控 `freqCaps[slot]` 仍按展示位限制当日次数，与有效曝光去重独立
+| **一句话** | **同用户 + 同广告 + 同一广告位 = 1 次有效曝光；不同位置算不同有效曝光** |
+| **改什么** | 创编多选 `slotCodes[]`；价/次数按位加总成一单与共享总池；去重键 `adId+viewerId+slotCode` |
+| **防占便宜** | 价加总 + 次数加总 + 跨位分别计次；总池耗尽或到期 → 所有已选位一并停投 |
+| **不改什么** | 一位一档 SKU；按位投放/频控；一口价与排期；后台统计仍按广告汇总 |
 
 ### 9.3 资金字段与退款公式（已定 · 原型 `FLAdService.computeRefundQuote`）
 
@@ -607,7 +590,7 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 | 指标 | 公式 / 字段 | 异常口径 | 研发是否可采集 | 说明 |
 |---|---|---|---|---|
 | **曝光（原始）** | Σ `stats.impressions` | 风控异常流量可剔除 | ✅ 客户端可视曝光埋点上报 | 含同用户重复展示 |
-| **有效曝光** | Σ 去重键数（`stats.effectiveImpressions` / `effectiveImpressionCount`） | 同用户同位多次只计 1，跨位各计 1；达共享总池停投 | ✅ 与展示埋点同源，按 `adId+viewerId+slotCode` 去重 | **套餐计配额口径**；见 §9.2 |
+| **有效曝光** | Σ 去重键数（`stats.effectiveImpressions` / `effectiveImpressionCount`） | **同用户+同广告+同一广告位=1**；不同位置各计 1；达共享总池停投 | ✅ 与展示埋点同源，按 `adId+viewerId+slotCode` 去重 | **套餐计配额口径**；见 [多选专项](./ad-multi-slot-requirements.md) |
 | **点击** | Σ `stats.clicks` | 短时连点合并；异常点击不计有效 | ✅ CTA / Banner / 信息流卡点击埋点，带同一归因 ID | 与曝光同源 `adId` |
 | **CTR** | 有效点击 ÷ 有效曝光 × 100%（曝光=0 → 0%） | 分子分母皆为有效口径 | ✅ 派生，无需单独埋点 | 明细按单条广告算 |
 | **消耗 USDT** | Σ 已结转金额（展示字段 `stats.spend`，应对齐账变） | 退款回冲；暂停不自动结转 | ✅ **权威源 = 资金账变** `spend`/`refund` + 订单冻结结转，**非**按次计费 | 一期一口价，不按曝光/点击扣费 |
@@ -747,4 +730,4 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 
 **近期展示相关变更（须与 §7 保持一致）：** WEB/H5 均展示首页 Banner 轮播；信息流原生帖按密度投放；创编含广告位样式预览；投放排序 + 兴趣匹配；创编必传品牌 LOGO；正文只展示文案；曝光频控 + 会话去重。**§7.3.1 / §7.7 已写清匹配投放算法**（过滤→打分→截断→铺排；Banner 100 条只取 Top5 轮播；`matchScore` 定义；禁止全量随机/按创建时间硬塞）。**§5.3.1 已汇总广告通知目录**（含「不单独做冻结通知」批注；全部已读）。
 
-**多选广告位（§9.2）：** 创编多选 + 按位加总价/次数 + 共享有效曝光总池；去重键 `adId+viewerId+slotCode`；后台 SKU / 统计维度 / 按位投放逻辑不改。详见 §9.2「多选广告位 · 研发调整说明」。
+**多选广告位：** 专项需求见 [ad-multi-slot-requirements.md](./ad-multi-slot-requirements.md)；总册 §9.2 仅摘要。

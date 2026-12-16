@@ -3030,33 +3030,128 @@ body.theme-light .ad-brand-logo-preview.has-logo {
     background: #fff;
 }
 
-/* 创编 · 广告位多选 */
+/* 创编 · 广告位多选（通栏横排，避免窄屏三列挤扁） */
 .ad-slot-checks {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 8px;
 }
 .ad-slot-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.03);
+    position: relative;
+    display: block;
+    margin: 0;
     cursor: pointer;
     user-select: none;
-    font-size: 14px;
-    color: var(--text-primary, #fff);
+    -webkit-tap-highlight-color: transparent;
 }
 .ad-slot-check input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--accent, #3b82f6);
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
 }
-.ad-slot-check.is-on {
-    border-color: rgba(59, 130, 246, 0.55);
-    background: rgba(59, 130, 246, 0.12);
+.ad-slot-check-ui {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+    border-radius: 12px;
+    background: var(--bg-inset, rgba(255, 255, 255, 0.03));
+    color: var(--text-primary, #fff);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ad-slot-check-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
+}
+.ad-slot-check-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.ad-slot-check-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text-primary, #fff);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ad-slot-check-desc {
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ad-slot-check-mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    background: transparent;
+    position: relative;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ad-slot-check-mark::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 2.5px;
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.ad-slot-check:hover .ad-slot-check-ui {
+    border-color: var(--border-strong, rgba(255, 255, 255, 0.2));
+    background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+}
+.ad-slot-check.is-on .ad-slot-check-ui,
+.ad-slot-check input:checked + .ad-slot-check-ui {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.08);
+}
+.ad-slot-check.is-on .ad-slot-check-ic,
+.ad-slot-check input:checked + .ad-slot-check-ui .ad-slot-check-ic {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-primary, #fff);
+}
+.ad-slot-check.is-on .ad-slot-check-mark,
+.ad-slot-check input:checked + .ad-slot-check-ui .ad-slot-check-mark {
+    border-color: transparent;
+    background: var(--success, #22c55e);
+}
+.ad-slot-check.is-on .ad-slot-check-mark::after,
+.ad-slot-check input:checked + .ad-slot-check-ui .ad-slot-check-mark::after {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+}
+.ad-slot-check input:focus-visible + .ad-slot-check-ui {
+    outline: 2px solid rgba(255, 255, 255, 0.35);
+    outline-offset: 2px;
+}
+.ad-field.is-invalid .ad-slot-checks .ad-slot-check-ui {
+    border-color: rgba(239, 68, 68, 0.55);
 }
 .ad-package-breakdown {
     margin: 8px 0 4px;

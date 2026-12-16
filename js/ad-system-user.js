@@ -1140,18 +1140,29 @@
         var box = qs('#adFSlotChecks');
         var hidden = qs('#adFSlot') || qs('[name="slotCode"]');
         if (!box) return;
-        var labelOverride = { live_room: '直播间广告' };
+        var meta = {
+            feed_video: { name: '短视频信息流', desc: '推荐 Feed 原生广告卡', icon: 'fa-clapperboard' },
+            home_banner: { name: '首页 Banner', desc: 'Web 横幅 · H5 图章/弹框', icon: 'fa-panorama' },
+            live_room: { name: '直播间广告', desc: '直播页底部推广条', icon: 'fa-tower-broadcast' }
+        };
         var slots = FLAdStore.getSlots().filter(function (s) {
             return s.enabled && (s.userAllowed || s.code === 'live_room');
         });
         var prev = currentSlotCodes();
         if (!prev.length && slots[0]) prev = [slots[0].code];
         box.innerHTML = slots.map(function (s) {
-            var name = labelOverride[s.code] || s.name;
+            var m = meta[s.code] || { name: s.name, desc: '投放广告位', icon: 'fa-rectangle-ad' };
             var on = prev.indexOf(s.code) >= 0;
             return '<label class="ad-slot-check' + (on ? ' is-on' : '') + '">' +
                 '<input type="checkbox" name="slotCodes" value="' + esc(s.code) + '"' + (on ? ' checked' : '') + '>' +
-                '<span>' + esc(name) + '</span></label>';
+                '<span class="ad-slot-check-ui">' +
+                '<span class="ad-slot-check-ic" aria-hidden="true"><i class="fa-solid ' + m.icon + '"></i></span>' +
+                '<span class="ad-slot-check-txt">' +
+                '<span class="ad-slot-check-name">' + esc(m.name) + '</span>' +
+                '<span class="ad-slot-check-desc">' + esc(m.desc) + '</span>' +
+                '</span>' +
+                '<span class="ad-slot-check-mark" aria-hidden="true"></span>' +
+                '</span></label>';
         }).join('');
         function syncHidden() {
             var codes = currentSlotCodes();

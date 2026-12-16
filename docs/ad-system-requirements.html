@@ -492,37 +492,20 @@ return top N where N = DELIVERY_RULES[slot].maxPerSession</pre>
 <li>不允许的操作由 API 返回 <strong style="color:#fff">明确中文原因</strong>（<code>js/ad-system-api.js</code>）。</li>
 </ul>
 <h3 id="s29-9-2-套餐-排期与计费口径">9.2 套餐、排期与计费口径</h3>
-<h3 id="s30-多选广告位-研发调整说明-相对原-单选一位" style="font-size:13.5px;color:#fde68a">多选广告位 · 研发调整说明（相对原「单选一位」）</h3>
-<table><thead><tr><th></th><th>内容</th></tr></thead><tbody>
-<tr><td><strong style="color:#fff">改什么</strong></td><td>① 创编广告位 <strong style="color:#fff">单选 → 多选</strong>（字段 <code>slotCodes[]</code>，兼容旧 <code>slotCode</code>）&lt;br&gt;② 同一天数档下，所选各位套餐 <strong style="color:#fff">价相加、有效曝光次数相加</strong>，合成 <strong style="color:#fff">一笔订单 / 一个共享总池</strong>&lt;br&gt;③ 有效曝光去重键改为 <code>adId + viewerId + slotCode</code>（按位分别计）</td></tr>
-<tr><td><strong style="color:#fff">防占便宜</strong></td><td>同用户可在多个位看到同一广告，但 <strong style="color:#fff">不同位各扣 1 次总池</strong>；不能用一次配额换多位触达。总池耗尽或到期 → <strong style="color:#fff">所有已选位一并停投</strong></td></tr>
-<tr><td><strong style="color:#fff">不改什么</strong></td><td>后台套餐仍 <strong style="color:#fff">一位一档 SKU</strong>（不建组合商品）；投放 / 排序 / 日频控仍按当前展示位；一口价与排期规则不变；<strong style="color:#fff">后台统计维度仍按广告汇总</strong>，不必为多选拆位</td></tr>
+<ul>
+<li><strong style="color:#fff">套餐基线</strong> = 广告位 + 投放天数 + 有效曝光配额 + <strong style="color:#fff">一次付清</strong> USDT；下单快照 <code>priceSnapshot</code> / <code>durationDays</code> / <code>effectiveImpressions</code> / <code>slotCodes</code>，改价不影响历史单。  </li>
+<li><strong style="color:#fff">排期</strong>：开始时间用户填；结束 = 开始 + <code>durationDays</code>。  </li>
+<li><strong style="color:#fff">投放窗口</strong>：<code>[startAt, endAt]</code> + 已支付审核通过 + 有效曝光未达配额；<strong style="color:#fff">不按曝光/点击二次扣费</strong>。  </li>
+<li><strong style="color:#fff">日频控</strong> <code>freqCaps[slot]</code> 按展示位限制当日次数，与有效曝光去重独立。</li>
+</ul>
+<h3 id="s30-多选广告位-摘要" style="font-size:13.5px;color:#fde68a">多选广告位（摘要）</h3>
+<blockquote><strong style="color:#fff">专项需求文档（完整说明）→ <a href="./ad-multi-slot-requirements.md">ad-multi-slot-requirements.md</a></strong></blockquote>
+<table><thead><tr><th></th><th>摘要</th></tr></thead><tbody>
+<tr><td><strong style="color:#fff">一句话</strong></td><td><strong style="color:#fff">同用户 + 同广告 + 同一广告位 = 1 次有效曝光；不同位置算不同有效曝光</strong></td></tr>
+<tr><td><strong style="color:#fff">改什么</strong></td><td>创编多选 <code>slotCodes[]</code>；价/次数按位加总成一单与共享总池；去重键 <code>adId+viewerId+slotCode</code></td></tr>
+<tr><td><strong style="color:#fff">防占便宜</strong></td><td>价加总 + 次数加总 + 跨位分别计次；总池耗尽或到期 → 所有已选位一并停投</td></tr>
+<tr><td><strong style="color:#fff">不改什么</strong></td><td>一位一档 SKU；按位投放/频控；一口价与排期；后台统计仍按广告汇总</td></tr>
 </tbody></table>
-<p><strong style="color:#fff">有效曝光口径（计配额，与原始展示次数区分）</strong></p>
-<ol>
-<li>同用户 · <strong style="color:#fff">同一广告位</strong> · 多次展示 → 计 <strong style="color:#fff">1</strong>  </li>
-<li>同用户 · <strong style="color:#fff">不同广告位</strong> 各见一次 → 各计 <strong style="color:#fff">1</strong>（例：信息流 + Banner = 2）  </li>
-<li>3 个不同用户各见至少一次 → 计 <strong style="color:#fff">3</strong></li>
-</ol>
-<p><strong style="color:#fff">计价 / 下单</strong></p>
-<ul>
-<li>实付 = 各位可售套餐 <code>priceUsdt</code> 之和；总池 = 各位 <code>effectiveImpressions</code> 之和  </li>
-<li>文案例：<code>信息流+首页Banner·7天·有效曝光共600次（100+500）——49USDT</code>  </li>
-<li>多位时 <code>packageId = BUNDLE:id1+id2…</code>（<code>composePackageBundle</code>）；只选一位时与旧单选一致  </li>
-</ul>
-<p><strong style="color:#fff">实现入口（原型）</strong></p>
-<ul>
-<li>合成：<code>FLAdService.composePackageBundle(slotCodes, durationDays)</code>  </li>
-<li>曝光：<code>recordImpression(adId, viewerId, slotCode)</code> → 去重键含 slot；<code>underEffectiveQuota(ad)</code> 看共享总池  </li>
-<li>投放：<code>getDeliveringAds(slotCode)</code> 候选 = <code>slotCodes</code> 含该位 <strong style="color:#fff">且</strong> 总池未耗尽  </li>
-</ul>
-<p><strong style="color:#fff">未变基线</strong></p>
-<ul>
-<li>套餐 = 广告位 + 天数 + 有效曝光配额 + 一次付清 USDT；下单快照 <code>priceSnapshot</code> / <code>durationDays</code> / <code>effectiveImpressions</code> / <code>slotCodes</code>，改价不影响历史单  </li>
-<li>排期：开始时间用户填；结束 = 开始 + <code>durationDays</code>  </li>
-<li>投放窗口：<code>[startAt, endAt]</code> + 已支付审核通过 + 总池未耗尽；<strong style="color:#fff">不按曝光/点击二次扣费</strong>  </li>
-<li>日频控 <code>freqCaps[slot]</code> 仍按展示位限制当日次数，与有效曝光去重独立</li>
-</ul>
 <h3 id="s31-9-3-资金字段与退款公式-已定-原型-fladservice-computerefundquo">9.3 资金字段与退款公式（已定 · 原型 <code>FLAdService.computeRefundQuote</code>）</h3>
 <p><strong style="color:#fff">账户字段</strong>：<strong style="color:#fff">可用余额</strong>、<strong style="color:#fff">冻结</strong>、<strong style="color:#fff">已消费</strong>（净消耗，退款会回冲 <code>spent</code>）、<strong style="color:#fff">已退款</strong>。  </p>
 <p><strong style="color:#fff">订单字段</strong>：<strong style="color:#fff">实付</strong> <code>paidAmount</code>、<strong style="color:#fff">累计已退</strong> <code>refundedAmount</code>、<strong style="color:#fff">当前可退上限</strong> <code>refundableAmount</code>（随时间重算）。</p>
@@ -562,7 +545,7 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 <p><strong style="color:#fff">默认维度</strong>：平台全部广告 · <strong style="color:#fff">累计</strong>（正式按「日」落库，可按周期 / <code>source</code> 过滤；原型种子为累计，筛选未接数）。明细表按 <strong style="color:#fff">广告 ID</strong> 下钻。</p>
 <table><thead><tr><th>指标</th><th>公式 / 字段</th><th>异常口径</th><th>研发是否可采集</th><th>说明</th></tr></thead><tbody>
 <tr><td><strong style="color:#fff">曝光（原始）</strong></td><td>Σ <code>stats.impressions</code></td><td>风控异常流量可剔除</td><td>✅ 客户端可视曝光埋点上报</td><td>含同用户重复展示</td></tr>
-<tr><td><strong style="color:#fff">有效曝光</strong></td><td>Σ 去重键数（<code>stats.effectiveImpressions</code> / <code>effectiveImpressionCount</code>）</td><td>同用户同位多次只计 1，跨位各计 1；达共享总池停投</td><td>✅ 与展示埋点同源，按 <code>adId+viewerId+slotCode</code> 去重</td><td><strong style="color:#fff">套餐计配额口径</strong>；见 §9.2</td></tr>
+<tr><td><strong style="color:#fff">有效曝光</strong></td><td>Σ 去重键数（<code>stats.effectiveImpressions</code> / <code>effectiveImpressionCount</code>）</td><td><strong style="color:#fff">同用户+同广告+同一广告位=1</strong>；不同位置各计 1；达共享总池停投</td><td>✅ 与展示埋点同源，按 <code>adId+viewerId+slotCode</code> 去重</td><td><strong style="color:#fff">套餐计配额口径</strong>；见 <a href="./ad-multi-slot-requirements.md">多选专项</a></td></tr>
 <tr><td><strong style="color:#fff">点击</strong></td><td>Σ <code>stats.clicks</code></td><td>短时连点合并；异常点击不计有效</td><td>✅ CTA / Banner / 信息流卡点击埋点，带同一归因 ID</td><td>与曝光同源 <code>adId</code></td></tr>
 <tr><td><strong style="color:#fff">CTR</strong></td><td>有效点击 ÷ 有效曝光 × 100%（曝光=0 → 0%）</td><td>分子分母皆为有效口径</td><td>✅ 派生，无需单独埋点</td><td>明细按单条广告算</td></tr>
 <tr><td><strong style="color:#fff">消耗 USDT</strong></td><td>Σ 已结转金额（展示字段 <code>stats.spend</code>，应对齐账变）</td><td>退款回冲；暂停不自动结转</td><td>✅ <strong style="color:#fff">权威源 = 资金账变</strong> <code>spend</code>/<code>refund</code> + 订单冻结结转，<strong style="color:#fff">非</strong>按次计费</td><td>一期一口价，不按曝光/点击扣费</td></tr>
@@ -667,7 +650,7 @@ R_{\max} = \mathrm{round}\Bigl(\mathrm{实付} \times \frac{D_{\mathrm{rem}}}{D}
 <h2 id="s44-十六-文档维护">十六、文档维护</h2>
 <p>本文档为广告系统 <strong style="color:#fff">唯一需求说明入口</strong>（HTML 完整版：<code>docs/ad-system-requirements.html</code>；摘要版：<code>docs/guanggao.html</code>）。改 MD 后可执行 <code>node docs/_md2html-ad-req.js</code> 重新导出 HTML。原型迭代时同步更新本章与 <code>js/ad-system-api.js</code> / <code>js-web/ad-system-display-web.js</code> 行为，避免多份文档分叉。</p>
 <p><strong style="color:#fff">近期展示相关变更（须与 §7 保持一致）：</strong> WEB/H5 均展示首页 Banner 轮播；信息流原生帖按密度投放；创编含广告位样式预览；投放排序 + 兴趣匹配；创编必传品牌 LOGO；正文只展示文案；曝光频控 + 会话去重。<strong style="color:#fff">§7.3.1 / §7.7 已写清匹配投放算法</strong>（过滤→打分→截断→铺排；Banner 100 条只取 Top5 轮播；<code>matchScore</code> 定义；禁止全量随机/按创建时间硬塞）。<strong style="color:#fff">§5.3.1 已汇总广告通知目录</strong>（含「不单独做冻结通知」批注；全部已读）。</p>
-<p><strong style="color:#fff">多选广告位（§9.2）：</strong> 创编多选 + 按位加总价/次数 + 共享有效曝光总池；去重键 <code>adId+viewerId+slotCode</code>；后台 SKU / 统计维度 / 按位投放逻辑不改。详见 §9.2「多选广告位 · 研发调整说明」。</p>
+<p><strong style="color:#fff">多选广告位：</strong> 专项需求见 <a href="./ad-multi-slot-requirements.md">ad-multi-slot-requirements.md</a>；总册 §9.2 仅摘要。</p>
 </article>
 <footer>
     与 Markdown 源保持同步。匹配投放算法见 §7.3.1 / §7.7。研发阅读建议用本 HTML 全文版。重新导出：<code>node docs/_md2html-ad-req.js</code>
