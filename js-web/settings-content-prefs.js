@@ -7,6 +7,91 @@
         return new URLSearchParams(location.search).get('guest') === '1';
     }
 
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
+    /** 开关显示的是实际效果：开了 18+ 但所在国家要求证件验证、还没通过 KYC 时显示为关 */
+    function adultOn() {
+        var prefs = P.get();
+        if (!prefs.showAdult) return false;
+        return !(P.adultBlocked && P.adultBlocked());
+    }
+
+    /** 所在国家要求证件验证时，开关下方的说明（§4.8） */
+    function paintRegionNote(row) {
+        var info = row.querySelector('.row-info') || row;
+        var note = document.getElementById('adultRegionNote');
+        var blocked = P.adultBlocked && P.adultBlocked();
+        if (!blocked) {
+            if (note) note.remove();
+            return;
+        }
+        if (!note) {
+            note = document.createElement('div');
+            note.id = 'adultRegionNote';
+            note.className = 'adult-region-note';
+            info.appendChild(note);
+        }
+        var name = P.regionName() || '你所在的地区';
+        var st = P.kycStatus();
+        var text = st === 'reviewing'
+            ? '你所在的地区（' + name + '）需完成身份验证后才能查看 18+ 内容。身份验证审核中，通过后即可查看。'
+            : '你所在的地区（' + name + '）需完成身份验证后才能查看 18+ 内容。';
+        var link = st === 'reviewing' ? '查看进度' : st === 'guest' ? '去登录' : '去验证';
+        note.innerHTML = '<i class="fa-solid fa-id-card" aria-hidden="true"></i><span>' + esc(text) +
+            ' <button type="button" class="adult-region-go" data-adult-region>' + esc(link) + '</button></span>';
+    }
+
+    /** 原型演示：模拟当前 IP 所在国家（正式版按 IP 识别，没有这一项） */
+    function paintRegionDemo(row) {
+        var POLX = POL || {};
+        if (!POLX.REGIONS) return;
+        var box = document.getElementById('adultRegionDemo');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'adultRegionDemo';
+            box.className = 'adult-region-demo';
+            row.parentNode.insertBefore(box, row.nextSibling);
+            box.addEventListener('change', function (e) {
+                if (e.target.id === 'adultRegionSel') P.setRegion(e.target.value);
+            });
+        }
+        var cur = P.currentRegion();
+        var list = (POLX.get().ageVerifyRegions || []);
+        var opts = '<option value=""' + (cur ? '' : ' selected') + '>其他地区（不需要证件验证）</option>' +
+            POLX.REGIONS.map(function (r) {
+                var mark = list.indexOf(r.name) >= 0 ? '（需证件验证）' : '';
+                return '<option value="' + r.code + '"' + (r.code === cur ? ' selected' : '') + '>' + esc(r.name + mark) + '</option>';
+            }).join('');
+        box.innerHTML = '<span class="lb"><i class="fa-solid fa-flask" aria-hidden="true"></i> 原型演示 · 模拟当前 IP 所在国家</span>' +
+            '<select id="adultRegionSel" aria-label="模拟当前 IP 所在国家">' + opts + '</select>' +
+            '<span class="hint">正式版按 IP 识别；名单在后台「内容分级」里配置</span>';
+    }
+
+    function injectCss() {
+        if (document.getElementById('adultRegionCss')) return;
+        var st = document.createElement('style');
+        st.id = 'adultRegionCss';
+        st.textContent =
+            '.adult-region-note{display:flex;gap:6px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:10px;' +
+            'background:rgba(59,130,246,.12);color:#93c5fd;font-size:12px;line-height:1.55}' +
+            '.adult-region-note i{margin-top:3px}' +
+            '.adult-region-go{border:0;background:none;padding:0;color:#c4b5fd;font-weight:700;text-decoration:underline;cursor:pointer;font-size:12px;font-family:inherit}' +
+            '.adult-region-demo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 16px 12px;padding:10px 12px;' +
+            'border:1px dashed rgba(168,85,247,.45);border-radius:10px;font-size:12px;color:var(--t-secondary,rgba(255,255,255,.7))}' +
+            '.adult-region-demo .lb{font-weight:700;color:#c4b5fd}' +
+            '.adult-region-demo select{height:30px;border-radius:8px;padding:0 8px;background:var(--bg-input,rgba(255,255,255,.06));' +
+            'color:inherit;border:1px solid var(--border,rgba(255,255,255,.12));font-size:12px;font-family:inherit}' +
+            '.adult-region-demo select option{background:#16161f;color:#fff}' +
+            '.adult-region-demo .hint{flex-basis:100%;opacity:.75}' +
+            'html[data-fl-theme="light"] .adult-region-note{color:#1d4ed8}' +
+            'html[data-fl-theme="light"] .adult-region-demo select option{background:#fff;color:#111}';
+        document.head.appendChild(st);
+    }
+
     function paint() {
         var prefs = P.get();
         document.querySelectorAll('[data-sensitive]').forEach(function (btn) {
@@ -20,8 +105,14 @@
             row.style.display = policyOn ? '' : 'none';
         }
         if (!sw) return;
-        sw.classList.toggle('on', !!prefs.showAdult);
-        sw.setAttribute('aria-checked', prefs.showAdult ? 'true' : 'false');
+        var on = adultOn();
+        sw.classList.toggle('on', on);
+        sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        if (row && policyOn) {
+            injectCss();
+            paintRegionNote(row);
+            paintRegionDemo(row);
+        }
         if (guest()) {
             sw.classList.add('is-disabled');
             sw.setAttribute('aria-disabled', 'true');
@@ -37,14 +128,21 @@
             paint();
             return;
         }
+        if (e.target.closest('[data-adult-region]')) {
+            if (window.FL_AGE_GATE && window.FL_AGE_GATE.showRegion) window.FL_AGE_GATE.showRegion({ onDone: paint });
+            return;
+        }
         var sw = e.target.closest('#adultSwitch');
         if (!sw) return;
         if (guest()) return;
-        if (P.get().showAdult) {
-            P.set({ showAdult: false });
+        if (adultOn()) {
+            if (P.chooseAdult) P.chooseAdult(false);
+            else P.set({ showAdult: false });
             paint();
             return;
         }
+        // 已确认成年直接打开；没确认过或未成年（受限模式，开关不锁）先确认年龄；
+        // 所在国家要求证件验证、还没通过 KYC 的，弹身份验证说明（docs/adult-content-optimization.md §4.2、§4.8）
         if (window.FL_AGE_GATE) window.FL_AGE_GATE.requestEnable(paint);
     });
 

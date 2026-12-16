@@ -18,7 +18,7 @@
     var labels = {
         all: "全部",
         unread: "未读",
-        live: "开播提醒",
+        live: "直播通知",
         subscription: "订阅提醒",
         income: "收益通知",
         system: "系统通知",

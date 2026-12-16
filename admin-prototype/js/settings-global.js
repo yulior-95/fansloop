@@ -30,6 +30,9 @@
     }).join("");
   }
 
+  var contentPages = CFG.globalParamPages.filter(function (p) {
+    return p.key === "settings-content-policy";
+  });
   var assetPages = CFG.globalParamPages.filter(function (p) {
     return p.key === "risk-usdt-limits" || p.key === "network-fees" || p.key === "creator-income-split";
   });
@@ -40,6 +43,7 @@
     return p.key === "risk-kyc-face";
   });
 
+  renderCards(contentPages, "sgContentMount");
   renderCards(assetPages, "sgAssetMount");
   renderCards(pointsPages, "sgPointsMount");
   renderCards(kycPages, "sgKycMount");

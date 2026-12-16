@@ -62,11 +62,12 @@
         return (RATED[stackKind] && RATED[stackKind][i]) || 'all';
     }
 
+    /** 游客：没确认成年只看全年龄；确认成年后与登录用户同规则（docs/adult-content-optimization.md §4.4） */
     function ratingHidden(rating, id, guest) {
         if (!rating || rating === 'all') return false;
-        if (guest) return true;
         var P = global.FL_CONTENT_PREFS;
-        return !!(P && P.hiddenByRating && P.hiddenByRating({ id: id, rating: rating }));
+        if (!P || !P.hiddenByRating) return !!guest;
+        return !!P.hiddenByRating({ id: id, rating: rating }, { guest: !!guest });
     }
 
     function pick(arr, i) {

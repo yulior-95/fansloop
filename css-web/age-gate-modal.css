@@ -1,28 +1,134 @@
+/* 18+ 年龄确认弹窗 · Web 与 H5 共用（js-web/age-gate-modal.js） */
 .fl-age-gate {
+    --ag-card: #17172a;
+    --ag-border: rgba(255, 255, 255, 0.12);
+    --ag-text: #fff;
+    --ag-muted: rgba(255, 255, 255, 0.66);
+    --ag-field: rgba(255, 255, 255, 0.06);
+    --ag-link: #c4b5fd;
+    --ag-err: #fca5a5;
     position: fixed;
     inset: 0;
-    z-index: 80;
-    background: rgba(0, 0, 0, 0.55);
+    z-index: 2147483000;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding: 24px 16px;
+    background: rgba(8, 8, 16, 0.6);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    font-family: inherit;
 }
-.fl-age-gate[hidden] { display: none; }
+/* 从设置打开时不需要强模糊，只压暗 */
+.fl-age-gate--settings {
+    background: rgba(8, 8, 16, 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+/* H5：留在 375×812 手机框（body）内 */
+.fl-age-gate--h5 {
+    position: absolute;
+    z-index: 5000;
+    padding: 20px 16px;
+}
+html.fl-age-gate-lock,
+html.fl-age-gate-lock body { overflow: hidden !important; }
+
+html[data-theme="light"] .fl-age-gate,
+html[data-fl-theme="light"] .fl-age-gate {
+    --ag-card: #fff;
+    --ag-border: rgba(15, 18, 32, 0.12);
+    --ag-text: #14141f;
+    --ag-muted: rgba(20, 20, 31, 0.66);
+    --ag-field: rgba(15, 18, 32, 0.04);
+    --ag-link: #6d28d9;
+    --ag-err: #dc2626;
+    background: rgba(20, 20, 31, 0.45);
+}
+
 .fl-age-gate-card {
-    width: min(420px, 100%);
-    background: var(--bg-card, #1a1a28);
-    color: var(--t-primary, #fff);
-    border-radius: 16px;
-    padding: 20px;
-    border: 1px solid var(--border, rgba(255,255,255,.12));
+    width: min(400px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    background: var(--ag-card);
+    color: var(--ag-text);
+    border: 1px solid var(--ag-border);
+    border-radius: 18px;
+    padding: 24px 22px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    text-align: left;
 }
-.fl-age-gate-card h3 { margin: 0 0 8px; font-size: 18px; }
-.fl-age-gate-card p { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--t-secondary, rgba(255,255,255,.7)); }
-.fl-age-gate-card label { display: block; font-size: 13px; margin-bottom: 10px; }
-.fl-age-gate-card select { display: block; width: 100%; margin-top: 6px; padding: 8px; border-radius: 8px; }
-.fl-age-check { display: flex; gap: 8px; align-items: flex-start; }
-.fl-age-err { color: #fca5a5; }
-.fl-age-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.fl-age-actions button { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-#flAgeOk { background: #7c3aed; color: #fff; }
+.fl-age-gate-ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    color: #fff;
+    font-size: 20px;
+}
+.fl-age-gate-card h3 { margin: 0 0 8px; font-size: 19px; font-weight: 800; color: var(--ag-text); }
+.fl-age-gate-card p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ag-muted); }
+.fl-age-dob { margin-top: 16px; }
+.fl-age-dob-lb { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--ag-text); }
+.fl-age-dob-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.fl-age-dob-row select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--ag-border);
+    background: var(--ag-field);
+    color: var(--ag-text);
+    font-size: 14px;
+    font-family: inherit;
+    color-scheme: dark;
+}
+html[data-theme="light"] .fl-age-dob-row select,
+html[data-fl-theme="light"] .fl-age-dob-row select { color-scheme: light; }
+.fl-age-dob-row select:focus-visible { outline: 2px solid #a855f7; outline-offset: 1px; }
+.fl-age-gate-card .fl-age-hint { margin-top: 8px; font-size: 12px; }
+.fl-age-gate-card .fl-age-hint[hidden],
+.fl-age-gate-card .fl-age-err[hidden] { display: none; }
+.fl-age-gate-card .fl-age-err { margin-top: 10px; font-size: 13px; color: var(--ag-err); font-weight: 600; }
+.fl-age-gate-card { position: relative; }
+.fl-age-x {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--ag-field);
+    color: var(--ag-muted);
+    font-size: 15px;
+    cursor: pointer;
+}
+.fl-age-x:hover { color: var(--ag-text); }
+.fl-age-x:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
+.fl-age-gate-ic--kyc { background: linear-gradient(135deg, #3b82f6, #a855f7); }
+.fl-age-actions { display: flex; gap: 10px; margin-top: 18px; }
+.fl-age-btn {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+.fl-age-btn--primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.fl-age-btn--primary { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; }
+.fl-age-btn--ghost { background: var(--ag-field); color: var(--ag-text); border: 1px solid var(--ag-border); }
+.fl-age-btn:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
+.fl-age-gate-card .fl-age-legal { margin-top: 14px; font-size: 11.5px; line-height: 1.6; }
+.fl-age-legal a { color: var(--ag-link); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

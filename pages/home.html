@@ -3212,8 +3212,8 @@ body.h5-search-open .top-nav {
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
 <script src="../js/topics-leaderboard-catalog.js"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
-<script src="../js-web/content-policy-store.js?v=2"></script>
-<script src="../js-web/content-prefs-store.js?v=2"></script>
+<script src="../js-web/content-policy-store.js?v=20261214"></script>
+<script src="../js-web/content-prefs-store.js?v=20261214"></script>
 <script src="../js-web/content-rating-view.js?v=2"></script>
 <script src="../js/h5-global-search.js?v=4"></script>
 <script src="../js-web/live-player-volume.js"></script>
@@ -3415,8 +3415,9 @@ body.h5-search-open .top-nav {
     var activeFeedKey = 'rec';
 
     /**
-     * 分级（规格 §11，与发现页同规则）：游客（?guest=1）只看全年龄；登录用户看不到的 18+、
-     * 被「严格」档隐藏的敏感不出现；「标准」档的敏感由 content-rating-view.js 加遮罩，第一次点只解除模糊。
+     * 分级（规格 §11，与发现页同规则）：看不到的 18+、被「严格」档隐藏的敏感不出现；「标准」档的敏感由
+     * content-rating-view.js 加遮罩，第一次点只解除模糊。游客（?guest=1）没确认成年只看全年龄，确认成年后与登录用户同规则
+     * （docs/adult-content-optimization.md §4.4）。
      */
     function isHomeGuest() {
         try { return new URLSearchParams(location.search).get('guest') === '1'; } catch (e) { return false; }
@@ -3424,9 +3425,9 @@ body.h5-search-open .top-nav {
     function ratingVisible(f) {
         var r = (f && f.rating) || 'all';
         if (r === 'all') return true;
-        if (isHomeGuest()) return false;
         var P = window.FL_CONTENT_PREFS;
-        return !(P && P.hiddenByRating && P.hiddenByRating({ id: f.id, rating: r }));
+        if (!P || !P.hiddenByRating) return !isHomeGuest();
+        return !P.hiddenByRating({ id: f.id, rating: r }, { guest: isHomeGuest() });
     }
     function visibleFeeds(key) {
         return (feedGroups[key] || []).filter(ratingVisible);
