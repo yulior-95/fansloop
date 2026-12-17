@@ -1,12 +1,7 @@
 /**
- * H5 话题详情 · 帖子行内互动（赞 / 评 / 藏 / 打赏·送礼）
+ * H5 话题详情 · 帖子行内互动（赞 / 藏 / 打赏·送礼）；点帖子或评论进帖子详情（照线上）
  */
 (function (global) {
-    var SAMPLE_COMMENTS = [
-        { user: 'Aria', av: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80', text: '机位分享太实用了！', time: '18 分钟前' },
-        { user: 'Neo', av: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80', text: '已收藏 🙌', time: '32 分钟前' }
-    ];
-
     function toast(msg) {
         if (global.DigitalH5Nav && typeof global.DigitalH5Nav.toast === 'function') {
             global.DigitalH5Nav.toast(msg);
@@ -26,52 +21,64 @@
         return { name: name, avatar: avatar };
     }
 
-    function bindCommentSheet() {
-        var overlay = document.getElementById('tdShareOverlay');
-        var sheet = document.getElementById('tdCommentSheet');
-        var list = document.getElementById('tdCommentList');
-        var input = document.getElementById('tdCommentInput');
-        var send = document.getElementById('tdCommentSend');
-        var closeBtn = document.getElementById('tdCommentClose');
-        if (!sheet || !list) return;
+    function plainText(article) {
+        var el = article && article.querySelector('.text');
+        if (!el) return '';
+        var clone = el.cloneNode(true);
+        clone.querySelectorAll('.tag').forEach(function (t) { t.remove(); });
+        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
 
-        function closeAll() {
-            if (thread) thread.clearReply();
-            if (overlay) overlay.classList.remove('show');
-            ['tdShareSheet', 'tdShareDmSheet', 'tdShareGroupSheet', 'tdCommentSheet', 'tdTipSheet'].forEach(function (id) {
-                var el = document.getElementById(id);
-                if (el) el.classList.remove('show');
-            });
+    function countOf(article, iconClass) {
+        var icon = article.querySelector('.h5-td-actions-row .' + iconClass);
+        return icon && icon.parentElement ? (icon.parentElement.textContent || '').trim() : '';
+    }
+
+    /**
+     * 照线上：话题页点帖子或评论进帖子详情，评论在详情页里。
+     * 图文 → content-detail.html（帖子信息放 sessionStorage gf_content_detail，与创作者主页同一做法）；
+     * 视频 → video-detail.html；直播 → 直播间。
+     */
+    function openDetail(article) {
+        if (!article) return;
+        // 敏感遮罩还在时先解除遮罩，不直接进详情
+        var mask = article.querySelector('.fl-rv-mask');
+        if (mask) { mask.click(); return; }
+        if (article.querySelector('.h5-td-media--live')) {
+            global.location.href = 'live-detail.html';
+            return;
         }
-
-        /* 评论楼层：一级评论 + 回复（js-web/comment-thread.js，与 Web 同一套） */
-        var thread = null;
-        function renderList(postEl) {
-            if (!global.FL_CommentThread) return;
-            if (!thread) {
-                thread = global.FL_CommentThread.attach({ list: list, input: input, send: send, toast: toast });
-            }
-            var creator = creatorFromPost(postEl);
-            var titleEl = postEl && postEl.querySelector('.ti, .title, .text, p');
-            var key = 'h5-topic:' + (postEl && (postEl.getAttribute('data-post-id') || (titleEl && titleEl.textContent.slice(0, 24))) || 'post');
-            thread.load(key, function () {
-                return global.FL_CommentThread.demo({
-                    author: creator.name,
-                    authorAv: creator.avatar || undefined,
-                    comments: SAMPLE_COMMENTS.map(function (c) { return { name: c.user, av: c.av, text: c.text, time: c.time }; })
-                });
-            });
+        var text = plainText(article);
+        var title = text.length > 40 ? text.slice(0, 40) + '…' : text;
+        if (article.querySelector('.h5-td-media--video')) {
+            global.location.href = 'video-detail.html?from=topic-detail.html&title=' + encodeURIComponent(title);
+            return;
         }
+        var creator = creatorFromPost(article);
+        var img = article.querySelector('.h5-td-media img');
+        try {
+            global.sessionStorage.setItem('gf_content_detail', JSON.stringify({
+                title: title,
+                desc: text,
+                author: creator.name,
+                authorAv: creator.avatar,
+                image: img ? img.getAttribute('src').replace(/\?.*$/, '') + '?w=1200&q=80' : '',
+                likes: countOf(article, 'fa-heart'),
+                comments: countOf(article, 'fa-comment').replace(/[^\d]/g, '')
+            }));
+        } catch (e) { /* ignore */ }
+        global.location.href = 'content-detail.html?from=topic-detail.html';
+    }
 
-        function openSheet(postEl) {
-            renderList(postEl);
-            closeAll();
-            if (overlay) overlay.classList.add('show');
-            sheet.classList.add('show');
-        }
-
-        if (closeBtn) closeBtn.addEventListener('click', closeAll);
-        global.FL_h5TopicOpenComment = openSheet;
+    function bindCardOpen() {
+        var root = document.getElementById('h5TdTabPanels');
+        if (!root) return;
+        root.addEventListener('click', function (e) {
+            var article = e.target.closest('.h5-td-post');
+            if (!article || !root.contains(article)) return;
+            if (e.target.closest('.h5-td-actions-row, video, .tag, a, button, .h5-td-media--live')) return;
+            openDetail(article);
+        });
     }
 
     function bindActions(tipApi) {
@@ -107,9 +114,7 @@
             }
 
             if (icon.classList.contains('fa-comment')) {
-                if (typeof global.FL_h5TopicOpenComment === 'function') {
-                    global.FL_h5TopicOpenComment(article);
-                }
+                openDetail(article);
                 return;
             }
 
@@ -122,7 +127,7 @@
     }
 
     function bind() {
-        bindCommentSheet();
+        bindCardOpen();
         var tipApi = null;
         if (global.H5TipSheet && typeof global.H5TipSheet.init === 'function') {
             tipApi = global.H5TipSheet.init({
@@ -137,7 +142,7 @@
             if (tipApi && typeof tipApi.open === 'function') {
                 var baseOpen = tipApi.open;
                 tipApi.open = function (cfg) {
-                    ['tdShareSheet', 'tdShareDmSheet', 'tdShareGroupSheet', 'tdCommentSheet'].forEach(function (id) {
+                    ['tdShareSheet', 'tdShareDmSheet', 'tdShareGroupSheet'].forEach(function (id) {
                         var el = document.getElementById(id);
                         if (el) el.classList.remove('show');
                     });

@@ -343,6 +343,8 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
             p.authorAv = post.av ? T.coverUrl(post.av, 120, 120) : '';
             p.image = T.coverUrl(post.cover, 900, 1125);
             p.likes = post.likes;
+            // 评论数以帖子数据为准，不沿用其他入口（话题页、创作者主页）留在 sessionStorage 里的数
+            p.comments = post.comments;
             p.type = post.type;
         }
         return p;
@@ -481,6 +483,8 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
     if (qs('cdAuthorName')) qs('cdAuthorName').textContent = data.author || '创作者';
     if (qs('cdAuthorAv')) qs('cdAuthorAv').src = data.authorAv || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80';
     if (qs('cdLikeCount')) qs('cdLikeCount').textContent = data.likes || '0';
+    // 短帖（如话题页进来）正文和标题是同一句时只显示标题
+    if (data.desc && data.desc === data.title && qs('cdDesc')) qs('cdDesc').hidden = true;
     if (data.post) {
         renderTags(data.post);
         if (!applyRatingLock(data.post)) applySensitive(data.post);
