@@ -7,6 +7,7 @@
 <title>我的订阅</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
+<link rel="stylesheet" href="../css-web/comment-thread.css">
 <script src="../js/h5-theme-boot.js"></script>
 <style>
 .status-bar {
@@ -1004,6 +1005,7 @@
 
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
+<script src="../js-web/comment-thread.js"></script>
 <script src="../js-web/subscription-store.js"></script>
 <script>
 (function () {
@@ -1554,7 +1556,6 @@
         { user: 'Neo', av: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80', text: '已收藏，期待下一组 🙌', time: '32 分钟前' },
         { user: 'BlockTrader', av: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80', text: '画面太美了，打赏支持！', time: '1 小时前' }
     ];
-    var commentStore = {};
     var SHARE_DM_FRIENDS = [
         { id: 'f1', name: 'Ken', handle: '@ken_film', av: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80' },
         { id: 'f2', name: 'Nova', handle: '@nova_room', av: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80' },
@@ -1569,6 +1570,7 @@
         if (shareSheet) shareSheet.classList.remove('show');
         if (shareDmSheet) shareDmSheet.classList.remove('show');
         if (commentSheet) commentSheet.classList.remove('show');
+        if (commentThread) commentThread.clearReply();
         commentCard = null;
     }
     function parseCount(raw) {
@@ -1592,56 +1594,44 @@
         var span = act && act.querySelector('span');
         if (span) span.textContent = formatCount(n);
     }
-    function renderCommentItems(items) {
-        if (!commentList) return;
-        commentList.innerHTML = items.map(function (c) {
-            return '<div class="cm-item"><img src="' + esc(c.av) + '" alt=""><div>'
-                + '<div class="nm">' + esc(c.user) + '</div>'
-                + '<div class="tx">' + esc(c.text) + '</div>'
-                + '<div class="tm">' + esc(c.time || '刚刚') + '</div></div></div>';
-        }).join('') || '<div class="share-dm-empty">还没有评论，来说两句吧</div>';
-    }
+    /* 评论楼层：一级评论 + 回复，点「回复」进入「回复 @某人」（js-web/comment-thread.js，与 Web 同一套） */
+    var commentThread = null;
     function openCommentSheet(card) {
         commentCard = card;
         var id = card.getAttribute('data-item-id') || 'sub';
         var act = card.querySelector('[data-act="comment"]');
         var seedCount = parseCount(act && act.querySelector('span') ? act.querySelector('span').textContent : '0');
-        if (!commentStore[id]) {
-            commentStore[id] = SAMPLE_COMMENTS.map(function (c) { return { user: c.user, av: c.av, text: c.text, time: c.time }; });
+        if (!commentThread && window.FL_CommentThread) {
+            commentThread = window.FL_CommentThread.attach({
+                list: commentList,
+                input: commentInput,
+                send: commentSend,
+                toast: toast,
+                onCount: function (d) {
+                    if (!commentCard) return;
+                    var a = commentCard.querySelector('[data-act="comment"]');
+                    if (!a) return;
+                    var next = parseCount(a.querySelector('span') ? a.querySelector('span').textContent : '0') + d;
+                    setActCount(a, next);
+                    if (commentHead) commentHead.textContent = next + ' 条评论';
+                }
+            });
         }
-        var items = commentStore[id];
-        if (commentHead) commentHead.textContent = Math.max(items.length, seedCount) + ' 条评论';
-        renderCommentItems(items);
-        if (commentInput) commentInput.value = '';
+        if (commentThread) {
+            var avEl = card.querySelector('.feed-head img.avatar');
+            commentThread.load('h5-sub:' + id, function () {
+                return window.FL_CommentThread.demo({
+                    author: card.getAttribute('data-creator') || '创作者',
+                    authorAv: avEl ? avEl.getAttribute('src') : undefined,
+                    comments: SAMPLE_COMMENTS
+                });
+            });
+            if (commentHead) commentHead.textContent = Math.max(commentThread.count(), seedCount) + ' 条评论';
+        }
         if (shareSheet) shareSheet.classList.remove('show');
         if (shareDmSheet) shareDmSheet.classList.remove('show');
         if (shareOverlay) shareOverlay.classList.add('show');
         if (commentSheet) commentSheet.classList.add('show');
-    }
-    function sendComment() {
-        var val = (commentInput && commentInput.value || '').trim();
-        if (!val) {
-            toast('请输入评论内容');
-            return;
-        }
-        if (!commentCard) return;
-        var id = commentCard.getAttribute('data-item-id') || 'sub';
-        if (!commentStore[id]) commentStore[id] = [];
-        commentStore[id].unshift({
-            user: '我',
-            av: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80',
-            text: val,
-            time: '刚刚'
-        });
-        if (commentInput) commentInput.value = '';
-        renderCommentItems(commentStore[id]);
-        var act = commentCard.querySelector('[data-act="comment"]');
-        if (act) {
-            var next = parseCount(act.querySelector('span') ? act.querySelector('span').textContent : '0') + 1;
-            setActCount(act, next);
-            if (commentHead) commentHead.textContent = next + ' 条评论';
-        }
-        toast('评论成功');
     }
     function openShareSheet(card) {
         var titleEl = card.querySelector('.content, .title');
@@ -1742,15 +1732,6 @@
     }
     var commentClose = document.getElementById('subCommentClose');
     if (commentClose) commentClose.addEventListener('click', closeShareSheets);
-    if (commentSend) commentSend.addEventListener('click', sendComment);
-    if (commentInput) {
-        commentInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                sendComment();
-            }
-        });
-    }
 
     feedList.addEventListener('click', function (e) {
         var previewBtn = e.target.closest('[data-preview-book]');

@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../css-web/live-player-volume.css">
 <link rel="stylesheet" href="../css/h5-content-report.css">
 <link rel="stylesheet" href="../css-web/obs-cohost-pk.css">
+<link rel="stylesheet" href="../css-web/comment-thread.css">
 <script src="../js/h5-theme-boot.js"></script>
 <style>
 body { background: #000; }
@@ -3207,6 +3208,7 @@ body.h5-search-open .top-nav {
 <script src="../js/ad-system-store.js?v=20261203a"></script>
 <script src="../js/ad-system-api.js?v=20261203a"></script>
 <script src="../js-web/content-report.js"></script>
+<script src="../js-web/comment-thread.js"></script>
 <script src="../js/ad-system-display.js?v=20261203a"></script>
 <script src="../js/ad-system-display-chip.js?v=20261203a"></script>
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
@@ -3821,6 +3823,7 @@ body.h5-search-open .top-nav {
     }
 
     function closeAllSheets() {
+        if (commentThread) commentThread.clearReply();
         if (overlay) overlay.classList.remove('show');
         [commentSheet, shareSheet, shareDmSheet, subscribeSheet, feedMoreSheet].forEach(function (el) {
             if (el) el.classList.remove('show');
@@ -4788,12 +4791,26 @@ body.h5-search-open .top-nav {
             el.classList.toggle('active', el.id === id);
         });
     }
+    /* 评论楼层：一级评论 + 回复，点「回复」进入「回复 @某人」（js-web/comment-thread.js，与 Web 同一套） */
+    var commentThread = null;
     function renderComments(i) {
-        if (!commentList) return;
-        var list = (currentFeeds()[i] && currentFeeds()[i].comments) ? currentFeeds()[i].comments : [];
-        commentList.innerHTML = list.map(function (c) {
-            return '<div class="cm-item"><img src="' + esc(c.avatar || '') + '" alt=""><div><div class="nm">' + esc(c.name || '') + '</div><div class="tx">' + esc(c.text || '') + '</div></div></div>';
-        }).join('');
+        if (!commentList || !window.FL_CommentThread) return;
+        if (!commentThread) {
+            commentThread = window.FL_CommentThread.attach({
+                list: commentList,
+                input: commentInput,
+                send: commentSendBtn,
+                toast: showToast
+            });
+        }
+        var feed = currentFeeds()[i] || {};
+        commentThread.load('h5-home:' + (feed.id || i), function () {
+            return window.FL_CommentThread.demo({
+                author: String(feed.creator || '创作者').replace(/^@/, ''),
+                authorAv: feed.avatar,
+                comments: (feed.comments || []).map(function (c) { return { name: c.name, av: c.avatar, text: c.text }; })
+            });
+        });
     }
     function openSubscribe(i) {
         activeFeedIndex = i;
@@ -5116,8 +5133,9 @@ body.h5-search-open .top-nav {
             return;
         }
         if (action === 'comment') {
-            activeFeedIndex = feedIndex;
-            renderComments(feedIndex);
+            /* 带 data-feed-id 的帖子不会给 feedIndex 赋值，按找到的帖子取下标 */
+            activeFeedIndex = currentFeeds().indexOf(item);
+            renderComments(activeFeedIndex);
             openSheet('comment');
             return;
         }
@@ -5220,26 +5238,6 @@ body.h5-search-open .top-nav {
             }
         });
     });
-    if (commentSendBtn) {
-        commentSendBtn.addEventListener('click', function () {
-            var text = (commentInput && commentInput.value || '').trim();
-            if (!text) {
-                showToast('请输入评论内容');
-                return;
-            }
-            var cur = currentFeeds()[activeFeedIndex];
-            if (!cur) return;
-            cur.comments = cur.comments || [];
-            cur.comments.push({
-                name: '我',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&q=80',
-                text: text
-            });
-            if (commentInput) commentInput.value = '';
-            renderComments(activeFeedIndex);
-            showToast('评论成功');
-        });
-    }
     if (shareGrid) {
         shareGrid.addEventListener('click', function (e) {
             var btn = e.target.closest('[data-share]');

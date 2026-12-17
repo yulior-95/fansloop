@@ -36,6 +36,7 @@
         if (!sheet || !list) return;
 
         function closeAll() {
+            if (thread) thread.clearReply();
             if (overlay) overlay.classList.remove('show');
             ['tdShareSheet', 'tdShareDmSheet', 'tdShareGroupSheet', 'tdCommentSheet', 'tdTipSheet'].forEach(function (id) {
                 var el = document.getElementById(id);
@@ -43,34 +44,33 @@
             });
         }
 
-        function renderList() {
-            list.innerHTML = SAMPLE_COMMENTS.map(function (c) {
-                return '<div class="cm-item"><img src="' + c.av + '" alt=""><div>' +
-                    '<div class="nm">' + c.user + '</div>' +
-                    '<div class="tx">' + c.text + '</div>' +
-                    '<div class="tm">' + c.time + '</div></div></div>';
-            }).join('');
+        /* 评论楼层：一级评论 + 回复（js-web/comment-thread.js，与 Web 同一套） */
+        var thread = null;
+        function renderList(postEl) {
+            if (!global.FL_CommentThread) return;
+            if (!thread) {
+                thread = global.FL_CommentThread.attach({ list: list, input: input, send: send, toast: toast });
+            }
+            var creator = creatorFromPost(postEl);
+            var titleEl = postEl && postEl.querySelector('.ti, .title, .text, p');
+            var key = 'h5-topic:' + (postEl && (postEl.getAttribute('data-post-id') || (titleEl && titleEl.textContent.slice(0, 24))) || 'post');
+            thread.load(key, function () {
+                return global.FL_CommentThread.demo({
+                    author: creator.name,
+                    authorAv: creator.avatar || undefined,
+                    comments: SAMPLE_COMMENTS.map(function (c) { return { name: c.user, av: c.av, text: c.text, time: c.time }; })
+                });
+            });
         }
 
-        function openSheet() {
-            renderList();
+        function openSheet(postEl) {
+            renderList(postEl);
             closeAll();
             if (overlay) overlay.classList.add('show');
             sheet.classList.add('show');
         }
 
         if (closeBtn) closeBtn.addEventListener('click', closeAll);
-        if (send && input) {
-            send.addEventListener('click', function () {
-                var txt = (input.value || '').trim();
-                if (!txt) return;
-                SAMPLE_COMMENTS.unshift({ user: '我', av: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80', text: txt, time: '刚刚' });
-                input.value = '';
-                renderList();
-                toast('评论已发送');
-            });
-        }
-
         global.FL_h5TopicOpenComment = openSheet;
     }
 
@@ -108,7 +108,7 @@
 
             if (icon.classList.contains('fa-comment')) {
                 if (typeof global.FL_h5TopicOpenComment === 'function') {
-                    global.FL_h5TopicOpenComment();
+                    global.FL_h5TopicOpenComment(article);
                 }
                 return;
             }
