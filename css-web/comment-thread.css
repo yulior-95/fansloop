@@ -1,0 +1,192 @@
+/* 评论楼层（Web / H5 共用）· 结构见 js-web/comment-thread.js
+ * 变量先取 Web（--t-*），再取 H5（--text-*）；浅色主题的强调色在
+ * css-web/global-display-prefs.css 与 css/h5-light-theme.css 覆盖 --fl-ct-accent / --fl-ct-at
+ * 配色照线上：只有作者的名字标紫并带「作者」角标；其他人的名字、正文里的 @ 用正文颜色 */
+
+.fl-ct {
+    --fl-ct-fg: var(--t-primary, var(--text-primary, #fff));
+    --fl-ct-fg2: var(--t-secondary, var(--text-secondary, rgba(255, 255, 255, 0.78)));
+    --fl-ct-fg3: var(--t-tertiary, var(--text-tertiary, rgba(255, 255, 255, 0.5)));
+    --fl-ct-line: var(--border, var(--border-color, rgba(255, 255, 255, 0.08)));
+    --fl-ct-accent: #C084FC;
+    --fl-ct-at: var(--brand-purple, #A855F7);
+    --fl-ct-like: var(--brand-pink, #EC4899);
+}
+
+.fl-ct .comment {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--fl-ct-line);
+    text-align: left;
+}
+.fl-ct .comment:last-child { border-bottom: none; }
+.fl-ct .comment > .av {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: center / cover no-repeat;
+    flex-shrink: 0;
+}
+.fl-ct .comment .body { flex: 1; min-width: 0; }
+.fl-ct .comment .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+.fl-ct .comment .head .nm {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--fl-ct-fg);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 60%;
+}
+.fl-ct .comment .head .nm.creator { color: var(--fl-ct-accent); }
+.fl-ct .comment .head .badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+}
+.fl-ct .comment .head .badge.creator { background: linear-gradient(135deg, #A855F7, #EC4899); color: #fff; }
+.fl-ct .comment .head .badge.sub { background: rgba(251, 191, 36, 0.18); color: var(--warning, #D97706); }
+.fl-ct .comment .head .badge.lv { background: rgba(168, 85, 247, 0.16); color: var(--fl-ct-accent); }
+.fl-ct .comment .head .time {
+    font-size: 11px;
+    color: var(--fl-ct-fg3);
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.fl-ct .comment .text {
+    font-size: 13px;
+    color: var(--fl-ct-fg);
+    line-height: 1.6;
+    margin: 0 0 8px;
+    word-break: break-word;
+}
+.fl-ct .comment .text .at,
+.fl-ct .reply .text .at { color: inherit; font-weight: inherit; }
+
+.fl-ct .comment .actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--fl-ct-fg3);
+    position: static;
+    flex-wrap: wrap;
+}
+.fl-ct .comment .actions [data-ct-act],
+.fl-ct .comment .actions > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: color 0.15s;
+    user-select: none;
+}
+.fl-ct .comment .actions [data-ct-act]:hover { color: var(--fl-ct-fg); }
+.fl-ct .comment .actions .liked { color: var(--fl-ct-like); }
+
+.fl-ct .replies {
+    margin-top: 10px;
+    padding-left: 12px;
+    border-left: 2px solid var(--fl-ct-line);
+}
+.fl-ct .reply { padding: 8px 0; display: flex; gap: 8px; }
+.fl-ct .reply[hidden] { display: none; }
+.fl-ct .reply > .av {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: center / cover no-repeat;
+    flex-shrink: 0;
+}
+.fl-ct .reply .head { margin-bottom: 2px; }
+.fl-ct .reply .head .nm { font-size: 12px; }
+.fl-ct .reply .head .time { font-size: 10.5px; }
+.fl-ct .reply .text {
+    font-size: 12.5px;
+    color: var(--fl-ct-fg2);
+    line-height: 1.55;
+    margin-bottom: 4px;
+}
+.fl-ct .reply .actions { gap: 14px; font-size: 11px; }
+.fl-ct .more-replies {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--fl-ct-at);
+    cursor: pointer;
+    font-weight: 700;
+}
+.fl-ct .more-replies i { font-size: 9px; }
+
+/* 正在回复的那条 / 刚发出的那条 */
+.fl-ct .is-reply-target > .body > .text {
+    background: rgba(168, 85, 247, 0.12);
+    border-radius: 6px;
+    box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.12);
+}
+.fl-ct .fl-ct-new { animation: flCtFlash 1.6s ease-out; border-radius: 8px; }
+@keyframes flCtFlash {
+    0% { background: rgba(168, 85, 247, 0.22); }
+    100% { background: transparent; }
+}
+
+.fl-ct-empty {
+    padding: 28px 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--t-tertiary, var(--text-tertiary, rgba(255, 255, 255, 0.5)));
+}
+
+/* 输入区上方「回复 @某人」提示条 */
+.fl-ct-compose { flex-wrap: wrap; }
+.fl-ct-replybar {
+    flex: 0 0 100%;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 6px 6px 12px;
+    border-radius: 10px;
+    background: rgba(168, 85, 247, 0.12);
+    border: 1px solid rgba(168, 85, 247, 0.28);
+    font-size: 12px;
+    color: var(--t-secondary, var(--text-secondary, rgba(255, 255, 255, 0.78)));
+}
+.fl-ct-replybar[hidden] { display: none; }
+.fl-ct-replybar .lb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-ct-replybar b { color: var(--fl-ct-fg, inherit); font-weight: 700; }
+.fl-ct-replybar .x {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 12px;
+}
+.fl-ct-replybar .x:hover { background: rgba(168, 85, 247, 0.18); }
+
+/* H5 弹层里的 .comment-list 原本是 gap 布局，楼层自带分隔线，去掉 gap */
+.comment-list.fl-ct { gap: 0; }
