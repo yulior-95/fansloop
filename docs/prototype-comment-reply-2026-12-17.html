@@ -77,13 +77,12 @@ td:last-child { min-width: 9em; }
     <li>来源：测试环境反馈「从创作者主页或发现页点开帖子的评论区，看不到评论下的回复，也不能回复某条评论」。</li>
     <li>评论模块原来没有需求文档，本次新建 <a href="comment-requirements.html">评论与回复需求说明</a>（<code>docs/comment-requirements.md</code> 导出）。规则以该文第四节为准，生效页面见第五节。</li>
     <li>本分支已同步到 master <code>5a34cc5</code>（含 PR #10「解决合并冲突恢复通知详情」，不是本任务的改动）。同步前 Web 通知页因冲突标记打不开内容详情抽屉，同步后可以按第 9 节验收。</li>
-    <li>同日第三轮验收意见（同一任务）：热门话题页下的帖子评论照线上做，点帖子进帖子详情页，Web 评论区照线上从右侧划出。见第 4、5、7 节。</li>
     <li>原型没有后端：评论是演示数据，只存在当前页面内存里，刷新恢复；不写 <code>localStorage</code>。</li>
     <li>同日第二轮验收意见 4 条（同一任务，尚未合并），本文已改为最终状态：① Web 创作者主页作品详情图片加载失败；② 名字和 @ 不要都标紫，照线上只有作者名字标紫并带「作者」；③ H5 内容详情点赞、收藏、转发、举报照线上；④ Web 订阅里打开帖子，评论区只露一小截、要在小框里下划。分别见第 3、4、5 节和第 7 节。</li>
 </ul>
 
 <h2 id="overview">2. 本次主题</h2>
-<p>Web 和 H5 所有能看评论的地方（见第 4、5 节）改用同一个评论楼层：一级评论下显示回复，先露前 2 条，其余收在「展开 {n} 条回复」里；一级评论和回复都能点「回复」，输入框上方出现「回复 @{name}」提示条，发出的回复带「@{name}」并放进同一条一级评论下；评论数一级评论和回复都算，标题和页面上的评论数同步加 1；关闭评论区退出回复状态。H5 视频详情新增评论弹层。两端话题页照线上改为点帖子进帖子详情，评论在详情页里（Web 评论区从右侧划出），话题页上不再弹评论。</p>
+<p>Web 和 H5 所有能看评论的地方（Web 9 个页面、H5 5 个页面，见第 4、5 节）改用同一个评论楼层：一级评论下显示回复，先露前 2 条，其余收在「展开 {n} 条回复」里；一级评论和回复都能点「回复」，输入框上方出现「回复 @{name}」提示条，发出的回复带「@{name}」并放进同一条一级评论下；评论数一级评论和回复都算，标题和页面上的评论数同步加 1；关闭评论区退出回复状态。H5 视频详情新增评论弹层。</p>
 
 <h2 id="rules">3. 评论楼层规则（两端共用） <span class="tag-new">新</span></h2>
 <table>
@@ -102,8 +101,7 @@ td:last-child { min-width: 9em; }
 <table>
     <thead><tr><th>调整内容</th><th>对应页面</th></tr></thead>
     <tbody>
-        <tr><td>首页评论弹窗：静态回复改成按第 3 节规则渲染，保留原来的富士山帖子数据，补齐「回复 (1)」「回复 (2)」缺的回复，「回复」能真正回复。</td><td><a href="../pages-web/home.html">Web 首页</a> · <a href="../pages-web/comment-modal.html">评论弹窗单页</a></td></tr>
-        <tr><td><span class="tag-mod">改</span> 话题页：照线上，点帖子卡片或评论按钮进帖子详情（图文 → 图文详情，视频 → 视频详情，直播 → 直播间），详情页显示所点帖子的封面、标题、作者和计数；评论区默认收起，点右侧评论按钮从右侧划出，按第 3 节。原来点评论弹出首页那种居中评论弹窗，点帖子没反应。点头像或名字进创作者主页；敏感遮罩还在时先解除遮罩，不直接进详情。</td><td><a href="../pages-web/topic-detail.html">Web 话题页</a></td></tr>
+        <tr><td>首页评论弹窗：静态回复改成按第 3 节规则渲染，保留原来的富士山帖子数据，补齐「回复 (1)」「回复 (2)」缺的回复，「回复」能真正回复。话题页也用这个弹窗。</td><td><a href="../pages-web/home.html">Web 首页</a> · <a href="../pages-web/comment-modal.html">评论弹窗单页</a> · <a href="../pages-web/topic-detail.html">话题页</a></td></tr>
         <tr><td>发现页详情：评论区按第 3 节；发送后标题和右侧评论按钮的数字同步加 1。</td><td><a href="../pages-web/discover.html?post=p25">Web 发现 · 帖子详情</a></td></tr>
         <tr><td>创作者主页进入的作品详情（图文、视频、付费预览、评论展开态）：页面上原有的评论作为一级评论，按第 3 节加回复。<span class="tag-mod">改</span> 详情页按所点作品显示封面、标题、作者头像和名字、点赞数、评论数（原来不论点哪个作品都是「Lens 旅记」的同一张图，图文详情那张图已失效、加载失败）；失效图片（Unsplash <code>photo-1542642745-…</code>，返回 404）在两端 14 个文件里统一换成可用的富士山图。</td><td><a href="../pages-web/proto-discover-detail-image.html">图文</a> · <a href="../pages-web/proto-discover-detail-video.html">视频</a> · <a href="../pages-web/proto-discover-detail-paid-teaser.html">付费预览</a> · <a href="../pages-web/proto-discover-detail-comments.html">评论展开</a></td></tr>
         <tr><td>内容详情抽屉（我的主页作品、订阅图文帖、通知帖子共用）：评论区按第 3 节。订阅页抽屉里「评论」数改为和标题同步，「点赞」数改为读卡片上的点赞数（原来两个都显示 0）。<span class="tag-mod">改</span> 评论区不再单独限高（原来约 1/3 屏的小框内滚，下方空着却要在小框里下划），改为跟着抽屉整体滚动，最后一条评论停在输入框上方。</td><td><a href="../pages-web/profile.html">我的主页</a> · <a href="../pages-web/subscriptions.html">订阅</a> · <a href="../pages-web/notifications.html">通知</a></td></tr>
@@ -117,8 +115,7 @@ td:last-child { min-width: 9em; }
         <tr><td>首页评论弹层：按第 3 节；弹层打开时隐藏底部导航（原来底部导航盖在输入框上）。</td><td><a href="../pages/home.html">H5 首页</a></td></tr>
         <tr><td>内容详情（发现页、创作者主页图文都进这里）：按第 3 节；评论总数读帖子数据；一级评论、回复和点赞数用和 Web 发现页详情同一套演示数据，同一帖两端一致（p25 为 520 条，Aria、Neo、BlockTrader、Echo）；页面底部留出输入框高度，回复提示条出现时再加高，最后一条评论不被挡住。<span class="tag-mod">改</span> 点赞、收藏、转发、举报照线上：一行四等分（原来两行两列），高 36px、圆角 10px、12px 半粗、图标在左；已点赞红色、已收藏金色，浅色主题下分别为 <code>#E11D48</code>、<code>#B45309</code>（原来浅色主题下点了不变色）。</td><td><a href="../pages/content-detail.html?id=p25">H5 内容详情</a></td></tr>
         <tr><td>视频详情：<span class="tag-new">新</span> 点右侧评论打开评论弹层（原来只提示「评论功能演示」），按第 3 节；发送后弹层标题和右侧评论数同步加 1；点遮罩关闭。</td><td><a href="../pages/video-detail.html">H5 视频详情</a></td></tr>
-        <tr><td>订阅页评论弹层：按第 3 节；发送后卡片上的评论数和弹层标题同步加 1。</td><td><a href="../pages/subscriptions.html">H5 订阅</a></td></tr>
-        <tr><td><span class="tag-mod">改</span> 话题页：照线上，点帖子卡片或评论按钮进帖子详情（图文 → 内容详情，视频 → 视频详情，直播 → 直播间），评论在详情页里，按第 3 节；话题页自己的评论弹层去掉。内容详情显示所点帖子的图片、正文、作者、点赞数和评论数；正文只有一句、和标题相同时不重复显示。敏感遮罩还在时先解除遮罩。</td><td><a href="../pages/topic-detail.html">H5 话题页</a></td></tr>
+        <tr><td>话题页、订阅页评论弹层：按第 3 节；订阅页发送后卡片上的评论数和弹层标题同步加 1。</td><td><a href="../pages/topic-detail.html">H5 话题页</a> · <a href="../pages/subscriptions.html">H5 订阅</a></td></tr>
     </tbody>
 </table>
 
@@ -130,7 +127,6 @@ td:last-child { min-width: 9em; }
     <li>H5 内容详情：页面底部留白被全局样式改成 28px，输入框挡住最后一条评论。</li>
     <li>Web 订阅页内容详情抽屉：「点赞」「评论」数显示 0（卡片图标换成新图标后按文字识别不到）。</li>
     <li>H5 内容详情浅色主题：已点赞、已收藏不变色（更具体的浅色规则盖掉了颜色）。</li>
-    <li>H5 内容详情：从话题页或创作者主页进过一次后，再按 id 打开发现页帖子（如 p25），评论数会沿用上一次的（如 56 而不是 520）。改后按 id 打开时以帖子数据为准。</li>
 </ul>
 
 <h2 id="online">7. 与线上测试环境的差异</h2>
@@ -141,7 +137,6 @@ td:last-child { min-width: 9em; }
     <li>文案照线上：「回复 @{name}」提示条、「回复 @{name}…」占位、「展开 {n} 条回复」「收起回复」「回复 ({n})」、「作者」角标。</li>
     <li>关闭评论区时退出回复状态，照线上 Web 首页弹窗。</li>
     <li>名字颜色照线上 Web：只有作者名字标紫（<code>#C084FC</code>）并带「作者」角标（紫粉渐变底、白字），其他人的名字用正文颜色。</li>
-    <li>话题页的评论照线上（第三轮对照）：Web 话题页点帖子或评论按钮跳 <code>/content/{id}</code> 帖子详情（与发现页同一个详情组件），评论区默认收起，点右侧评论按钮从右侧划出；直播帖进直播间。H5 话题页按代码每条内容是进 <code>/content/{id}</code> 内容详情的链接，话题页上没有评论弹层。原型两端照做（需求 4.8）。</li>
     <li>H5 内容详情的点赞、收藏、转发、举报照线上（第二轮对照，帖子 218）：一行四等分、间距 8px，按钮高 36px、圆角 10px、1px 描边、12px 半粗，文案「点赞 {n}」「收藏」「转发」「举报」；已点赞 <code>#FF3B5C</code>、已收藏 <code>#F5C16C</code>，浅色主题 <code>#E11D48</code>、<code>#B45309</code>。</li>
 </ul>
 <p><strong>与线上不同，按需求做</strong></p>
@@ -159,7 +154,7 @@ td:last-child { min-width: 9em; }
 <ul>
     <li>评论条目的间距、头像大小、回复区左侧竖线等样式沿用原型原有评论弹窗，研发按线上组件样式。</li>
 </ul>
-<p>没能对照：为保持只读，没有在线上发评论或回复，发送后的计数和提示以代码为准；后台评论管理没有查看（本期不涉及后台）；线上 H5 视频详情的评论区没有单独查看；线上 H5 话题页在测试环境打开报错（「No static resource …/top-creators」），只能按 H5 <code>dev</code> <code>aec711b</code> 的代码确认点帖子进内容详情。第三轮对照前再拉 <code>dev</code>：两端仍是 <code>5367d12</code>、<code>aec711b</code>。</p>
+<p>没能对照：为保持只读，没有在线上发评论或回复，发送后的计数和提示以代码为准；后台评论管理没有查看（本期不涉及后台）；线上 H5 视频详情的评论区没有单独查看。</p>
 
 <h2 id="compare">8. 与上次对比一览</h2>
 <table>
@@ -168,7 +163,7 @@ td:last-child { min-width: 9em; }
         <tr><td>Web 首页评论弹窗</td><td>静态回复，部分「回复 (n)」下没有回复，不能回复</td><td><span class="tag-mod">改</span> 按楼层规则，可回复任意一条</td></tr>
         <tr><td>Web 发现页、创作者主页作品详情</td><td>只有一级评论，只能对帖子发评论</td><td><span class="tag-mod">改</span> 显示回复，可回复任意一条</td></tr>
         <tr><td>Web 内容详情抽屉（我的主页 / 订阅 / 通知）</td><td>只有一级评论；我的主页点作品打不开</td><td><span class="tag-mod">改</span> 显示回复，可回复；我的主页能打开；订阅抽屉评论数、点赞数正确</td></tr>
-        <tr><td>H5 首页、内容详情、订阅页</td><td>只有一级评论</td><td><span class="tag-mod">改</span> 显示回复，可回复</td></tr>
+        <tr><td>H5 首页、内容详情、话题页、订阅页</td><td>只有一级评论</td><td><span class="tag-mod">改</span> 显示回复，可回复</td></tr>
         <tr><td>H5 视频详情</td><td>点评论提示「评论功能演示」</td><td><span class="tag-new">新</span> 评论弹层</td></tr>
         <tr><td>评论计数</td><td>只算一级评论，部分页面发送后不变</td><td><span class="tag-mod">改</span> 一级评论和回复都算，标题和页面评论数同步</td></tr>
         <tr><td>回复状态</td><td>无</td><td><span class="tag-new">新</span> 「回复 @{name}」提示条，× / Esc 取消，关闭评论区自动退出</td></tr>
@@ -176,7 +171,6 @@ td:last-child { min-width: 9em; }
         <tr><td>Web 创作者主页作品详情</td><td>固定「Lens 旅记」的同一张图（图文那张加载失败）</td><td><span class="tag-mod">改</span> 按所点作品显示封面、标题、作者和计数</td></tr>
         <tr><td>Web 内容详情抽屉评论区</td><td>约 1/3 屏小框内滚</td><td><span class="tag-mod">改</span> 跟着抽屉整体滚动</td></tr>
         <tr><td>H5 内容详情操作栏</td><td>两行两列，浅色主题点了不变色</td><td><span class="tag-mod">改</span> 照线上一行四等分，已点赞 / 已收藏变色</td></tr>
-        <tr><td>话题页的评论</td><td>Web 弹首页评论弹窗、H5 弹话题页评论弹层；点帖子没反应</td><td><span class="tag-mod">改</span> 照线上，点帖子或评论进帖子详情，Web 评论区从右侧划出</td></tr>
     </tbody>
 </table>
 
@@ -188,7 +182,6 @@ td:last-child { min-width: 9em; }
     <li>点 Aria 那条回复的「回复」：输入框上方出现「回复 @Aria」，占位「回复 @Aria…」。输入文字回车：提示「回复已发布」，标题变「187 条评论」，Aria 变「回复 (4)」并展开（底部「收起回复」），新回复以「@Aria」开头，提示条消失。</li>
     <li><a href="../pages-web/discover.html?post=p25">发现 · 帖子详情</a>：点右侧评论按钮，标题「520 条评论」。点 Neo 的「回复 (1)」，输入后回车（发送按钮被「To 研发」玻璃球挡住时用回车）：标题和右侧评论数都变 521，Neo 变「回复 (2)」，新回复「@Neo …」。点「展开 1 条回复」变「收起回复」。</li>
     <li><a href="../pages-web/creator-profile.html">创作者主页</a>：「作品」第一张「富士山五合目 · 零下 4℃ 的清晨」，点开进图文详情：封面是同一张富士山樱花图，作者「Luna 🌙 · 摄影师」，标题与卡片一致，右侧点赞 2.4K、评论 186。点右侧评论按钮：评论区打开，「186 条评论」；只有「Luna 🌙」名字是紫色并带「作者」，其他名字和 @ 是正文颜色。点 Luna 那条回复的「回复」：提示条「回复 @Luna 🌙」，被回复那条正文有浅紫底色；输入后回车：187（标题和右侧都变），「回复 (4)」，新回复「@Luna 🌙 …」。回复状态下点评论区关闭：再打开时没有提示条，占位恢复「说点什么…」。直接打开 <a href="../pages-web/proto-discover-detail-image.html">图文详情</a>（不带参数）：图片能加载。</li>
-    <li><a href="../pages-web/topic-detail.html">话题页</a>：点第一条帖子（Luna 🌙）的评论按钮：进图文详情，封面是卡片第一张图，作者「Luna 🌙 · 摄影师」，右侧点赞 2,418、评论 186，评论区收起。点 Aria 帖子的正文：进 Aria 的图文详情，右侧 1,624 / 92。点右侧评论按钮：评论区从右侧划出，「92 条评论」，「Aria」标紫带「作者」；回复一条后 93。点左上返回：回到话题页。Nora 的敏感帖：第一次点正文只解除遮罩，留在话题页。「视频」标签下点 Echo 帖正文：进视频详情，标题、作者 Echo、评论 218；点播放器只播放不跳转。「正在进行的直播」下点评论按钮：进直播间。点帖子头像或名字：进创作者主页。</li>
     <li><a href="../pages-web/profile.html">我的主页</a>：点任一作品，右侧抽屉打开，评论区有回复；回复 Neo 后标题加 1、Neo 变「回复 (2)」。</li>
     <li><a href="../pages-web/notifications.html">通知</a>：找到带「查看动态」按钮的通知（Luna 🌙「富士山日出」），点「查看动态」：右侧打开内容详情抽屉，「7 条评论」，评论下有回复，「Luna 🌙」名字标紫带「作者」。点作者回复的「回复」并回车发送：「8 条评论」，新回复「@Luna 🌙 …」。</li>
     <li><a href="../pages-web/subscriptions.html">订阅</a>：点第一张图文卡片标题，抽屉「点赞」显示 2,148、「评论」显示 7，和标题「7 条评论」一致；往下滚，评论跟着抽屉一起滚，没有单独的小滚动框，最后一条评论停在输入框上方。回复 Neo 后两处都变 8。</li>
@@ -198,7 +191,7 @@ td:last-child { min-width: 9em; }
     <li><a href="../pages/home.html">首页</a>：点帖子右侧评论，弹层打开时底部导航隐藏。第一条评论下有作者回复和「展开 1 条回复」。点第二条评论的「回复」并发送：「回复 (2)」，新回复「@…」开头，页面不跟着滚动。关闭弹层后底部导航恢复。</li>
     <li><a href="../pages/content-detail.html?id=p25">内容详情 · p25</a>（与 Web 第 3 步同一帖）：「520 条评论」，评论和回复与 Web 一致。点作者回复的「回复」：输入框上方出现「回复 @Luna Style」；发送后 521、「回复 (4)」。滚到底，最后一条评论在输入框上方，不被挡住。点赞、收藏、转发、举报在同一行、等宽；点「点赞」「收藏」后变红、变金并换成实心图标，浅色主题（设置 › 主题）下同样变色。</li>
     <li><a href="../pages/video-detail.html">视频详情</a>：点右侧评论，弹出评论弹层，标题「832 条评论」。回复 Neo 后弹层标题和右侧评论数都变 833，「回复 (2)」；点弹层外的遮罩关闭。</li>
-    <li><a href="../pages/topic-detail.html">话题页</a>：点第一条帖子（Luna 🌙）的评论按钮：进内容详情，图片是卡片第一张图，标题是帖子正文（不重复显示），作者「Luna 🌙」，点赞 2,418，「186 条评论」，「Luna 🌙」标紫带「作者」。返回后点 Maya 帖子的图片：进 Maya 的内容详情，「56 条评论」；回复 Aria 后「57 条评论」，新回复「@Aria …」。Nora 的敏感帖：第一次点正文只解除遮罩，留在话题页。「视频」标签下点 Echo 帖的评论按钮：进视频详情；点播放器只播放不跳转。「正在进行的直播」下点评论按钮：进直播间。之后直接打开 <a href="../pages/content-detail.html?id=p25">内容详情 · p25</a>：仍是「520 条评论」。</li>
+    <li><a href="../pages/topic-detail.html">话题页</a>：点第一条帖子的评论，作者为「Luna 🌙」。点第一条回复的「回复」，提示条「回复 @Luna 🌙」；发送后「回复 (4)」，新回复「@Luna 🌙 …」。</li>
     <li><a href="../pages/subscriptions.html">订阅</a>：点第一张卡片的评论（80），弹层「80 条评论」。回复 Neo 后弹层标题和卡片评论数都变 81，「回复 (2)」。</li>
 </ol>
 <p><strong>两端对照</strong>：Web 第 3 步与 H5 第 2 步是同一帖，评论数、评论人、回复、角标、按钮文案、提示条和发送后的结果一致。两端都只有作者名字标紫并带「作者」，@ 和其他名字是正文颜色；浅色主题（Web 显示设置、H5 设置 › 主题）下作者名字和「展开」为深紫，正文可读。</p>
@@ -211,14 +204,13 @@ td:last-child { min-width: 9em; }
     <li>Web 发现页和创作者主页详情：<code>js-web/discover-detail.js</code>、<code>js-web/proto-discover-detail.js</code>（按地址参数替换封面、标题、作者、计数）、<code>js-web/creator-profile-page.js</code>、<code>pages-web/creator-profile.html</code>（点作品时带上这些参数）、<code>pages-web/discover.html</code>、<code>pages-web/proto-discover-detail-image.html</code>、<code>-video.html</code>、<code>-paid-teaser.html</code>、<code>-comments.html</code></li>
     <li>Web 内容详情抽屉：<code>js-web/content-detail-drawer.js</code>、<code>js-web/profile-works.js</code>（打不开抽屉的报错）、<code>js-web/subscriptions-page.js</code>（点赞 / 评论数）、<code>css-web/content-detail-drawer.css</code>（评论区不再单独限高）、<code>pages-web/profile.html</code>、<code>pages-web/subscriptions.html</code>、<code>pages-web/notifications.html</code>（只加引用）</li>
     <li>H5：<code>pages/home.html</code>、<code>pages/content-detail.html</code>、<code>pages/video-detail.html</code>（新增评论弹层）、<code>pages/topic-detail.html</code>、<code>js/h5-topic-detail-actions.js</code>、<code>pages/subscriptions.html</code>、<code>css/common.css</code>（评论弹层打开时隐藏底部导航）；<code>pages/content-detail.html</code> 操作栏样式、<code>css/h5-light-theme.css</code>（浅色下已点赞 / 已收藏颜色）</li>
-    <li>话题页进帖子详情：Web <code>js-web/topic-detail-page.js</code>、<code>pages-web/topic-detail.html</code>；H5 <code>js/h5-topic-detail-actions.js</code>（去掉评论弹层，改为进详情）、<code>pages/topic-detail.html</code>（去掉评论弹层和楼层脚本引用）、<code>pages/content-detail.html</code>（正文与标题相同时不重复；按 id 打开以帖子评论数为准）</li>
     <li>失效图片替换（<code>photo-1542642745-…</code> → <code>photo-1578271887552-…</code>）：<code>pages-web/proto-discover-detail-image.html</code>、<code>profile.html</code>、<code>create.html</code>、<code>create-publish-image.html</code>、<code>messages.html</code>、<code>topic-detail.html</code>，<code>pages/create.html</code>、<code>pages/topic-detail.html</code>，<code>js-web/creator-profile-page.js</code>、<code>messages-im-extras.js</code>、<code>messages-share-work.js</code>、<code>discover-taxonomy.js</code>，<code>js/creator-profile-h5.js</code>、<code>js/messages-mobile.js</code></li>
     <li>文档：<code>docs/comment-requirements.md</code> / <code>.html</code>（新增）、<code>docs/_md2html-comment-req.js</code>（导出脚本）、本文；<code>docs/prototype-content-taxonomy-2026-12-12.html</code> 页脚加本文链接</li>
 </ul>
 </article>
 
 <footer>
-    GOODFANS 静态原型 · 评论回复两端统一 · 2026-12-17 · 对比 master <code>98b8f29</code> · 上一份：<a href="prototype-content-taxonomy-2026-12-12.html">2026-12-12 18+ 进站年龄确认与地区身份验证</a> · 需求：<a href="comment-requirements.html">评论与回复需求说明</a>
+    GOODFANS 静态原型 · 评论回复两端统一 · 2026-12-17 · 对比 master <code>98b8f29</code> · 上一份：<a href="prototype-content-taxonomy-2026-12-12.html">2026-12-12 18+ 进站年龄确认与地区身份验证</a> · 需求：<a href="comment-requirements.html">评论与回复需求说明</a> · 下一份：<a href="prototype-topic-comment-2026-12-17.html">2026-12-17 话题页帖子进帖子详情</a>
 </footer>
 </div>
 </body>
