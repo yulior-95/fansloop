@@ -330,29 +330,6 @@
         return false;
     }
 
-<<<<<<< HEAD
-    function openDetailPayload(payload) {
-        payload = payload || {};
-        if (!document.getElementById('nfOvlDetail')) return false;
-        var titleEl = document.getElementById('nfDetailTitle');
-        var typeEl = document.getElementById('nfDetailType');
-        var timeEl = document.getElementById('nfDetailTime');
-        if (titleEl) titleEl.textContent = payload.title || '通知详情';
-        if (typeEl) typeEl.textContent = payload.type || '通知';
-        if (timeEl) timeEl.textContent = payload.time || '—';
-        openOvl('nfOvlDetail');
-        return true;
-    }
-
-    function openDetailFromItem(item) {
-        if (tryOpenAnnouncement(item)) return;
-        var typeTag = item.querySelector('.nf-meta span')?.textContent || '通知';
-        openDetailPayload({
-            title: item.querySelector('.nf-text')?.innerText?.slice(0, 80) || '通知详情',
-            type: typeTag,
-            time: item.querySelector('.nf-meta')?.textContent?.replace(/\s+/g, ' ') || '—'
-        });
-=======
     /* —— 通知详情卡片（与线上 Web 一致）：数据来自 notification-center-data.js 的条目 —— */
     var ACCENT = { live: 'danger', income: 'warning', review: 'brand', system: 'brand', subscription: 'brand', expiry: 'warning', comment: 'info', like: 'danger', follow: 'success' };
 
@@ -464,9 +441,32 @@
             primary.innerHTML = (d.amount && !n.ad ? '<i class="fa-solid fa-wallet"></i> ' : '') + C.esc(act.label);
             primary.onclick = function () { location.href = href; };
         }
+        setHidden(document.querySelector('#nfOvlDetail .nf-modal-body'), false);
         document.querySelector('#nfOvlDetail .nf-modal').classList.toggle('has-img', !!imgId);
         openOvl('nfOvlDetail');
->>>>>>> 5b3a6209b527b38a513caa9ba86a4e7192747a4d
+    }
+
+    /* —— 模拟推送横幅点开详情（mac-notification-banner.js 调用）：横幅只带标题 / 类型 / 时间，用同一张详情卡片展示 —— */
+    function openDetailPayload(payload) {
+        payload = payload || {};
+        var ovl = document.getElementById('nfOvlDetail');
+        if (!ovl) return false;
+        document.getElementById('nfDetailBadge').textContent = payload.type || '通知';
+        document.getElementById('nfDetailTitle').textContent = payload.title || '通知详情';
+        document.getElementById('nfDetailTime').textContent = payload.time || '—';
+        setHidden(document.getElementById('nfDetailImg'), true);
+        setHidden(document.getElementById('nfDetailMoney'), true);
+        setHidden(document.getElementById('nfDetailQuote'), true);
+        setHidden(document.getElementById('nfDetailKv'), true);
+        var txt = document.getElementById('nfDetailText');
+        txt.textContent = payload.desc || '';
+        setHidden(txt, !payload.desc);
+        // 横幅没带正文时整块正文区不占位，避免标题和按钮之间留一条空白
+        setHidden(ovl.querySelector('.nf-modal-body'), !payload.desc);
+        setHidden(document.getElementById('nfDetailPrimary'), true);
+        ovl.querySelector('.nf-modal').classList.remove('has-img');
+        openOvl('nfOvlDetail');
+        return true;
     }
 
     function openPostFromItem(item) {
