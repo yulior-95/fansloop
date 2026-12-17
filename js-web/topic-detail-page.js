@@ -1,5 +1,7 @@
 /**
- * 话题详情 · 分享 + 帖子互动（与首页 Feed / gift-modal / comment-modal 一致）
+ * 话题详情 · 分享 + 帖子互动（与首页 Feed / gift-modal 一致）
+ * 点帖子或评论按钮：照线上进帖子详情页（图文 / 视频 → proto-discover-detail-*.html，直播 → 直播间），
+ * 评论在详情页右侧划出；话题页本身不再弹评论弹窗。
  */
 (function (global) {
     var TOPIC_DEFAULT = {
@@ -115,11 +117,7 @@
                 return;
             }
             case 'comment':
-                if (typeof global.FL_openInteractionModal === 'function') {
-                    global.FL_openInteractionModal('comment-modal.html');
-                } else {
-                    toast('评论功能暂不可用');
-                }
+                openPostDetail(card);
                 return;
             case 'bookmark': {
                 var saved = span.classList.toggle('saved');
@@ -128,6 +126,75 @@
                 toast(saved ? '收藏成功' : '已取消收藏');
             }
         }
+    }
+
+    function plainPostText(card) {
+        var el = card && card.querySelector('.post-text');
+        if (!el) return '';
+        var clone = el.cloneNode(true);
+        clone.querySelectorAll('.hashtag').forEach(function (h) { h.remove(); });
+        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function bgUrl(el) {
+        var m = el && el.style && el.style.backgroundImage ? el.style.backgroundImage.match(/url\(["']?([^"')]+)/) : null;
+        return m ? m[1] : '';
+    }
+
+    /** 按 decorateActionSpans 加的类名找（图标可能已被 web-icons.js 换成 SVG） */
+    function actionCount(card, actClass) {
+        var span = card.querySelector('.post-actions .' + actClass);
+        return span ? (span.textContent || '').trim() : '';
+    }
+
+    /** 帖子详情地址：带上封面、标题、作者和计数，详情页（proto-discover-detail.js）按参数显示 */
+    function postDetailUrl(card) {
+        if (card.querySelector('.post-media--live')) return 'live-detail.html';
+        var isVideo = !!card.querySelector('.post-media--video');
+        var q = new URLSearchParams();
+        q.set('from', 'topic-detail.html');
+        var text = plainPostText(card);
+        if (text) q.set('title', text.length > 40 ? text.slice(0, 40) + '…' : text);
+        var video = card.querySelector('.post-media video');
+        var img = card.querySelector('.post-media img');
+        var cover = video ? video.getAttribute('poster') : (img ? img.getAttribute('src') : '');
+        if (cover) q.set('cover', cover.replace(/\?.*$/, '') + '?w=1600&q=85');
+        var head = card.querySelector('.post-head');
+        q.set('author', creatorNameFromNm(head && head.querySelector('.nm')));
+        var av = bgUrl(head && head.querySelector('.av'));
+        if (av) q.set('av', av);
+        var role = card.querySelector('.post-head .meta span');
+        if (role) q.set('role', (role.textContent || '').replace(/\s*·.*$/, '').trim());
+        var likes = actionCount(card, 'like-act');
+        if (likes) q.set('likes', likes);
+        var comments = actionCount(card, 'comment-act');
+        if (comments) q.set('comments', comments.replace(/[^\d]/g, ''));
+        return (isVideo ? 'proto-discover-detail-video.html' : 'proto-discover-detail-image.html') + '?' + q.toString();
+    }
+
+    function openPostDetail(card) {
+        if (!card) return;
+        // 敏感遮罩还在时先解除遮罩，不直接进详情
+        var mask = card.querySelector('.fl-rv-mask');
+        if (mask) { mask.click(); return; }
+        global.location.href = postDetailUrl(card);
+    }
+
+    /** 点卡片空白、正文、图片进详情；头像 / 名字进创作者主页；视频控件、#话题不跳转 */
+    function bindCardOpen(root) {
+        var panels = (root || document).querySelector('#tdTabPanels');
+        if (!panels) return;
+        panels.addEventListener('click', function (e) {
+            var card = e.target.closest('.post-card');
+            if (!card || !panels.contains(card)) return;
+            if (e.target.closest('.post-actions, video, .hashtag, a, button, .post-media--live')) return;
+            if (e.target.closest('.post-head .av, .post-head .nm')) {
+                var h = card.querySelector('.post-head .nm');
+                global.location.href = 'creator-profile.html?user=' + encodeURIComponent(creatorNameFromNm(h)) + '&from=topic-detail.html';
+                return;
+            }
+            openPostDetail(card);
+        });
     }
 
     function decorateActionSpans(root) {
@@ -178,6 +245,7 @@
         }
         decorateActionSpans(document);
         bindPostActions(document);
+        bindCardOpen(document);
         var heroShare = document.querySelector('.td-hero .btn-share');
         if (heroShare) {
             heroShare.type = 'button';
