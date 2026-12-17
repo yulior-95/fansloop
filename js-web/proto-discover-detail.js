@@ -5,6 +5,43 @@
     var stage = document.getElementById('ddStage');
     if (!stage) return;
 
+    /* 从创作者主页进入：按所点作品替换封面、标题、作者和计数（creator-profile-page.js openWorkDetail） */
+    (function applyWorkParams() {
+        var q = new URLSearchParams(location.search);
+        var title = q.get('title');
+        var cover = q.get('cover');
+        var author = q.get('author');
+        if (title) {
+            var tEl = stage.querySelector('.dd-title');
+            if (tEl) tEl.textContent = title;
+        }
+        if (cover && /^https:\/\/images\.unsplash\.com\//.test(cover)) {
+            var img = stage.querySelector('.dd-media img');
+            var video = stage.querySelector('.dd-media video');
+            if (img) { img.src = cover; if (title) img.alt = title; }
+            if (video) video.setAttribute('poster', cover);
+        }
+        if (author) {
+            var nEl = stage.querySelector('.dd-creator .n');
+            var hEl = stage.querySelector('.dd-creator .h');
+            var avEl = stage.querySelector('.dd-creator .av');
+            if (nEl) nEl.textContent = author;
+            if (hEl) hEl.textContent = q.get('role') || '创作者';
+            var av = q.get('av');
+            if (avEl && av && /^https:\/\/images\.unsplash\.com\//.test(av)) avEl.style.backgroundImage = "url('" + av + "')";
+        }
+        var likes = q.get('likes');
+        var likeSpan = stage.querySelector('[data-dd-like] span');
+        if (likes && likeSpan) likeSpan.textContent = likes;
+        var comments = parseInt(String(q.get('comments') || '').replace(/[^\d]/g, ''), 10);
+        if (comments > 0) {
+            var cSpan = stage.querySelector('[data-dd-comment-open] span');
+            var cTotal = document.getElementById('ddCommentTotal');
+            if (cSpan) cSpan.textContent = String(comments);
+            if (cTotal) cTotal.textContent = comments + ' 条评论';
+        }
+    })();
+
     var toastEl = document.getElementById('ddToast');
     var toastTimer;
 
@@ -41,6 +78,7 @@
         if (isShareModalOpen()) return;
         if (stage.classList.contains('dd-comments-open')) {
             stage.classList.remove('dd-comments-open');
+            (document.getElementById('ddCommentList') || {})._flCommentThread && document.getElementById('ddCommentList')._flCommentThread.clearReply();
         } else {
             closeDetail();
         }
@@ -110,6 +148,7 @@
     }
     function closeComments() {
         stage.classList.remove('dd-comments-open');
+        (document.getElementById('ddCommentList') || {})._flCommentThread && document.getElementById('ddCommentList')._flCommentThread.clearReply();
     }
 
     stage.querySelectorAll('[data-dd-comment-open]').forEach(function (btn) {
@@ -118,33 +157,58 @@
     document.getElementById('ddCommentsClose')?.addEventListener('click', closeComments);
     stage.querySelector('.dd-comments-backdrop')?.addEventListener('click', closeComments);
 
+    /* —— 评论楼层：一级评论 + 回复（js-web/comment-thread.js）——
+     * 页面里写死的评论作为一级评论种子，前两条带演示回复；点「回复」进入「回复 @某人」 */
     var commentList = document.getElementById('ddCommentList');
     var commentInput = document.getElementById('ddCommentInput');
     var sendBtn = document.getElementById('ddSendComment');
     var commentTotal = document.getElementById('ddCommentTotal');
+    var railCount = stage.querySelector('[data-dd-comment-open] span');
+    var total = parseInt((commentTotal && commentTotal.textContent) || (railCount && railCount.textContent) || '0', 10) || 0;
 
-    function updateCommentCount() {
-        var n = commentList ? commentList.querySelectorAll('.dd-comment').length : 0;
-        if (commentTotal) commentTotal.textContent = n + ' 条评论';
-        var rail = stage.querySelector('[data-dd-comment-open] span');
-        if (rail) rail.textContent = n > 999 ? formatCount(n) : String(n);
+    function readSeedComments(list) {
+        return Array.prototype.map.call(list.querySelectorAll('.dd-comment'), function (el) {
+            var who = el.querySelector('.who');
+            var time = who && who.querySelector('span');
+            var av = el.querySelector('.av');
+            var m = av && (av.style.backgroundImage || '').match(/url\(["']?([^"')]+)/);
+            var likeBtn = Array.prototype.filter.call(el.querySelectorAll('.acts button'), function (b) { return /赞/.test(b.textContent); })[0];
+            return {
+                name: who ? who.childNodes[0].textContent.trim() : '用户',
+                time: time ? time.textContent.trim() : '',
+                av: m ? m[1] : '',
+                text: (el.querySelector('.txt') || {}).textContent || '',
+                likes: likeBtn ? parseInt(likeBtn.textContent.replace(/\D/g, ''), 10) || 0 : 0
+            };
+        });
     }
 
-    function sendComment() {
-        var text = (commentInput?.value || '').trim();
-        if (!text || !commentList) return;
-        var item = document.createElement('article');
-        item.className = 'dd-comment';
-        item.innerHTML =
-            '<div class="av" style="background-image:url(https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80)"></div>' +
-            '<div class="body"><div class="who">Luna 🌙 <span>刚刚</span></div>' +
-            '<p class="txt"></p><div class="acts"><button type="button">回复</button><button type="button">点赞</button></div></div>';
-        item.querySelector('.txt').textContent = text;
-        commentList.prepend(item);
-        commentInput.value = '';
-        if (sendBtn) sendBtn.disabled = true;
-        updateCommentCount();
-        toast('评论已发布');
+    function updateCommentCount() {
+        if (commentTotal) commentTotal.textContent = total + ' 条评论';
+        if (railCount) railCount.textContent = total > 999 ? formatCount(total) : String(total);
+    }
+
+    if (commentList && window.FL_CommentThread) {
+        var creatorName = stage.querySelector('.dd-creator .n');
+        var creatorAv = stage.querySelector('.dd-creator .av');
+        var cm = creatorAv && (creatorAv.style.backgroundImage || '').match(/url\(["']?([^"')]+)/);
+        var seeds = readSeedComments(commentList);
+        var thread = window.FL_CommentThread.attach({
+            list: commentList,
+            input: commentInput,
+            send: sendBtn,
+            me: { name: 'Luna 🌙', av: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80' },
+            toast: toast,
+            onCount: function (d) { total += d; updateCommentCount(); }
+        });
+        thread.load(location.pathname + '|' + ((stage.querySelector('.dd-title') || {}).textContent || ''), function () {
+            return window.FL_CommentThread.demo({
+                author: creatorName ? creatorName.textContent.trim() : '创作者',
+                authorAv: cm ? cm[1].replace(/w=\d+/, 'w=80') : undefined,
+                comments: seeds
+            });
+        }, { keepDraft: true });
+        total = Math.max(total, thread.count());
     }
 
     if (commentInput && sendBtn) {
@@ -152,10 +216,6 @@
         commentInput.addEventListener('input', function () {
             sendBtn.disabled = !commentInput.value.trim();
         });
-        commentInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && !sendBtn.disabled) sendComment();
-        });
-        sendBtn.addEventListener('click', sendComment);
     }
 
     if (commentsOpen) updateCommentCount();

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>评论与回复需求说明 · GOODFANS</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #f59e0b;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.badge-h5 { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; max-height: 420px; overflow: auto; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; color: var(--muted); }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+article h2 { font-size: 19px; font-weight: 700; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 15px; font-weight: 700; margin: 20px 0 10px; color: #fde68a; }
+article p, article li { font-size: 14px; color: var(--muted); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); color: var(--text); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article pre { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; color: #e9d5ff; line-height: 1.45; border: 1px solid var(--border); white-space: pre; }
+article a { color: #93c5fd; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(245,158,11,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+article strong { color: #fff; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>评论与回复需求说明</h1>
+    <p>由 <a href="comment-requirements.md">comment-requirements.md</a> 导出，请改 Markdown 后重新导出，不要直接改本页。</p>
+    <span class="badge">评论</span>
+    <span class="badge badge-web">Web</span>
+    <span class="badge badge-h5">H5</span>
+</header>
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+<li><a href="#s1-一-背景与目标">一、背景与目标</a></li>
+<li style="margin-left:12px"><a href="#s2-1-1-问题">1.1 问题</a></li>
+<li style="margin-left:12px"><a href="#s3-1-2-目标">1.2 目标</a></li>
+<li><a href="#s4-二-范围与非范围">二、范围与非范围</a></li>
+<li><a href="#s5-三-线上测试环境现状-2026-12-17-查看">三、线上测试环境现状（2026-12-17 查看）</a></li>
+<li style="margin-left:12px"><a href="#s6-3-1-web">3.1 Web</a></li>
+<li style="margin-left:12px"><a href="#s7-3-2-h5">3.2 H5</a></li>
+<li style="margin-left:12px"><a href="#s8-3-3-接口和字段-研发对接用">3.3 接口和字段（研发对接用）</a></li>
+<li style="margin-left:12px"><a href="#s9-3-4-差异和决定">3.4 差异和决定</a></li>
+<li style="margin-left:12px"><a href="#s10-3-5-h5-内容详情操作栏-线上-2026-12-17-查看">3.5 H5 内容详情操作栏（线上，2026-12-17 查看）</a></li>
+<li><a href="#s11-四-规则">四、规则</a></li>
+<li style="margin-left:12px"><a href="#s12-4-1-两级楼层">4.1 两级楼层</a></li>
+<li style="margin-left:12px"><a href="#s13-4-2-回复的展示">4.2 回复的展示</a></li>
+<li style="margin-left:12px"><a href="#s14-4-3-回复某条评论或回复">4.3 回复某条评论或回复</a></li>
+<li style="margin-left:12px"><a href="#s15-4-4-发送">4.4 发送</a></li>
+<li style="margin-left:12px"><a href="#s16-4-5-关闭评论区">4.5 关闭评论区</a></li>
+<li style="margin-left:12px"><a href="#s17-4-6-自己发的内容">4.6 自己发的内容</a></li>
+<li style="margin-left:12px"><a href="#s18-4-7-h5-内容详情操作栏">4.7 H5 内容详情操作栏</a></li>
+<li><a href="#s19-五-生效页面">五、生效页面</a></li>
+<li><a href="#s20-六-原型实现说明-研发参考">六、原型实现说明（研发参考）</a></li>
+<li><a href="#s21-七-不在本期范围">七、不在本期范围</a></li>
+<li><a href="#s22-八-已知缺口">八、已知缺口</a></li>
+    </ol>
+</nav>
+<article>
+<blockquote>HTML：<code>docs/comment-requirements.html</code>（由本文件导出，重新导出：<code>node docs/_md2html-comment-req.js</code>）。<br>状态：2026-12-17 按测试环境反馈整理；两端原型已按本文完成（2026-12-17）；同日按第二轮验收意见（4 条）改了名字与 @ 的颜色（4.1、3.4）、H5 内容详情操作栏（4.7）、Web 创作者主页作品详情的封面与作者、Web 内容详情抽屉的评论区滚动（第五节），变更记录 <code>docs/prototype-comment-reply-2026-12-17.html</code>。<br>涉及页面：Web 首页评论弹窗、话题页、发现页详情、创作者主页作品详情、我的主页 / 订阅 / 通知里的内容详情抽屉 · H5 首页评论弹层、内容详情、视频详情、话题页、订阅页评论弹层（完整清单见第五节）。后台本期不改。<br>评论模块之前没有独立需求文档，本文作为评论与回复的需求文档。</blockquote>
+<h2 id="s1-一-背景与目标">一、背景与目标</h2>
+<h3 id="s2-1-1-问题">1.1 问题</h3>
+<p>测试环境反馈：Web 首页点开帖子的评论区，能看到评论下面的回复（一条评论下可能有多条回复），也能回复某条评论；但从<strong style="color:#fff">创作者主页</strong>或<strong style="color:#fff">发现页</strong>点开同一个帖子的评论区，只显示一级评论，看不到回复，也不能回复某条评论，只能对帖子发评论。</p>
+<p>排查后，同样的问题在原型里还有这些地方：</p>
+<ol>
+<li>Web：发现页详情、创作者主页作品详情（<code>proto-discover-detail-*.html</code>）、我的主页 / 订阅 / 通知里的内容详情抽屉，评论区都只有一级评论。</li>
+<li>Web 首页评论弹窗本身也不完整：回复是写死的静态内容，「回复 (1)」「回复 (2)」下面没有对应回复，点「回复」不能真正回复。</li>
+<li>H5：首页评论弹层、内容详情、话题页、订阅页评论弹层都只有一级评论；视频详情点评论只弹「评论功能演示」提示，没有评论区。</li>
+</ol>
+<h3 id="s3-1-2-目标">1.2 目标</h3>
+<ul>
+<li>Web 和 H5 所有能看评论的地方，用同一套「评论 + 回复」结构：看得到回复，能回复任意一条评论或回复。</li>
+<li>两端文案、展开 / 收起规则、回复提示条、计数方式一致。</li>
+<li>研发只需要把线上 Web 发现页 / 创作者主页详情接上已有的回复接口，就能和首页一致（见第三节）。</li>
+</ul>
+<h2 id="s4-二-范围与非范围">二、范围与非范围</h2>
+<table><thead><tr><th>包含</th><th>不包含</th></tr></thead><tbody>
+<tr><td>两级楼层：一级评论 + 回复（第四节 4.1）</td><td>三级及以上的嵌套楼层</td></tr>
+<tr><td>回复的展示、折叠和展开（4.2）</td><td>评论排序（最热 / 最新）切换</td></tr>
+<tr><td>回复某条评论或某条回复：提示条、@ 前缀、取消（4.3）</td><td>评论的删除、举报、置顶（沿用各页现有入口，本期不改）</td></tr>
+<tr><td>发送后的提示和计数（4.4）</td><td>评论通知（通知中心的「评论 @」标签和回复弹窗不改）</td></tr>
+<tr><td>关闭评论区时清掉回复状态（4.5）</td><td>后台评论管理、评论审核</td></tr>
+<tr><td>两端第五节所列全部页面</td><td>直播间聊天、私信</td></tr>
+</tbody></table>
+<h2 id="s5-三-线上测试环境现状-2026-12-17-查看">三、线上测试环境现状（2026-12-17 查看）</h2>
+<blockquote>查看方式：用 Chrome 打开 <code>web-test.goodfans.vip</code> 和 <code>h5-test.goodfans.vip</code>，只读，没有发评论。源码只读：Web 源码 <code>dev</code> 分支 <code>5367d12</code>，H5 源码 <code>dev</code> 分支 <code>aec711b</code>。两个仓库都没有和评论有关的进行中 PR。</blockquote>
+<h3 id="s6-3-1-web">3.1 Web</h3>
+<table><thead><tr><th>入口</th><th>页面上看到的</th><th>代码</th></tr></thead><tbody>
+<tr><td>首页帖子 → 评论</td><td>一级评论下有回复，可以回复某条评论</td><td>首页评论弹窗会按评论拉回复列表，发回复时带上被回复的评论和被回复的人</td></tr>
+<tr><td>发现页 / 创作者主页 → 帖子详情 → 评论</td><td>同一个帖子（发现页帖子 218）标题写「7 条评论」，列表只有 2 条一级评论，没有回复，也没有「回复」按钮</td><td>发现页和创作者主页共用同一个详情组件，只拉一级评论，没有拉回复，也没有回复入口</td></tr>
+</tbody></table>
+<p>结论：反馈的问题在线上 Web 确实存在，原因是发现页 / 创作者主页详情没有接回复，<strong style="color:#fff">不是接口缺失</strong>——首页已经在用回复接口。</p>
+<h3 id="s7-3-2-h5">3.2 H5</h3>
+<table><thead><tr><th>入口</th><th>页面上看到的</th></tr></thead><tbody>
+<tr><td>首页帖子 → 评论</td><td>有回复，可以回复</td></tr>
+<tr><td>内容详情（帖子 218）</td><td>2 条一级评论，各有「回复」按钮，回复默认收起，显示「展开 2 条回复」「展开 3 条回复」</td></tr>
+</tbody></table>
+<p>结论：线上 H5 没有这个问题。原型 H5 有这个问题（见 1.1 第 3 条），本期一起改。</p>
+<h3 id="s8-3-3-接口和字段-研发对接用">3.3 接口和字段（研发对接用）</h3>
+<ul>
+<li>发评论：<code>postComment(contentId, body, parentId, replyToId)</code>。发一级评论时不传 <code>parentId</code>；回复时 <code>parentId</code> 是所在的一级评论，<code>replyToId</code> 是被回复的那条（一级评论或回复）。</li>
+<li>拉回复：<code>GET /feed/comment/{parentId}/replies</code>，按一级评论分别拉。</li>
+<li>线上已有文案（原型照用）：</li>
+</ul>
+<table><thead><tr><th>用处</th><th>Web</th><th>H5</th></tr></thead><tbody>
+<tr><td>回复时输入框占位</td><td>回复 @{name}…</td><td>—</td></tr>
+<tr><td>回复提示条</td><td>—</td><td>回复 @{name}</td></tr>
+<tr><td>一级评论的回复按钮</td><td>—</td><td>回复 ({n})</td></tr>
+<tr><td>展开 / 收起</td><td>展开更多回复</td><td>展开 {n} 条回复 / 收起回复</td></tr>
+<tr><td>作者角标</td><td>作者</td><td>作者</td></tr>
+</tbody></table>
+<h3 id="s9-3-4-差异和决定">3.4 差异和决定</h3>
+<table><thead><tr><th>项</th><th>线上</th><th>原型（本文）</th><th>说明</th></tr></thead><tbody>
+<tr><td>Web 发现页 / 创作者主页详情的回复</td><td>没有</td><td>有，和首页一致</td><td>本期要解决的问题，研发照首页接回复</td></tr>
+<tr><td>回复默认展示几条</td><td>H5：全部收起，点「展开 {n} 条回复」才显示</td><td>两端都先显示前 2 条，其余收起</td><td>原型首页弹窗原本就是先露 2 条；露出几条回复能让用户一眼看到有互动。研发按本文实现，如果产品决定照线上 H5 全部收起，只改 4.2 的数字</td></tr>
+<tr><td>Web 展开文案</td><td>展开更多回复</td><td>展开 {n} 条回复 / 收起回复</td><td>两端统一用 H5 文案，带条数</td></tr>
+<tr><td>Web 回复提示</td><td>只改输入框占位</td><td>占位 + 输入框上方提示条「回复 @{name}」，带 ×</td><td>两端统一，提示条让用户知道当前在回复谁，也能取消</td></tr>
+<tr><td>名字与 @ 的颜色</td><td>Web：作者名字紫色（<code>#C084FC</code>）并带「作者」角标，其他名字用正文颜色；H5 内容详情：所有名字灰色，回复正文开头的 @ 紫色，没有「作者」角标</td><td>两端照 Web：只有作者名字标紫并带「作者」角标；其他名字和正文里的 @ 都用正文颜色</td><td>2026-12-17 验收意见第 2 条。线上 H5 与 Web 不一致，以 Web 为准两端统一</td></tr>
+<tr><td>H5 内容详情操作栏</td><td>一行四等分（见 3.5）</td><td>照线上</td><td>2026-12-17 验收意见第 3 条，原型原来是两行两列</td></tr>
+</tbody></table>
+<h3 id="s10-3-5-h5-内容详情操作栏-线上-2026-12-17-查看">3.5 H5 内容详情操作栏（线上，2026-12-17 查看）</h3>
+<ul>
+<li>位置：标题下方、「评论」标题上方，四个按钮一行等分，间距 8px，下方 12px 后是分隔线。</li>
+<li>按钮：高 36px，圆角 10px，1px 描边，卡片底色，文字 12px、半粗，图标在文字左侧；文案「点赞 {n}」「收藏」「转发」「举报」。</li>
+<li>状态：已点赞为红色（深色 <code>#FF3B5C</code>，浅色 <code>#E11D48</code>）、图标实心；已收藏为金色（深色 <code>#F5C16C</code>，浅色 <code>#B45309</code>）、图标实心。</li>
+</ul>
+<h2 id="s11-四-规则">四、规则</h2>
+<p>生效页面：4.1–4.6 适用于第五节列出的<strong style="color:#fff">全部</strong> Web 和 H5 页面，没有例外；4.7 只适用于 H5 内容详情。</p>
+<h3 id="s12-4-1-两级楼层">4.1 两级楼层</h3>
+<ol>
+<li>评论区只有两级：一级评论（对帖子发的）和回复。</li>
+<li>回复一条回复时，新回复仍然放在同一条一级评论下面，不再往下嵌套；正文开头显示「@被回复人」，@ 和正文同色，不标紫。</li>
+<li>帖子作者的评论和回复：名字标紫（深色 <code>#C084FC</code>，浅色 <code>#7C3AED</code>），名字后面显示「作者」角标（紫粉渐变底、白字）。其他人的名字用正文颜色。</li>
+</ol>
+<h3 id="s13-4-2-回复的展示">4.2 回复的展示</h3>
+<ol>
+<li>每条一级评论下先显示前 <strong style="color:#fff">2</strong> 条回复，按发布时间从早到晚。</li>
+<li>超过 2 条时，下面显示「展开 {n} 条回复」（n 是没显示的条数），点开后显示全部，文字变成「收起回复」，再点收起。</li>
+<li>一级评论的回复按钮：有回复时显示「回复 ({n})」，n 是这条评论下的回复总数；没有回复时显示「回复」。回复本身的按钮只显示「回复」。</li>
+<li>每次进入一个帖子（打开详情、切换到另一个帖子）时，展开状态恢复为收起；同一帖子内只是收起再打开评论区，展开状态保留。</li>
+</ol>
+<h3 id="s14-4-3-回复某条评论或回复">4.3 回复某条评论或回复</h3>
+<ol>
+<li>一级评论和回复都有「回复」按钮。</li>
+<li>点「回复」后：</li>
+</ol>
+<p>   - 输入框上方出现提示条「回复 @{name}」，右侧有 × 可以取消；</p>
+<p>   - 输入框占位变成「回复 @{name}…」，并获得焦点；</p>
+<p>   - 被回复那条的正文加浅紫底色（不改文字颜色）。</p>
+<ol>
+<li>取消回复：点提示条上的 ×，或在输入框里按 Esc。取消后占位恢复成发评论的文案，高亮去掉，输入框里已经写的字保留。</li>
+<li>回复状态下再点另一条的「回复」，直接换成回复那一条。</li>
+</ol>
+<h3 id="s15-4-4-发送">4.4 发送</h3>
+<ol>
+<li>点「发送」或在输入框按回车发送；内容为空时不发，提示「请输入评论内容」（回复时提示「请输入回复内容」）。</li>
+<li>回复状态下发送：新回复加在对应一级评论的最后，那条评论自动展开，提示「回复已发布」，然后退出回复状态。</li>
+<li>非回复状态下发送：新评论加在列表最上面，提示「评论已发布」。</li>
+<li>发完清空输入框，新内容短暂高亮，评论区只在自身范围内滚到新内容，不带动整个页面滚动。</li>
+<li>计数：评论区标题的「{n} 条评论」和页面上该帖的评论数（Web 详情右侧的评论按钮、H5 视频详情右侧的评论数、H5 订阅页卡片的评论数、Web 订阅抽屉里的「评论」数）<strong style="color:#fff">一级评论和回复都算</strong>，发一条加 1，两处同步变化。</li>
+</ol>
+<h3 id="s16-4-5-关闭评论区">4.5 关闭评论区</h3>
+<p>关闭评论区（关闭按钮、点遮罩、切到别的帖子）时退出回复状态；再打开时是发评论状态。</p>
+<h3 id="s17-4-6-自己发的内容">4.6 自己发的内容</h3>
+<p>自己发的评论和回复用当前账号的头像和昵称，时间显示「刚刚」。积分商城「评论高亮」权益已生效时，自己的评论按现有规则高亮（首页弹窗原有逻辑，回复同样适用）。</p>
+<h3 id="s18-4-7-h5-内容详情操作栏">4.7 H5 内容详情操作栏</h3>
+<p>生效页面：只有 H5 内容详情 <code>pages/content-detail.html</code>。Web 详情页的右侧竖排操作栏本次未改。</p>
+<p>点赞、收藏、转发、举报四个按钮照线上（3.5）：一行四等分，尺寸、文案、已点赞 / 已收藏的颜色和实心图标与线上一致，深色和浅色主题都照线上。</p>
+<h2 id="s19-五-生效页面">五、生效页面</h2>
+<table><thead><tr><th>端</th><th>入口</th><th>页面 / 组件</th><th>改前</th><th>改后</th></tr></thead><tbody>
+<tr><td>Web</td><td>首页帖子 → 评论</td><td>评论弹窗 <code>pages-web/comment-modal.html</code>（首页、话题页共用）</td><td>回复是写死的，部分「回复 (n)」下没有回复，不能回复</td><td>按第四节</td></tr>
+<tr><td>Web</td><td>发现页 → 帖子</td><td><code>pages-web/discover.html</code> 详情面板</td><td>只有一级评论</td><td>按第四节</td></tr>
+<tr><td>Web</td><td>创作者主页 → 作品</td><td><code>pages-web/proto-discover-detail-image.html</code>、<code>-video.html</code>、<code>-paid-teaser.html</code>、<code>-comments.html</code></td><td>只有一级评论；图文详情的图片加载失败；不论点哪个作品都显示「Lens 旅记」的同一张图和标题</td><td>按第四节；按所点作品显示封面、标题、作者头像和名字、点赞数、评论数</td></tr>
+<tr><td>Web</td><td>我的主页 → 作品</td><td><code>pages-web/profile.html</code> 内容详情抽屉</td><td>只有一级评论；点作品打不开抽屉</td><td>按第四节；抽屉能打开</td></tr>
+<tr><td>Web</td><td>订阅 → 图文帖</td><td><code>pages-web/subscriptions.html</code> 内容详情抽屉</td><td>只有一级评论；抽屉「评论」「点赞」数显示 0；评论区单独限高约 1/3 屏，要在小框里下划</td><td>按第四节；「评论」数和标题同步，「点赞」读卡片数；评论跟着抽屉整体滚动（我的主页、通知的抽屉同样）</td></tr>
+<tr><td>Web</td><td>通知 → 帖子</td><td><code>pages-web/notifications.html</code> 内容详情抽屉</td><td>只有一级评论</td><td>按第四节（见第八节：该页当前脚本报错，点不开抽屉）</td></tr>
+<tr><td>H5</td><td>首页帖子 → 评论</td><td><code>pages/home.html</code> 评论弹层</td><td>只有一级评论</td><td>按第四节；弹层打开时隐藏底部导航（原来底部导航盖住输入框）</td></tr>
+<tr><td>H5</td><td>发现页 / 创作者主页 → 图文</td><td><code>pages/content-detail.html</code></td><td>只有一级评论；操作栏两行两列</td><td>按第四节；评论数和 Web 同一帖一致；最后一条评论不再被输入框挡住；操作栏按 4.7</td></tr>
+<tr><td>H5</td><td>创作者主页 → 视频</td><td><code>pages/video-detail.html</code></td><td>点评论只提示「评论功能演示」</td><td>新增评论弹层，按第四节</td></tr>
+<tr><td>H5</td><td>话题页 → 帖子评论</td><td><code>pages/topic-detail.html</code> 评论弹层</td><td>只有一级评论</td><td>按第四节</td></tr>
+<tr><td>H5</td><td>订阅 → 帖子评论</td><td><code>pages/subscriptions.html</code> 评论弹层</td><td>只有一级评论</td><td>按第四节</td></tr>
+<tr><td>后台</td><td>—</td><td>—</td><td>—</td><td>不涉及：本期不改后台评论管理</td></tr>
+</tbody></table>
+<h2 id="s20-六-原型实现说明-研发参考">六、原型实现说明（研发参考）</h2>
+<ul>
+<li>两端共用一个评论楼层脚本 <code>js-web/comment-thread.js</code> 和样式 <code>css-web/comment-thread.css</code>，上面每个页面只负责把自己的列表、输入框、发送按钮交给它。</li>
+<li>原型没有后端：评论数据是演示数据，只存在当前页面内存里，同一页面切换帖子再切回来还在，刷新后恢复成初始演示数据；不写 <code>localStorage</code>。</li>
+<li>演示数据：前两条一级评论带回复，第一条有 3 条回复（含作者回复、回复的回复、1 条收起），第二条有 1 条作者回复。首页弹窗用原有的富士山帖子数据，并补齐了原来缺的回复。Web 发现页详情和 H5 内容详情是同一批帖子，两端用同一套默认演示数据（Aria、Neo、BlockTrader、Echo），同一帖两端显示一致。</li>
+<li>浅色主题：作者名字和「展开 {n} 条回复」在浅色下用深紫 <code>#7C3AED</code>（<code>css-web/global-display-prefs.css</code>、<code>css/h5-light-theme.css</code>）。</li>
+</ul>
+<h2 id="s21-七-不在本期范围">七、不在本期范围</h2>
+<ul>
+<li>评论排序、删除、举报、置顶；评论点赞只在页面内切换，不计入任何统计。</li>
+<li>游客点「回复」或发评论跳登录：沿用各页现有逻辑，本期没有统一。</li>
+<li>通知中心对「评论 @」通知的回复弹窗（两端通知页自带，和帖子评论区是不同的入口）。</li>
+<li>后台评论管理。</li>
+</ul>
+<h2 id="s22-八-已知缺口">八、已知缺口</h2>
+<ul>
+<li>Web 发现页详情右下角的「To 研发」玻璃球会挡住发送按钮，用回车可以发送；不是本期引入的问题。</li>
+</ul>
+</article>
+<footer>
+    由 comment-requirements.md 导出 · 2026-12-17 · 变更记录：<a href="prototype-comment-reply-2026-12-17.html">prototype-comment-reply-2026-12-17.html</a> · 重新导出：<code>node docs/_md2html-comment-req.js</code>
+</footer>
+</div>
+</body>
+</html>

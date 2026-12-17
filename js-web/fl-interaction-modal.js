@@ -92,6 +92,13 @@
     link.href = base + '/css-web/comment-modal.css';
     link.setAttribute('data-fl-comment-modal-css', '1');
     document.head.appendChild(link);
+    if (!document.querySelector('link[data-fl-comment-thread-css]')) {
+      var ct = document.createElement('link');
+      ct.rel = 'stylesheet';
+      ct.href = base + '/css-web/comment-thread.css';
+      ct.setAttribute('data-fl-comment-thread-css', '1');
+      document.head.appendChild(ct);
+    }
   }
 
   function ensureCommentBenefitCss() {
@@ -347,7 +354,9 @@
         .then(function () { return loadScriptOnce(base + 'mall-vouchers-store.js'); })
         .then(function () { return loadScriptOnce(base + 'mall-benefits-scenes.js'); });
     }
-    return chain.then(function () { return loadScriptOnce(base + 'comment-modal-inline.js'); });
+    return chain
+      .then(function () { return loadScriptOnce(base + 'comment-thread.js'); })
+      .then(function () { return loadScriptOnce(base + 'comment-modal-inline.js'); });
   }
 
   function openCommentInline(page) {

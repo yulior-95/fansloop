@@ -1199,7 +1199,7 @@
 
         var DEMO_MEDIA_IMAGES = [
             'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=400&q=80',
-            'https://images.unsplash.com/photo-1542642745-f03d8e3aa54c?w=400&q=80',
+            'https://images.unsplash.com/photo-1578271887552-5ac3a72752bc?w=400&q=80',
             'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400&q=80'
         ];
         var DEMO_MEDIA_FILES = [

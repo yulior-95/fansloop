@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../css/h5-share-sheets.css">
 <link rel="stylesheet" href="../css-web/content-report.css">
 <link rel="stylesheet" href="../css/h5-content-report.css">
+<link rel="stylesheet" href="../css-web/comment-thread.css">
 <script src="../js/h5-theme-boot.js"></script>
 <style>
 body { background: #000; }
@@ -260,6 +261,16 @@ body { background: #000; }
 }
 
 .home-indicator { bottom: 6px; z-index: 20; }
+/* 评论弹层（与首页 / 话题 / 订阅的评论弹层一致） */
+.vd-comment-sheet { height: 75%; }
+.vd-comment-sheet .hs-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.vd-comment-sheet .comment-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.vd-comment-sheet .cm-compose { display: flex; gap: 8px; margin-top: 10px; flex-shrink: 0; }
+.vd-comment-sheet .cm-compose input {
+    flex: 1; min-width: 0; height: 38px; border: 0; border-radius: 19px;
+    padding: 0 12px; color: var(--text-primary); background: rgba(255,255,255,0.08); font-size: 13px;
+}
+:root[data-theme='light'] .vd-comment-sheet .cm-compose input { background: rgba(15,18,32,0.06); }
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 </head>
@@ -337,6 +348,16 @@ body { background: #000; }
 </div>
 
 <div class="home-overlay" id="vdOverlay"></div>
+<div class="home-sheet vd-comment-sheet" id="vdCommentSheet" aria-label="评论">
+    <div class="hs-head"><div class="t" id="vdCommentHead">832 条评论</div><button class="x" type="button" id="vdCommentClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="hs-body">
+        <div class="comment-list" id="vdCommentList"></div>
+        <div class="cm-compose">
+            <input id="vdCommentInput" placeholder="说点什么..." autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="button" id="vdCommentSend">发送</button>
+        </div>
+    </div>
+</div>
 <div class="home-sheet subscribe-sheet vd-subscribe-sheet" id="vdSubscribeSheet">
     <div class="hs-head"><div class="t">订阅创作者</div><button type="button" class="x" data-close-subscribe aria-label="关闭"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="hs-body">
@@ -411,6 +432,7 @@ body { background: #000; }
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/content-report.js"></script>
+<script src="../js-web/comment-thread.js"></script>
 <script src="../js/h5-subscribe-sheet.js"></script>
 <script>
 (function () {
@@ -509,12 +531,43 @@ body { background: #000; }
             toast(save.classList.contains('is-on') ? '已收藏' : '已取消收藏');
         });
     }
+    /* 评论弹层：一级评论 + 回复，点「回复」进入「回复 @某人」（js-web/comment-thread.js，与 Web 同一套） */
     var comment = document.getElementById('vdActComment');
-    if (comment) {
-        comment.addEventListener('click', function () {
-            toast('评论功能演示：可在完整版打开评论面板');
-        });
+    var vdCommentSheet = document.getElementById('vdCommentSheet');
+    var vdCommentThread = null;
+    function openVdComments() {
+        if (!vdCommentSheet || !window.FL_CommentThread) return;
+        var countEl = comment && comment.querySelector('.count');
+        var head = document.getElementById('vdCommentHead');
+        if (!vdCommentThread) {
+            vdCommentThread = window.FL_CommentThread.attach({
+                list: document.getElementById('vdCommentList'),
+                input: document.getElementById('vdCommentInput'),
+                send: document.getElementById('vdCommentSend'),
+                toast: toast,
+                onCount: function (d) {
+                    var n = (parseInt(countEl && countEl.textContent, 10) || 0) + d;
+                    if (countEl) countEl.textContent = String(n);
+                    if (head) head.textContent = n + ' 条评论';
+                }
+            });
+            vdCommentThread.load('h5-video:' + contentId, function () {
+                return window.FL_CommentThread.demo({ author: 'Luna', authorAv: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=80&q=80' });
+            });
+        }
+        if (head && countEl) head.textContent = countEl.textContent + ' 条评论';
+        vdCommentSheet.classList.add('show');
+        if (vdOverlay) vdOverlay.classList.add('show');
     }
+    function closeVdComments() {
+        if (!vdCommentSheet) return;
+        vdCommentSheet.classList.remove('show');
+        if (vdCommentThread) vdCommentThread.clearReply();
+        syncVdOverlay();
+    }
+    if (comment) comment.addEventListener('click', openVdComments);
+    var vdCommentClose = document.getElementById('vdCommentClose');
+    if (vdCommentClose) vdCommentClose.addEventListener('click', closeVdComments);
     var share = document.getElementById('vdActShare');
     if (share) share.addEventListener('click', function () { toast('分享面板演示'); });
 
@@ -546,7 +599,8 @@ body { background: #000; }
 
     function anyVdSheetOpen() {
         return (vdSubscribeSheet && vdSubscribeSheet.classList.contains('show')) ||
-            (vdFeedMoreSheet && vdFeedMoreSheet.classList.contains('show'));
+            (vdFeedMoreSheet && vdFeedMoreSheet.classList.contains('show')) ||
+            (vdCommentSheet && vdCommentSheet.classList.contains('show'));
     }
     function syncVdOverlay() {
         if (!vdOverlay) return;
@@ -656,6 +710,7 @@ body { background: #000; }
     if (vdOverlay) {
         vdOverlay.addEventListener('click', function () {
             if (vdFeedMoreSheet && vdFeedMoreSheet.classList.contains('show')) closeVdFeedMore();
+            if (vdCommentSheet && vdCommentSheet.classList.contains('show')) closeVdComments();
         });
     }
 
