@@ -223,16 +223,6 @@
         return '<p class="dd-excerpt">' + esc(p.summary) + '</p>';
     }
 
-    function sampleComments(p) {
-        return (
-            '<article class="dd-comment">' +
-            '<div class="av" style="background-image:url(' + img('photo-1472099645785-5658abf4ff4e', 80) + ')"></div>' +
-            '<div class="body"><div class="who">访客 <span>1 小时前</span></div>' +
-            '<p class="txt">太棒了！期待更多 ' + esc(p.author) + ' 的内容</p>' +
-            '<div class="acts"><button type="button">回复</button><button type="button">赞 12</button></div></div></article>'
-        );
-    }
-
     function mediaHtml(p, locked) {
         if (isVideoPost(p)) {
             var src = p.videoSrc || '';
@@ -311,7 +301,7 @@
             '<aside class="dd-comments-panel" aria-label="评论">' +
             '<header class="dd-comments-head"><div><h3>评论</h3><div class="count" id="ddCommentTotal">' + commentsLabel(p) + ' 条评论</div></div>' +
             '<button type="button" class="dd-comments-close" id="ddCommentsClose"><i class="fa-solid fa-xmark"></i></button></header>' +
-            '<div class="dd-comments-list" id="ddCommentList">' + sampleComments(p) + '</div>' +
+            '<div class="dd-comments-list" id="ddCommentList"></div>' +
             '<div class="dd-comments-compose">' +
             '<input type="text" id="ddCommentInput" placeholder="说点什么…" maxlength="500" />' +
             '<button type="button" id="ddSendComment" disabled>发送</button></div></aside>' +
@@ -371,9 +361,11 @@
         }
         document.getElementById('ddCommentsClose').addEventListener('click', function () {
             stage.classList.remove('dd-comments-open');
+            (document.getElementById('ddCommentList') || {})._flCommentThread && document.getElementById('ddCommentList')._flCommentThread.clearReply();
         });
         stage.querySelector('.dd-comments-backdrop').addEventListener('click', function () {
             stage.classList.remove('dd-comments-open');
+            (document.getElementById('ddCommentList') || {})._flCommentThread && document.getElementById('ddCommentList')._flCommentThread.clearReply();
         });
         stage.querySelectorAll('.dd-tags span.tg:not(.tg-ai):not(.tg-cat-off)').forEach(function (tg) {
             tg.addEventListener('click', function () { toast('话题：' + tg.textContent); });
@@ -382,31 +374,31 @@
         var input = document.getElementById('ddCommentInput');
         var send = document.getElementById('ddSendComment');
         input.addEventListener('input', function () { send.disabled = !input.value.trim(); });
-        input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && !send.disabled) sendComment();
-        });
-        send.addEventListener('click', sendComment);
+        bindCommentThread(p, input, send);
     }
 
-    function sendComment() {
-        var input = document.getElementById('ddCommentInput');
+    /** 评论楼层：一级评论 + 回复，点「回复」进入回复某人（js-web/comment-thread.js） */
+    function bindCommentThread(p, input, send) {
         var list = document.getElementById('ddCommentList');
-        var text = (input.value || '').trim();
-        if (!text) return;
-        var item = document.createElement('article');
-        item.className = 'dd-comment';
-        item.innerHTML =
-            '<div class="av" style="background-image:url(https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80)"></div>' +
-            '<div class="body"><div class="who">Luna 🌙 <span>刚刚</span></div>' +
-            '<p class="txt"></p><div class="acts"><button type="button">回复</button><button type="button">点赞</button></div></div>';
-        item.querySelector('.txt').textContent = text;
-        list.prepend(item);
-        input.value = '';
-        document.getElementById('ddSendComment').disabled = true;
-        var n = list.querySelectorAll('.dd-comment').length;
-        document.getElementById('ddCommentTotal').textContent = n + ' 条评论';
-        stage.querySelector('[data-dd-comment-open] span').textContent = String(n);
-        toast('评论已发布');
+        var CT = global.FL_CommentThread;
+        if (!list || !CT) return;
+        var total = typeof p.comments === 'number' ? p.comments : (parseInt(p.comments, 10) || 0);
+        var ct = CT.attach({
+            list: list,
+            input: input,
+            send: send,
+            me: { name: 'Luna 🌙', av: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80' },
+            toast: toast,
+            onCount: function (d) {
+                total += d;
+                document.getElementById('ddCommentTotal').textContent = (total > 999 ? formatCount(total) : total) + ' 条评论';
+                stage.querySelector('[data-dd-comment-open] span').textContent = total > 999 ? formatCount(total) : String(total);
+            }
+        });
+        ct.load('discover:' + (p.id || p.title), function () {
+            return CT.demo({ author: p.author, authorAv: p.av ? img(p.av, 80) : undefined });
+        });
+        total = Math.max(total, ct.count());
     }
 
     function bindDetailVideo(locked) {
@@ -690,6 +682,7 @@
         if (isShareModalOpen() || isSubscribeModalOpen()) return;
         if (stage.classList.contains('dd-comments-open')) {
             stage.classList.remove('dd-comments-open');
+            (document.getElementById('ddCommentList') || {})._flCommentThread && document.getElementById('ddCommentList')._flCommentThread.clearReply();
         } else {
             close();
         }

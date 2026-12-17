@@ -38,6 +38,23 @@
         root.setAttribute('data-comment-total', String(n));
         var totalEl = root.querySelector('#cddCommentsTotal');
         if (totalEl) totalEl.textContent = n + ' 条评论';
+        root.querySelectorAll('[data-cdd-comment-count]').forEach(function (el) { el.textContent = String(n); });
+    }
+
+    /** 评论楼层：一级评论 + 回复（js-web/comment-thread.js） */
+    var threadApi = null;
+    function ensureThread() {
+        if (threadApi || !global.FL_CommentThread) return threadApi;
+        threadApi = global.FL_CommentThread.attach({
+            list: root.querySelector('#cddCommentList'),
+            input: root.querySelector('#cddCommentInput'),
+            send: root.querySelector('#cddSendComment'),
+            toast: toast,
+            onCount: function (d) {
+                setCommentTotal(Number(root.getAttribute('data-comment-total') || 0) + d);
+            }
+        });
+        return threadApi;
     }
 
     function open(payload) {
@@ -61,14 +78,15 @@
         root.querySelector('#cddAuthorAv').style.backgroundImage = "url('" + authorAv + "')";
         root.querySelector('#cddLikeCount').textContent = likes;
 
-        var list = root.querySelector('#cddCommentList');
-        list.innerHTML = commentsData.map(function (c) {
-            return '<div class="cdd-comment">' +
-                '<div class="av" style="background-image:url(\'' + c.av + '\')"></div>' +
-                '<div class="txt"><span class="n">' + c.user + '</span><span class="c">' + c.text + '</span>' +
-                '<div class="t">' + c.time + '</div></div></div>';
-        }).join('');
-        setCommentTotal(Math.max(commentsData.length, parseCount(comments)));
+        var thread = ensureThread();
+        if (thread) {
+            thread.load('cdd:' + (payload.id || payload.contentId || title), function () {
+                return global.FL_CommentThread.demo({ author: author, authorAv: authorAv, comments: commentsData });
+            });
+            setCommentTotal(Math.max(thread.count(), parseCount(comments)));
+        } else {
+            setCommentTotal(Math.max(commentsData.length, parseCount(comments)));
+        }
 
         root.querySelectorAll('.cdd-actions button[data-cdd-act]').forEach(function (b) {
             b.classList.remove('liked', 'saved');
@@ -80,6 +98,7 @@
     }
 
     function close() {
+        if (threadApi) threadApi.clearReply();
         root.classList.remove('show');
         root.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
@@ -131,26 +150,6 @@
                 }
             });
         }
-    });
-
-    root.querySelector('#cddSendComment')?.addEventListener('click', function () {
-        var inp = root.querySelector('#cddCommentInput');
-        var val = (inp?.value || '').trim();
-        if (!val) {
-            toast('请输入评论内容');
-            return;
-        }
-        var list = root.querySelector('#cddCommentList');
-        var node = document.createElement('div');
-        node.className = 'cdd-comment';
-        node.innerHTML =
-            '<div class="av" style="background-image:url(\'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80\')"></div>' +
-            '<div class="txt"><span class="n">Luna 🌙</span><span class="c">' + val + '</span>' +
-            '<div class="t">刚刚</div></div>';
-        list.prepend(node);
-        setCommentTotal(Number(root.getAttribute('data-comment-total') || 0) + 1);
-        inp.value = '';
-        toast('评论已发布');
     });
 
     global.FL_openContentDetail = open;

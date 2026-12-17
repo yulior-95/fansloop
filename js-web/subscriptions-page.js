@@ -265,8 +265,10 @@
         var comments = '0';
         card.querySelectorAll('.sfc-stats span').forEach(function (s) {
             var txt = s.textContent || '';
-            if (txt.indexOf('心') >= 0 || txt.indexOf('赞') >= 0 || txt.indexOf('❤') >= 0) likes = txt.replace(/[^\d.kK,]/g, '') || likes;
-            if (txt.indexOf('评') >= 0 || txt.indexOf('讨论') >= 0) comments = txt.replace(/[^\d.kK,]/g, '') || comments;
+            var isLike = s.querySelector('.fa-heart, [data-lucide="heart"]') || txt.indexOf('心') >= 0 || txt.indexOf('赞') >= 0 || txt.indexOf('❤') >= 0;
+            var isComment = s.querySelector('.fa-comment, [data-lucide="message-circle"]') || txt.indexOf('评') >= 0 || txt.indexOf('讨论') >= 0;
+            if (isLike) likes = txt.replace(/[^\d.kK,]/g, '') || likes;
+            if (isComment) comments = txt.replace(/[^\d.kK,]/g, '') || comments;
         });
         var tips = card.getAttribute('data-tip-count') || '0';
 
@@ -281,10 +283,8 @@
         });
 
         var likeEl = document.getElementById('subCddLike');
-        var cmEl = document.getElementById('subCddComment');
         var tipEl = document.getElementById('subCddTip');
         if (likeEl) likeEl.textContent = likes;
-        if (cmEl) cmEl.textContent = comments;
         if (tipEl) tipEl.textContent = tips;
     }
 

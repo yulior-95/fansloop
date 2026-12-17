@@ -112,9 +112,25 @@
         } else {
             url = 'proto-discover-detail-image.html';
         }
-        url += '?from=' + encodeURIComponent(from);
-        if (item && item.title) url += '&title=' + encodeURIComponent(item.title);
-        location.href = url;
+        var q = new URLSearchParams();
+        q.set('from', from);
+        if (item && item.title) q.set('title', item.title);
+        /* 详情页按所点作品显示封面、作者和计数（与 H5 creator-profile-h5.js 进入 content-detail 一致） */
+        if (item && item.cover) q.set('cover', 'https://images.unsplash.com/' + item.cover + '?w=1600&q=85');
+        q.set('author', getCreatorName());
+        var avEl = document.querySelector('.cp-info-card .av-img');
+        var avM = avEl && (avEl.style.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/);
+        if (avM) q.set('av', avM[1]);
+        var roleEl = document.querySelector('.cp-info-card .role span');
+        if (roleEl && roleEl.textContent.trim()) q.set('role', roleEl.textContent.trim());
+        var tmp = document.createElement('div');
+        tmp.innerHTML = (item && item.meta) || '';
+        tmp.querySelectorAll('span').forEach(function (s) {
+            var n = (s.textContent || '').trim();
+            if (s.querySelector('.fa-heart')) q.set('likes', n);
+            if (s.querySelector('.fa-comment')) q.set('comments', n);
+        });
+        location.href = url + '?' + q.toString();
     }
 
     function renderStoreTab(panel) {
