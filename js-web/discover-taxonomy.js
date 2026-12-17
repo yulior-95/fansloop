@@ -50,7 +50,7 @@
         },
         {
             id: 'p3', title: '富士山五合目零下 4℃ 拍摄手记', author: '山野食光', handle: '@yamano',
-            av: 'photo-1487412720507-e7ab37603c6f', cover: 'photo-1542642745-f03d8e3aa54c',
+            av: 'photo-1487412720507-e7ab37603c6f', cover: 'photo-1578271887552-5ac3a72752bc',
             categoryId: 'style-art', primaryCategory: 'style', categories: ['visual', 'life'], hashtags: ['富士山', '日出'],
             likes: '2.1k', comments: 342, views: '14k', type: 'image'
         },

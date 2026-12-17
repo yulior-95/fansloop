@@ -26,7 +26,7 @@
             { cover: 'photo-1515886657613-9f3515b0c78f', top: '<i class="fa-solid fa-image"></i> 7 张', title: '私房写真 · 雨夜胶片', meta: '<span><i class="fa-regular fa-heart"></i> 2.0K</span>', id: 'cp-w7', rating: 'adult' }
         ],
         videos: [
-            { cover: 'photo-1542642745-f03d8e3aa54c', top: '<i class="fa-solid fa-video"></i> 4:32', title: '凌晨登顶富士山 vlog 全记录', meta: '<span><i class="fa-regular fa-eye"></i> 18.2K</span>' },
+            { cover: 'photo-1578271887552-5ac3a72752bc', top: '<i class="fa-solid fa-video"></i> 4:32', title: '凌晨登顶富士山 vlog 全记录', meta: '<span><i class="fa-regular fa-eye"></i> 18.2K</span>' },
             { cover: 'photo-1492684223066-81342ee5ff30', top: '<i class="fa-solid fa-video"></i> 8:15', title: '京都和服街拍 · 幕后调色流程', meta: '<span><i class="fa-regular fa-eye"></i> 9.6K</span>' },
             { cover: 'photo-1516035069371-29a1b244cc32', top: '<i class="fa-solid fa-video"></i> 12:04', title: '暗房冲洗实录 · 银盐显影', meta: '<span><i class="fa-regular fa-eye"></i> 6.3K</span>' },
             { cover: 'photo-1527482790814-241124f1c40f', top: '<i class="fa-solid fa-video"></i> 6:48', title: '旅行背包里有什么 · 器材分享', meta: '<span><i class="fa-regular fa-eye"></i> 4.8K</span>' }

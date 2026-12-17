@@ -129,7 +129,7 @@
         if (!imgs.length) {
             imgs = [
                 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=400',
-                'https://images.unsplash.com/photo-1542642745-f03d8e3aa54c?w=400',
+                'https://images.unsplash.com/photo-1578271887552-5ac3a72752bc?w=400',
                 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400',
                 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400',
                 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=400',
