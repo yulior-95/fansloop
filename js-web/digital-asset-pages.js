@@ -671,8 +671,33 @@
         if (!hideRefund) bindAfterSalesActions(root, 'web', opts);
     }
 
+    /**
+     * 已购作品详情 · 创作者入口：点头像和名字进该创作者主页（线上路由 /creator/:creatorId）。
+     * 原型创作者主页按 ?u=<slug> 识别创作者；Luna（演示创作者）是两端创作者主页的默认内容，不带 u。
+     */
+    var CREATOR_LINKS = {
+        demo_uid_882910: { slug: '', av: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80' },
+        uid_edcd63ff: { slug: 'test01', av: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&q=80' }
+    };
+
+    function creatorProfileHref(p, layout, backHref) {
+        var link = CREATOR_LINKS[p.creatorId] || { slug: p.creatorHandle || p.creatorId || '' };
+        var q = new URLSearchParams();
+        if (link.slug) q.set('u', link.slug);
+        // H5 创作者主页左上返回默认回首页：带 back 回到这件已购作品
+        if (layout === 'h5' && backHref) q.set('back', backHref);
+        var qs = q.toString();
+        return 'creator-profile.html' + (qs ? '?' + qs : '');
+    }
+
+    function creatorAvatar(p) {
+        var link = CREATOR_LINKS[p.creatorId];
+        return (link && link.av) || p.creatorAvatar || '';
+    }
+
     function ownedBackHref(from, layout) {
-        if (from === 'profile') return layout === 'h5' ? 'profile.html' : 'profile.html';
+        // 回到我的主页时落在「已购作品」：Web 页签 owned；H5「我的」没有已购页签，回到「我的」
+        if (from === 'profile') return layout === 'h5' ? 'profile.html' : 'profile.html?pane=owned';
         return layout === 'h5' ? 'my-digital-assets.html' : 'my-digital-assets.html';
     }
 
@@ -872,7 +897,16 @@
             '</div>' +
             '<h1 class="da-owned-title">' + esc(p.title) + '</h1>' +
             '<p class="da-owned-meta">' +
-            '<span class="da-owned-creator">' + esc(p.creatorName || '') + '</span>' +
+            (p.creatorName
+                ? '<a class="da-owned-creator da-owned-creator--link" href="' +
+                    esc(creatorProfileHref(p, layout, location.pathname.split('/').pop() + location.search)) +
+                    '" aria-label="进入创作者主页：' + esc(p.creatorName) + '">' +
+                    (creatorAvatar(p)
+                        ? '<span class="da-owned-creator-av" style="background-image:url(\'' + esc(creatorAvatar(p)) + '\')"></span>'
+                        : '<i class="fa-regular fa-circle-user" aria-hidden="true"></i>') +
+                    '<span class="da-owned-creator-name">' + esc(p.creatorName) + '</span>' +
+                    '<i class="fa-solid fa-chevron-right da-owned-creator-go" aria-hidden="true"></i></a>'
+                : '') +
             (ent && ent.grantedAt ? '<span class="da-owned-grant">获得于 ' + esc(ent.grantedAt) + '</span>' : '') +
             '</p>' +
             (p.description ? '<p class="da-owned-desc">' + esc(ownedViewDescription(p.description)) + '</p>' : '') +
