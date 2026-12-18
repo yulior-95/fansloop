@@ -822,7 +822,7 @@
                 <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600')"></div>
                 <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=600')"></div>
                 <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=600')"></div>
-                <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1418065469457-577268464de0?w=600')"></div>
+                <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=600')"></div>
                 <div class="post-tile" style="background-image: url('https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=600')"></div>
             </div>
         </div>
@@ -1602,6 +1602,15 @@
         });
     });
 
+    // 从帖子详情 / 已购作品详情返回时带 ?pane=paid|owned|likes|bookmarks，回到原页签
+    (function () {
+        const want = new URLSearchParams(location.search).get('pane');
+        const tb = want && document.querySelector('#profileTabs .tb[data-pane="' + want + '"]');
+        if (!tb || !panes[want]) return;
+        tb.click();
+        document.getElementById('profileTabs')?.scrollIntoView({ block: 'start' });
+    })();
+
     document.getElementById('btnShareProfile').addEventListener('click', () => openSheet('sheetShare'));
     document.getElementById('btnEditProfile').addEventListener('click', () => openSheet('sheetEdit'));
     document.getElementById('btnUpgradePro').addEventListener('click', () => openSheet('sheetPro'));
@@ -1675,6 +1684,8 @@
 <script src="../js-web/post-category-overrides.js?v=1"></script>
 <script src="../js-web/post-category-edit.js?v=4"></script>
 <script>FL_POST_CATEGORY_EDIT.mount({ root: document.getElementById('pane-works') || document, inline: true });</script>
+<script src="../js-web/profile-reaction-tiles.js"></script>
+<script>FL_PROFILE_TILES.mount({ layout: 'web' });</script>
 <style>
 /* 昵称下的分类行压在封面图上：深色玻璃底保证可读 */
 #pfCatRow .fl-ctax-chip, #pfCatRow .fl-ctax-empty {
