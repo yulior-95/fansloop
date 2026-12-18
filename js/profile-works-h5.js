@@ -370,6 +370,8 @@
         closeModal(modalTakedown);
         pendingCard = null;
         updateCounts();
+        // 与线上一致：下架后切到「下架」列表，能直接看到刚下架的作品
+        setWorksFilter('unlisted');
         showToast('下架成功' + (title ? '：「' + title.textContent.trim() + '」' : '') + ' · 已移至「下架」');
     }
 
@@ -515,8 +517,8 @@
             {
                 id: 'u1',
                 at: '2025-09-10T10:00:00+09:00',
-                title: '旧版 Vlog 片头（已下架）',
-                img: 'https://images.pexels.com/photos/3379949/pexels-photo-3379949.jpeg?auto=compress&cs=tinysrgb&w=800',
+                title: '旧版 Vlog 片头',
+                img: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&q=80',
                 likes: '420',
                 comments: '38'
             },
@@ -524,7 +526,7 @@
                 id: 'u2',
                 at: '2025-07-22T18:00:00+09:00',
                 title: '测试直播回放剪辑',
-                img: 'https://images.pexels.com/photos/3945683/pexels-photo-3945683.jpeg?auto=compress&cs=tinysrgb&w=800',
+                img: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=80',
                 likes: '1.2k',
                 comments: '56'
             }
@@ -537,9 +539,11 @@
         refreshTimeLabels();
     }
 
+    // 「下架」默认带两条演示作品：只能看数据看板或永久删除，没有恢复上架（与线上一致）
+    seedUnlistedDemo();
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('works') === 'unlisted') {
-        if (params.get('seed') === '1') seedUnlistedDemo();
         setWorksFilter('unlisted');
     }
     if (params.get('modal') === 'takedown') {
