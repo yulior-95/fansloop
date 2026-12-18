@@ -6,6 +6,8 @@
  * 并在 content-ops-notices.js、notifications-filter.js 之前加载（它们启动时收集 .nf-item）。
  * 每条通知：tab 所在标签 / badge 条目角标 / ic 图标底色类 / fa 图标 / day 日期分组 / text 正文（静态演示 HTML）
  * href / acts[].href 可按端区分：{ web: 'x.html', h5: 'y.html' }。
+ * expiresIn 待处理邀请的剩余秒数：列表显示走动的「邀请剩余 m:ss」，到 0 变「已失效」并去掉按钮（照线上 Web）。
+ * state 直播互动与开播的状态：expired「已失效」/ handled「已处理」/ ended「直播已结束」，以胶囊跟在角标后，且不再给按钮（方案 5.6）。
  */
 (function (global) {
     var C = global.FLNotifyCatalog;
@@ -50,8 +52,11 @@
             text: '你已预约 <b>夜雨听弦</b> 的直播「周末爵士夜」· <b>2026-05-23 21:00</b> 开播，开播前会提醒你', time: '刚刚',
             acts: [{ label: '取消提醒', id: 'btnCancelPreviewRemind' }], thumb: 'photo-1516280440614-37939bbacd81' },
         { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-live', fa: 'fa-solid fa-people-arrows', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
-            text: '<b>夜雨听弦</b> 邀请你连麦：「周末爵士夜 · 双人合奏」', time: '刚刚', extra: ['邀请 5 分钟内有效'],
-            acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }] },
+            text: '<b>夜雨听弦</b> 与你匹配成功，邀请你连麦：「周末爵士夜 · 双人合奏」', time: '刚刚', expiresIn: 300,
+            acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }], detail: { title: '连麦邀请' } },
+        { day: 'today', unread: 1, tab: 'live', badge: 'PK', ic: 't-live', fa: 'fa-solid fa-bolt', av: 'photo-1531123897727-8f129e1688ce', role: 'creator',
+            text: '<b>NovaPlay</b> 邀请你参加 PK「Apex 周五开黑 · 5 分钟礼物赛」', time: '刚刚',
+            acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }], detail: { title: 'PK 邀请' } },
         { day: 'today', unread: 1, tab: 'live', badge: '上麦', ic: 't-live', fa: 'fa-solid fa-microphone', av: 'photo-1463453091185-61582044d556', role: 'member',
             text: '观众 <b>Kenji</b> 申请上麦：「想请教夜景长曝光参数」', time: '1 分钟前', extra: ['你的直播间 · 富士山夜拍'],
             acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }] },
@@ -84,8 +89,34 @@
         { day: 'today', unread: 1, tab: 'live', badge: '开播', ic: 't-live', fa: 'fa-solid fa-tower-broadcast', av: 'photo-1531123897727-8f129e1688ce', role: 'creator',
             text: '<b>NovaPlay</b> 正在直播：「Apex 周五开黑 · 准点上分到大师」', time: '1 小时前', extra: ['<span class="nfc-live-state"><span class="nfc-pulse-dot"></span>直播中</span>'],
             acts: [{ label: '立即观看', primary: 1 }], thumb: 'photo-1542751371-adc38448a05e' },
+        { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-follow', fa: 'fa-solid fa-circle-check', av: 'photo-1494790108377-be9c29b29330', role: 'creator',
+            text: '<b>声音之外</b> 连麦邀请已接受「富士山夜拍」', time: '1 小时前',
+            acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }],
+            detail: { title: '连麦邀请已接受', icon: 'fa-solid fa-circle-check', accent: 'success', text: '连麦邀请已接受：「富士山夜拍」' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-like', fa: 'fa-solid fa-circle-xmark', av: 'photo-1529626455594-4ff0802cfb7e', role: 'creator',
+            text: '<b>山野食光</b> 连麦邀请已拒绝「富士山夜拍」', time: '1 小时前',
+            detail: { title: '连麦邀请已拒绝', icon: 'fa-solid fa-circle-xmark', accent: 'danger', text: '连麦邀请已拒绝：「富士山夜拍」' } },
         { day: 'today', unread: 1, tab: 'live', badge: 'PK', ic: 't-live', fa: 'fa-solid fa-bolt', av: 'photo-1472099645785-5658abf4ff4e', role: 'creator',
-            text: '<b>CipherLab</b> 向你发起 PK 邀请：「摄影 vs 数码 · 15 分钟人气赛」', time: '1 小时前', extra: ['已失效'], expired: 1 },
+            text: '<b>CipherLab</b> 邀请你参加 PK「摄影 vs 数码 · 15 分钟人气赛」', time: '1 小时前', state: 'expired', detail: { title: 'PK 邀请' } },
+        { day: 'today', tab: 'live', badge: '连麦', ic: 't-live', fa: 'fa-solid fa-people-arrows', av: 'photo-1494790108377-be9c29b29330', role: 'creator',
+            text: '<b>声音之外</b> 邀请你连麦：「卧室录音棚 · 和声练习」', time: '2 小时前', state: 'handled', detail: { title: '连麦邀请' } },
+        { day: 'today', tab: 'live', badge: 'PK', ic: 't-live', fa: 'fa-solid fa-bolt', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
+            text: '<b>夜雨听弦</b> 邀请你参加 PK「爵士 vs 摇滚 · 10 分钟人气赛」', time: '3 小时前', state: 'handled', detail: { title: 'PK 邀请' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-live', fa: 'fa-solid fa-people-arrows', av: 'photo-1438761681033-6461ffad8d80', role: 'creator',
+            text: '<b>Lens 旅记</b> 邀请你连麦：「京都夜樱 · 双机位街拍」', time: '4 小时前', state: 'expired', detail: { title: '连麦邀请' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-system', fa: 'fa-regular fa-clock', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
+            text: '<b>夜雨听弦</b> 连麦邀请已过期「富士山夜拍」', time: '5 小时前', state: 'expired',
+            detail: { title: '连麦邀请已过期', icon: 'fa-regular fa-clock', accent: 'info', text: '连麦邀请已过期：「富士山夜拍」' } },
+        { day: 'today', unread: 1, tab: 'live', badge: 'PK', ic: 't-follow', fa: 'fa-solid fa-circle-check', av: 'photo-1472099645785-5658abf4ff4e', role: 'creator',
+            text: '<b>CipherLab</b> PK 邀请已接受「富士山夜拍 · 10 分钟人气赛」', time: '5 小时前',
+            acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }],
+            detail: { title: 'PK 邀请已接受', icon: 'fa-solid fa-circle-check', accent: 'success', text: 'PK 邀请已接受：「富士山夜拍 · 10 分钟人气赛」' } },
+        { day: 'today', unread: 1, tab: 'live', badge: 'PK', ic: 't-like', fa: 'fa-solid fa-circle-xmark', av: 'photo-1438761681033-6461ffad8d80', role: 'creator',
+            text: '<b>Lens 旅记</b> PK 邀请已拒绝「富士山夜拍 · 10 分钟人气赛」', time: '6 小时前',
+            detail: { title: 'PK 邀请已拒绝', icon: 'fa-solid fa-circle-xmark', accent: 'danger', text: 'PK 邀请已拒绝：「富士山夜拍 · 10 分钟人气赛」' } },
+        { day: 'today', unread: 1, tab: 'live', badge: 'PK', ic: 't-system', fa: 'fa-regular fa-clock', av: 'photo-1531123897727-8f129e1688ce', role: 'creator',
+            text: '<b>NovaPlay</b> PK 邀请已过期「富士山夜拍 · 5 分钟礼物赛」', time: '6 小时前', state: 'expired',
+            detail: { title: 'PK 邀请已过期', icon: 'fa-regular fa-clock', accent: 'info', text: 'PK 邀请已过期：「富士山夜拍 · 5 分钟礼物赛」' } },
         { day: 'today', unread: 1, tab: 'system', badge: '账号安全', ic: 't-security', fa: 'fa-solid fa-shield-halved', role: 'platform',
             text: '<b>新设备登录</b> 你的账号在新设备登录（东京 · Chrome）。如果不是你本人操作，请立即修改密码并下线其他设备。', time: '2 小时前',
             acts: [{ label: '查看详情' }] },
@@ -125,6 +156,9 @@
         { day: 'yesterday', tab: 'income', badge: '月度结算', ic: 't-tip', fa: 'fa-solid fa-coins',
             text: '本月收益已结算到你的钱包：<span class="amt">2,840.50 USDT</span>，可随时提现到链上地址。', time: '昨天 18:00', date: '5月26日', acts: [{ label: '前往钱包', primary: 1 }],
             detail: { title: '收益到账', icon: 'fa-solid fa-wallet', amount: '2,840.50 USDT', text: '本月收益已结算，可随时提现至链上地址。' } },
+        { day: 'yesterday', tab: 'live', badge: '开播', ic: 't-live', fa: 'fa-solid fa-tower-broadcast', av: 'photo-1438761681033-6461ffad8d80', role: 'creator',
+            text: '<b>Lens 旅记</b> 开播了：「京都夜樱 · 祇园街拍」', time: '昨天 21:10', date: '5月26日', state: 'ended', thumb: 'photo-1522383225653-ed111181a951',
+            detail: { title: '已结束', text: 'Lens 旅记「京都夜樱 · 祇园街拍」' } },
         { day: 'yesterday', tab: 'live', badge: '预告', ic: 't-preview', fa: 'fa-regular fa-calendar', av: 'photo-1529626455594-4ff0802cfb7e', role: 'creator',
             text: '<b>山野食光</b> 发布了直播预告「春日野餐直播」· <b>明天 19:30</b> 开播', time: '昨天 16:05', date: '5月26日', thumb: 'photo-1546069901-ba9599a7e63c' },
         { day: 'yesterday', tab: 'comment', badge: '回复', ic: 't-comment', fa: 'fa-solid fa-reply', av: 'photo-1463453091185-61582044d556', role: 'member',
@@ -220,6 +254,56 @@
 
     var esc = C.esc;
 
+    var STATE = {
+        expired: ['fa-regular fa-clock', '已失效'],
+        handled: ['fa-solid fa-check', '已处理'],
+        ended: ['fa-regular fa-circle-stop', '直播已结束']
+    };
+    function stateHtml(n) {
+        var st = n && STATE[n.state];
+        return st ? '<span class="nfc-state"><i class="' + st[0] + '" data-fl-icon-skip="1"></i>' + st[1] + '</span>' : '';
+    }
+
+    // 待处理邀请的倒计时（照线上 Web：「邀请剩余 m:ss」每秒走动，到 0 变「已失效」、去掉按钮）。
+    // 演示可用 ?countdown=秒数 缩短，便于看到到期后的样子。
+    var CD_PARAM = parseInt(new URLSearchParams(location.search).get('countdown'), 10);
+    var LOADED_AT = Date.now();
+    ITEMS.forEach(function (n) {
+        if (n.expiresIn) n.deadline = LOADED_AT + ((CD_PARAM > 0 ? CD_PARAM : n.expiresIn) - 1) * 1000; // 首帧显示 4:59，与线上一致
+    });
+    function leftText(n) {
+        var sec = Math.max(0, Math.ceil((n.deadline - Date.now()) / 1000));
+        return '邀请剩余 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    }
+    function countdownHtml(n) {
+        return n.deadline && !n.state ? '<span class="dot" data-nf-cd-dot></span><span class="nfc-countdown" data-nf-countdown>' + leftText(n) + '</span>' : '';
+    }
+    function tickCountdowns() {
+        var live = 0;
+        ITEMS.forEach(function (n, i) {
+            if (!n.deadline || n.state) return;
+            var row = listRoot && listRoot.querySelector('.nf-item[data-nf-idx="' + i + '"]');
+            if (Date.now() < n.deadline) {
+                live++;
+                var el = row && row.querySelector('[data-nf-countdown]');
+                if (el) el.textContent = leftText(n);
+                return;
+            }
+            // 到期：与线上一致变「已失效」，不再给按钮
+            n.state = 'expired';
+            delete n.acts;
+            if (!row) return;
+            row.setAttribute('data-nf-state', 'expired');
+            row.querySelectorAll('[data-nf-countdown], [data-nf-cd-dot]').forEach(function (x) { x.remove(); });
+            var badge = row.querySelector('.nf-meta .nfc-badge');
+            if (badge) badge.insertAdjacentHTML('afterend', stateHtml(n));
+            var act = row.querySelector('.nf-act');
+            if (act) act.remove();
+        });
+        if (!live) clearInterval(cdTimer);
+    }
+    var cdTimer = 0;
+
     function bg(id, w) { return id ? ' style="background-image:url(\'' + IMG(id, w) + '\')"' : ''; }
 
     // 线上通知中心按钮图标（2026-12-12 查看）；回复、点赞、查看动态线上不带图标
@@ -234,10 +318,11 @@
             (href ? ' data-nf-href="' + esc(href) + '"' : '') +
             (n.ann ? ' data-nf-announcement-id="' + n.ann + '"' : '') +
             (n.role ? ' data-actor-role="' + n.role + '"' : '') +
-            (n.tipContext ? ' data-nf-tip-context="' + n.tipContext + '"' : '');
+            (n.tipContext ? ' data-nf-tip-context="' + n.tipContext + '"' : '') +
+            (n.state ? ' data-nf-state="' + n.state + '"' : '');
         var meta = '<span><i class="fa-regular fa-clock"></i> ' + esc(timeText(n)) + '</span><span class="dot"></span>' +
-            '<span class="nfc-badge">' + esc(n.badge) + '</span>' +
-            (n.extra || []).map(function (x) { return '<span class="dot"></span><span' + (n.expired && x === '已失效' ? ' class="nfc-expired"' : '') + '>' + x + '</span>'; }).join('');
+            '<span class="nfc-badge">' + esc(n.badge) + '</span>' + stateHtml(n) + countdownHtml(n) +
+            (n.extra || []).map(function (x) { return '<span class="dot"></span><span>' + x + '</span>'; }).join('');
         var acts = (n.acts || []).map(function (a) {
             // 「查看动态」：H5 进作品详情页，Web 打开作品详情抽屉（notifications-interactions.js）
             var h = pick(a.post ? { h5: 'content-detail.html' } : a.href);
@@ -276,6 +361,7 @@
 
     renderTabs();
     renderList();
+    if (ITEMS.some(function (n) { return n.deadline && !n.state; })) cdTimer = setInterval(tickCountdowns, 1000);
 
     var cancelBtn = document.getElementById('btnCancelPreviewRemind');
     if (cancelBtn) {
@@ -287,5 +373,5 @@
         });
     }
 
-    global.FLNotifyCenterData = { ITEMS: ITEMS, surface: SURFACE, img: IMG, pick: pick, timeText: timeText };
+    global.FLNotifyCenterData = { ITEMS: ITEMS, surface: SURFACE, img: IMG, pick: pick, timeText: timeText, stateHtml: stateHtml };
 })(window);

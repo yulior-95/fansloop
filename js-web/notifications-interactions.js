@@ -385,7 +385,8 @@
     function openDetailFromItem(item) {
         if (tryOpenAnnouncement(item)) return;
         var n = itemData(item);
-        if (n && n.tab === 'live' && n.badge === '开播' && openLiveFromItem(item, n)) return;
+        // 已关播的开播提醒不再进直播间，走通用详情并显示「直播已结束」
+        if (n && n.tab === 'live' && n.badge === '开播' && n.state !== 'ended' && openLiveFromItem(item, n)) return;
         if (n && n.tab === 'follow' && openProfileFromItem(item, n)) return;
         var D = window.FLNotifyCenterData;
         var d = (n && n.detail) || {};
@@ -401,7 +402,10 @@
 
         document.getElementById('nfDetailBadge').textContent = badge;
         document.getElementById('nfDetailTitle').innerHTML = '<i class="' + icon + ' nfc-accent-' + accent + '"></i>' + C.esc(title);
-        document.getElementById('nfDetailTime').textContent = n && D ? D.timeText(n) : (item.querySelector('.nf-meta span')?.textContent || '').trim();
+        var timeEl = document.getElementById('nfDetailTime');
+        timeEl.textContent = n && D ? D.timeText(n) : (item.querySelector('.nf-meta span')?.textContent || '').trim();
+        // 直播互动与开播的状态胶囊（已失效 / 已处理 / 直播已结束）跟在时间后面，与列表一致
+        if (n && n.state && D && D.stateHtml) timeEl.insertAdjacentHTML('beforeend', D.stateHtml(n));
 
         var imgId = d.img || (n && n.thumb);
         var img = document.getElementById('nfDetailImg');
