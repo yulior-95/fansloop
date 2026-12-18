@@ -563,6 +563,23 @@
         });
     }
 
+    /**
+     * 我的主页 · 已购空状态，结构同线上 H5 ProfileView：图标 + 标题 + 说明 + 「逛商店」。
+     * Web 标题、说明用线上 Web 文案（emptyAssets / emptyAssetsHint）；线上 Web 只有标题、没有按钮，按钮按需求照 H5 加。
+     * H5 用线上 H5 文案（app.empty / ownedWorksEmptyHint / browseStore）。
+     */
+    function profileOwnedEmptyHtml(layout, storeHref) {
+        var h5 = layout === 'h5';
+        return (
+            '<div class="da-profile-empty' + (h5 ? ' da-profile-empty--h5' : '') + '">' +
+            '<i class="fa-regular fa-images" aria-hidden="true"></i>' +
+            '<div class="t">' + (h5 ? '暂无内容' : '还没有购买数字作品') + '</div>' +
+            '<div class="d">' + (h5 ? '购买后的图片合集与视频会出现在这里。' : '去创作者橱窗逛逛，发现喜欢的数字内容') + '</div>' +
+            '<a class="da-profile-empty-cta" href="' + esc(storeHref) + '">逛商店</a>' +
+            '</div>'
+        );
+    }
+
     function initMyAssetsPage(opts) {
         opts = opts || {};
         var Orders = global.DigitalAssetOrdersStore;
@@ -571,7 +588,7 @@
         var root = typeof rootSel === 'string' ? qs(rootSel) : rootSel;
         var layout = opts.layout || 'web';
         if (!root || !Orders) return;
-        var list = Orders.listEntitlements().slice().sort(function (a, b) {
+        var list = opts.forceEmpty ? [] : Orders.listEntitlements().slice().sort(function (a, b) {
             return (b.grantedAt || '').localeCompare(a.grantedAt || '');
         });
         var storeHref = layout === 'h5' ? 'digital-store.html' : 'digital-asset-store.html';
@@ -579,7 +596,7 @@
         var profileGrid = opts.viewFrom === 'profile' && hideRefund;
         if (!list.length) {
             if (profileGrid) {
-                root.innerHTML = '';
+                root.innerHTML = profileOwnedEmptyHtml(layout, storeHref);
                 return;
             }
             renderDaPageEmpty(root, {
@@ -590,6 +607,24 @@
                 icon: 'bag-shopping'
             });
             return;
+        }
+
+        /** H5「我的」·「已购」卡片：同线上 ProfileView owned-card（3:4 封面、左上类型、底部渐变里商品名 + 创作者） */
+        function profileOwnedTileH5(e) {
+            var prod = Store && Store.getById ? Store.getById(e.productId) : null;
+            var typeId = (prod && prod.assetType) || e.assetType;
+            var title = (prod && prod.title) || e.productTitle || '数字商品';
+            var creator = e.creatorName || (prod && prod.creatorName) || '';
+            var cover = (prod && prod.coverUrl) || e.coverUrl;
+            return (
+                '<a class="pf-owned-card" href="' + esc(ownedViewHref(e.productId, 'h5', opts)) + '" aria-label="' + esc(title) + '">' +
+                '<span class="pf-owned-cover">' +
+                (cover ? '<img src="' + esc(cover) + '" alt="">' : '<span class="pf-owned-fallback"></span>') +
+                '<span class="pf-owned-type">' + esc(Store ? Store.typeLabel(typeId) : typeId) + '</span>' +
+                '<span class="pf-owned-meta"><strong>' + esc(title) + '</strong>' +
+                (creator ? '<span class="pf-owned-creator">' + esc(creator) + '</span>' : '') +
+                '</span></span></a>'
+            );
         }
 
         function profileOwnedCardHtml(e, cardLayout) {
@@ -621,9 +656,7 @@
 
         if (layout === 'h5') {
             if (profileGrid) {
-                root.innerHTML = '<div class="da-ent-list da-ent-grid">' + list.map(function (e) {
-                    return profileOwnedCardHtml(e, 'h5');
-                }).join('') + '</div>';
+                root.innerHTML = '<div class="pf-owned-grid">' + list.map(profileOwnedTileH5).join('') + '</div>';
                 return;
             }
             root.innerHTML = list.map(function (e) {
@@ -696,8 +729,8 @@
     }
 
     function ownedBackHref(from, layout) {
-        // 回到我的主页时落在「已购作品」：Web 页签 owned；H5「我的」没有已购页签，回到「我的」
-        if (from === 'profile') return layout === 'h5' ? 'profile.html' : 'profile.html?pane=owned';
+        // 回到我的主页时落在已购页签：Web「我的数字商品」（同线上 ?pane=digitalProducts）、H5「已购」（?tab=owned）
+        if (from === 'profile') return layout === 'h5' ? 'profile.html?tab=owned' : 'profile.html?pane=digitalProducts';
         return layout === 'h5' ? 'my-digital-assets.html' : 'my-digital-assets.html';
     }
 
