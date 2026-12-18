@@ -47,7 +47,7 @@ td:last-child { min-width: 9em; }
 <div class="wrap">
 <header>
     <h1>直播通知补连麦 / PK 邀请各状态、连麦结果「已过期」、开播「直播已结束」</h1>
-    <p>对比基准：master <strong style="color:#fff">2026-12-17</strong>（<code>f0c15e0</code>，PR #12 合并后）· 上一份记录 <a href="prototype-topic-comment-2026-12-17.html">话题页帖子进帖子详情 · 2026-12-17</a> · 需求 <a href="notification-preferences-optimization.html">通知分类与通知偏好优化方案</a>（3.9、5.6，第十三节 48–61）</p>
+    <p>对比基准：master <strong style="color:#fff">2026-12-18</strong>（<code>93588ad</code>，PR #13 合并后）· 上一份记录 <a href="prototype-profile-works-2026-12-18.html">我的主页作品卡按钮对齐线上 · 2026-12-18</a> · 需求 <a href="notification-preferences-optimization.html">通知分类与通知偏好优化方案</a>（3.9、5.6，第十三节 48–61）</p>
     <span class="badge">通知中心 · 直播通知 · 2026-12-18</span>
     <span class="badge badge-h5">H5</span>
     <span class="badge badge-web">Web</span>
@@ -70,7 +70,7 @@ td:last-child { min-width: 9em; }
 <article>
 <h2 id="intro">1. 说明与对比基准</h2>
 <ul>
-    <li>对比 master <code>f0c15e0</code>（2026-12-17，PR #12 合并；通知中心为 PR #8 改版后、PR #10 修复冲突后的版本）。那时直播通知里连麦只有待处理一条、PK 只有一条「已失效」（「已失效」三个字带删除线，没有按钮），没有连麦结果，开播只有「直播中」。</li>
+    <li>对比 master <code>93588ad</code>（2026-12-18，PR #13 合并；通知中心为 PR #8 改版后、PR #10 修复冲突后的版本，与 2026-12-17 的 <code>f0c15e0</code> 相同）。那时直播通知里连麦只有待处理一条、PK 只有一条「已失效」（「已失效」三个字带删除线，没有按钮），没有连麦结果，开播只有「直播中」。</li>
     <li>来源：第六轮意见 4 条，同日第七轮意见 6 条（PK 与随机匹配连麦的文案、连麦结果「已接受」、详情弹窗标题和正文），第八轮意见 2 条（待处理 PK 依照线上不显示倒计时、补连麦结果「已拒绝」），以及第九轮意见 2 条（随机匹配的待处理连麦照线上 Web 加走动倒计时、补 PK 结果三种卡片）。第六轮为：补连麦邀请、PK 邀请各状态；补连麦结果「已过期」；开播已关播不用线上整行删除线，改为在「开播」角标同一行加「直播已结束」；失效或过期统一用「🕐 已失效」胶囊。</li>
     <li>规则写在 <a href="notification-preferences-optimization.html">通知分类与通知偏好优化方案</a> 5.6（生效页面：两端通知中心「全部」「直播通知」及点开后的卡片），线上现状见 3.9，确认记录第十三节 48–61。</li>
 </ul>
@@ -138,7 +138,7 @@ td:last-child { min-width: 9em; }
 
 <h2 id="compare">6. 与上次对比一览</h2>
 <table>
-    <thead><tr><th>项</th><th>上次（master <code>f0c15e0</code>）</th><th>本次</th></tr></thead>
+    <thead><tr><th>项</th><th>上次（master <code>93588ad</code>）</th><th>本次</th></tr></thead>
     <tbody>
         <tr><td>连麦邀请</td><td>只有待处理（「邀请你连麦」，带「邀请 5 分钟内有效」）</td><td><span class="tag-new">新</span> 加已处理、已失效；<span class="tag-mod">改</span> 待处理改为「与你匹配成功，邀请你连麦」，带走动的「邀请剩余 4:59」</td></tr>
         <tr><td>PK 邀请</td><td>只有一条已失效（「向你发起 PK 邀请：」），「已失效」文字带删除线</td><td><span class="tag-mod">改</span> 文案「邀请你参加 PK「标题」」；<span class="tag-new">新</span> 加待处理（去直播间，不写有效期）、已处理；<span class="tag-mod">改</span> 已失效改为胶囊</td></tr>
@@ -177,12 +177,12 @@ td:last-child { min-width: 9em; }
 <ul>
     <li>两端共用：<code>js-web/notification-center-data.js</code>（新增 11 条直播通知，CipherLab PK 改用状态，PK 与匹配连麦改线上文案，连麦和 PK 加详情标题；<code>state</code> 字段与状态胶囊渲染；<code>expiresIn</code> 倒计时与到期变「已失效」，<code>?countdown=</code> 缩短演示）、<code>js-web/notifications-interactions.js</code>（卡片时间后显示状态胶囊；已关播的开播不弹「进入直播间」）、<code>css-web/notification-catalog.css</code>（<code>.nfc-state</code> 胶囊与深色变量，<code>.nfc-countdown</code> 等宽数字，删去 <code>.nfc-expired</code>）</li>
     <li>主题：<code>css-web/global-display-prefs.css</code>（Web 浅色变量）、<code>css/h5-light-theme.css</code>（H5 浅色变量）</li>
-    <li>文档：<code>docs/notification-preferences-optimization.md</code> / <code>.html</code>（状态行、3.9、5.5、5.6、第九节、第十一节 27–29、第十二节 7、第十三节 48–61）、本文；<code>docs/prototype-topic-comment-2026-12-17.html</code> 页脚加本文链接</li>
+    <li>文档：<code>docs/notification-preferences-optimization.md</code> / <code>.html</code>（状态行、3.9、5.5、5.6、第九节、第十一节 27–29、第十二节 7、第十三节 48–61）、本文；<code>docs/prototype-profile-works-2026-12-18.html</code> 页脚加本文链接</li>
 </ul>
 </article>
 
 <footer>
-    GOODFANS 静态原型 · 直播通知各状态卡片 · 2026-12-18 · 对比 master <code>f0c15e0</code> · 上一份：<a href="prototype-topic-comment-2026-12-17.html">2026-12-17 话题页帖子进帖子详情</a> · 需求：<a href="notification-preferences-optimization.html">通知分类与通知偏好优化方案</a>
+    GOODFANS 静态原型 · 直播通知各状态卡片 · 2026-12-18 · 对比 master <code>93588ad</code> · 上一份：<a href="prototype-profile-works-2026-12-18.html">2026-12-18 我的主页作品卡按钮对齐线上</a> · 需求：<a href="notification-preferences-optimization.html">通知分类与通知偏好优化方案</a>
 </footer>
 </div>
 </body>
