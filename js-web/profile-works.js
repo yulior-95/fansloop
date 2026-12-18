@@ -354,7 +354,8 @@
         card.addEventListener('click', function (e) {
             if (e.target.closest('.work-act')) return;
             if (typeof window.FL_openContentDetailFromCard === 'function') {
-                window.FL_openContentDetailFromCard(card);
+                // 「下架」里的作品只能看详情和评论，不能点赞、评论、回复
+                window.FL_openContentDetailFromCard(card, { readOnly: !!(gridUnlisted && gridUnlisted.contains(card)) });
             }
         });
         card.querySelectorAll('.work-act').forEach(btn => {

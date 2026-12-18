@@ -12,6 +12,43 @@
         { user: 'BlockTrader', av: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80', text: '画面太美了，打赏支持！', time: '1 小时前' }
     ];
     var currentPayload = null;
+    var READONLY_NOTE = '作品已下架，仅你可见。可以查看详情和评论，不能再点赞、评论或回复。';
+
+    /**
+     * 只读（已下架作品）：顶部提示条；点赞、转发、分享、收藏、举报置灰；
+     * 评论输入框换成一行说明；评论楼层不能回复、点赞（js-web/comment-thread.js setReadOnly）
+     */
+    function applyReadOnly(on) {
+        root.classList.toggle('is-readonly', on);
+        var body = root.querySelector('.cdd-body');
+        var note = root.querySelector('.cdd-readonly-note');
+        if (on && !note && body) {
+            note = document.createElement('div');
+            note.className = 'cdd-readonly-note';
+            note.setAttribute('role', 'status');
+            note.innerHTML = '<i class="fa-solid fa-eye-slash"></i><span></span>';
+            body.insertBefore(note, body.firstChild);
+        }
+        if (note) {
+            note.hidden = !on;
+            note.querySelector('span').textContent = READONLY_NOTE;
+        }
+        root.querySelectorAll('.cdd-actions button[data-cdd-act]').forEach(function (b) {
+            b.disabled = on;
+            if (on) b.setAttribute('aria-disabled', 'true');
+            else b.removeAttribute('aria-disabled');
+        });
+        var compose = root.querySelector('.cdd-compose');
+        var off = root.querySelector('.cdd-compose-off');
+        if (on && !off && compose) {
+            off = document.createElement('div');
+            off.className = 'cdd-compose-off';
+            off.innerHTML = '<i class="fa-solid fa-lock"></i>作品已下架，不能评论或回复';
+            compose.parentNode.insertBefore(off, compose.nextSibling);
+        }
+        if (compose) compose.hidden = on;
+        if (off) off.hidden = !on;
+    }
 
     function toast(msg) {
         var el = root.querySelector('.cdd-toast');
@@ -78,7 +115,10 @@
         root.querySelector('#cddAuthorAv').style.backgroundImage = "url('" + authorAv + "')";
         root.querySelector('#cddLikeCount').textContent = likes;
 
+        var readOnly = !!payload.readOnly;
+        applyReadOnly(readOnly);
         var thread = ensureThread();
+        if (thread && thread.setReadOnly) thread.setReadOnly(readOnly);
         if (thread) {
             thread.load('cdd:' + (payload.id || payload.contentId || title), function () {
                 return global.FL_CommentThread.demo({ author: author, authorAv: authorAv, comments: commentsData });
@@ -112,7 +152,7 @@
 
     root.querySelector('.cdd-actions')?.addEventListener('click', function (e) {
         var btn = e.target.closest('button[data-cdd-act]');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
         var act = btn.getAttribute('data-cdd-act');
         if (act === 'like') {
             btn.classList.toggle('liked');
@@ -155,8 +195,10 @@
     global.FL_openContentDetail = open;
     global.FL_closeContentDetail = close;
 
-    global.FL_openContentDetailFromCard = function (card) {
+    /** opts.readOnly：已下架作品，只能看详情和评论 */
+    global.FL_openContentDetailFromCard = function (card, opts) {
         if (!card) return;
+        var readOnly = !!(opts && opts.readOnly);
         var titleEl = card.querySelector('.work-title');
         var thumb = card.querySelector('.work-thumb');
         var meta = card.querySelector('.thumb-meta');
@@ -175,9 +217,10 @@
         open({
             title: titleEl ? titleEl.textContent.trim() : '作品',
             image: img,
-            desc: '来自个人主页作品列表 · 支持互动与评论。',
+            desc: readOnly ? '来自个人主页「下架」列表。' : '来自个人主页作品列表 · 支持互动与评论。',
             likes: likes,
-            comments: comments
+            comments: comments,
+            readOnly: readOnly
         });
     };
     return true;
