@@ -8,6 +8,7 @@
  * 用法：
  *   var ct = FL_CommentThread.attach({ list, input, send, barHost, me, toast, onCount });
  *   ct.load('post-key', function () { return FL_CommentThread.demo({ author: 'Luna 🌙' }); });
+ *   ct.setReadOnly(true);  // 只读（如已下架作品）：能看评论、展开回复，不能评论、回复、点赞
  * 同一 key 的楼层数据在本页内存中保留（关掉再打开评论仍在），不落 localStorage。
  */
 (function (global) {
@@ -154,6 +155,7 @@
         var emptyText = opts.emptyText || '还没有评论，来说两句吧';
         var threads = [];
         var target = null; /* { threadId, itemId, name } */
+        var readOnly = false;
         var placeholder = input ? input.getAttribute('placeholder') || '说点什么…' : '';
 
         list.classList.add('fl-ct');
@@ -193,7 +195,18 @@
         function render() {
             list.innerHTML = threads.length
                 ? threads.map(threadHtml).join('')
-                : '<div class="fl-ct-empty">' + esc(emptyText) + '</div>';
+                : '<div class="fl-ct-empty">' + esc(readOnly ? '暂无评论' : emptyText) + '</div>';
+            if (readOnly) {
+                /* 只读：去掉「回复」，点赞数只显示、不能点 */
+                list.querySelectorAll('[data-ct-act="reply"]').forEach(function (el) { el.remove(); });
+                list.querySelectorAll('[data-ct-act="like"]').forEach(function (el) {
+                    el.removeAttribute('data-ct-act');
+                    el.removeAttribute('role');
+                    el.removeAttribute('tabindex');
+                    el.removeAttribute('aria-label');
+                    el.classList.add('is-static');
+                });
+            }
             markTarget();
             if (typeof opts.onRender === 'function') opts.onRender(list);
         }
@@ -246,7 +259,7 @@
         }
 
         function submit() {
-            if (!input) return;
+            if (!input || readOnly) return;
             var text = (input.value || '').trim();
             if (!text) {
                 toast(target ? '请输入回复内容' : '请输入评论内容');
@@ -287,7 +300,7 @@
                 return;
             }
             var found = host && findItem(host.getAttribute('data-ct-id'));
-            if (!found) return;
+            if (!found || readOnly) return;
             if (kind === 'reply') {
                 if (typeof opts.canReply === 'function' && !opts.canReply()) return;
                 setTarget(found);
@@ -335,7 +348,14 @@
                 return threads.reduce(function (s, t) { return s + 1 + (t.replies ? t.replies.length : 0); }, 0);
             },
             clearReply: clearTarget,
-            render: render
+            render: render,
+            /** 只读开关：开了以后不能评论、回复、点赞（展开 / 收起回复照常） */
+            setReadOnly: function (on) {
+                readOnly = !!on;
+                list.classList.toggle('fl-ct-readonly', readOnly);
+                if (readOnly) clearTarget();
+                render();
+            }
         };
         list._flCommentThread = api;
         return api;

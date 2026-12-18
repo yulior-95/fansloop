@@ -40,8 +40,8 @@
             setTimeout(function () { toast.classList.remove('show'); }, 2400);
             return;
         }
-        if (global.DigitalH5Nav && typeof global.DigitalH5Nav.toast === 'function') {
-            global.DigitalH5Nav.toast(msg);
+        if (window.DigitalH5Nav && typeof window.DigitalH5Nav.toast === 'function') {
+            window.DigitalH5Nav.toast(msg);
         }
     }
 
@@ -370,6 +370,8 @@
         closeModal(modalTakedown);
         pendingCard = null;
         updateCounts();
+        // 与线上一致：下架后切到「下架」列表，能直接看到刚下架的作品
+        setWorksFilter('unlisted');
         showToast('下架成功' + (title ? '：「' + title.textContent.trim() + '」' : '') + ' · 已移至「下架」');
     }
 
@@ -383,16 +385,56 @@
         showToast('已永久删除' + (title ? '：「' + title.textContent.trim() + '」' : ''));
     }
 
+    /**
+     * 「下架」里的作品：进内容详情的只读模式（?unlisted=1），只能看详情和评论，
+     * 不能点赞、评论、回复（同 Web 详情抽屉）。详情数据走 sessionStorage gf_content_detail。
+     */
+    function openUnlistedDetail(card, go) {
+        var titleEl = card.querySelector('.work-title');
+        var thumb = card.querySelector('.work-thumb');
+        var m = thumb && (thumb.style.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/);
+        var spans = card.querySelectorAll('.thumb-meta span');
+        var num = function (el) { return el ? el.textContent.replace(/[^\d.kw]/gi, '').trim() : ''; };
+        var nameEl = document.getElementById('pfNameText');
+        var avEl = document.querySelector('#pfAvatarRing img');
+        var isVideo = !go || /video/.test(go);
+        try {
+            window.sessionStorage.setItem('gf_content_detail', JSON.stringify({
+                title: titleEl ? titleEl.textContent.trim() : '作品',
+                author: nameEl ? nameEl.textContent.trim() : 'Luna 🌙',
+                authorAv: avEl ? avEl.getAttribute('src') : '',
+                image: m ? m[1] : '',
+                likes: num(spans[0]),
+                comments: num(spans[1]),
+                desc: '来自个人主页「下架」列表。',
+                type: isVideo ? 'video' : 'image',
+                id: 'unlisted-' + (card.getAttribute('data-work-id') || '')
+            }));
+        } catch (e) { /* ignore */ }
+        // 返回时停在「下架」列表：先把 works=unlisted 写进当前地址（返回走 history.back）
+        try {
+            var u = new URL(location.href);
+            u.searchParams.set('works', 'unlisted');
+            history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        } catch (e) { /* ignore */ }
+        location.href = 'content-detail.html?unlisted=1&from=' + encodeURIComponent('profile.html?works=unlisted') +
+            (isVideo ? '&type=video' : '');
+    }
+
     function bindCard(card) {
         ensureStatsButton(card);
         layoutWorkActions(card);
         card.addEventListener('click', function (e) {
             if (e.target.closest('.work-act')) return;
-            if (typeof global.FL_openContentDetailFromCard === 'function') {
-                global.FL_openContentDetailFromCard(card);
+            if (typeof window.FL_openContentDetailFromCard === 'function') {
+                window.FL_openContentDetailFromCard(card);
                 return;
             }
             var go = card.getAttribute('data-go-h5');
+            if (gridUnlisted && gridUnlisted.contains(card)) {
+                openUnlistedDetail(card, go);
+                return;
+            }
             if (go) {
                 location.href = go;
                 return;
@@ -448,6 +490,16 @@
     subTabs.forEach(btn => {
         btn.addEventListener('click', () => {
             setWorksFilter(btn.getAttribute('data-works-filter'));
+            // 切回「已发布」时去掉地址里的 works=unlisted，免得从别处返回又落在「下架」
+            if (btn.getAttribute('data-works-filter') !== 'unlisted') {
+                try {
+                    var u = new URL(location.href);
+                    if (u.searchParams.has('works')) {
+                        u.searchParams.delete('works');
+                        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+                    }
+                } catch (e) { /* ignore */ }
+            }
         });
     });
 
@@ -515,8 +567,8 @@
             {
                 id: 'u1',
                 at: '2025-09-10T10:00:00+09:00',
-                title: '旧版 Vlog 片头（已下架）',
-                img: 'https://images.pexels.com/photos/3379949/pexels-photo-3379949.jpeg?auto=compress&cs=tinysrgb&w=800',
+                title: '旧版 Vlog 片头',
+                img: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&q=80',
                 likes: '420',
                 comments: '38'
             },
@@ -524,7 +576,7 @@
                 id: 'u2',
                 at: '2025-07-22T18:00:00+09:00',
                 title: '测试直播回放剪辑',
-                img: 'https://images.pexels.com/photos/3945683/pexels-photo-3945683.jpeg?auto=compress&cs=tinysrgb&w=800',
+                img: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=80',
                 likes: '1.2k',
                 comments: '56'
             }
@@ -537,10 +589,19 @@
         refreshTimeLabels();
     }
 
+    // 「下架」默认带两条演示作品：只能看数据看板或永久删除，没有恢复上架（与线上一致）
+    seedUnlistedDemo();
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('works') === 'unlisted') {
-        if (params.get('seed') === '1') seedUnlistedDemo();
         setWorksFilter('unlisted');
+        // 从下架作品详情返回：滚到「我的内容」，露出「下架」列表（同 ?tab= 返回的做法）
+        const toMyContent = () => {
+            const anchor = document.getElementById('pfSectionMyContent');
+            if (anchor) anchor.scrollIntoView({ block: 'start' });
+        };
+        toMyContent();
+        window.addEventListener('pageshow', () => setTimeout(toMyContent, 0));
     }
     if (params.get('modal') === 'takedown') {
         const first = gridPublished?.querySelector('.work-card');

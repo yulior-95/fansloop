@@ -1,7 +1,10 @@
 /**
  * 自己主页作品卡的「编辑分类与分级」（规格 §7.2）。Web pages-web/profile.html 与 H5 pages/profile.html 共用。
  *
- * 作品卡写 data-post-id="发现页帖子 id"，本脚本在卡片操作区加「更多」按钮，菜单里只有「编辑分类与分级」。
+ * 作品卡写 data-post-id="发现页帖子 id"（主页专属作品见 discover-taxonomy.js PROFILE_ONLY）。只加在「已发布」作品卡上，
+ * 「下架」作品卡没有这个入口（与线上一致）。
+ * - Web（inline: true）：操作区直接显示「编辑分类与分级」按钮，排在「数据看板」与「置顶」之间，与线上 Web 一致
+ * - H5（compact: true）：操作区加「更多」图标按钮，菜单里只有「编辑分类与分级」，与线上 H5 一致
  * 弹层与发布页同一套口径：一级 + 二级（必须选到二级）、分级三选一。
  * - 分类随时可改，保存后立即生效
  * - 分级调高立即生效；调低要平台审核：保存前确认「提交分级审核」，审核期间按原分级展示，作品卡显示「分级审核中」，
@@ -13,7 +16,7 @@
  * FL_POST_CATEGORY_EDIT.open(postId)
  */
 (function (global) {
-    var opts = { root: document, compact: false, plainName: false, toast: null };
+    var opts = { root: document, compact: false, inline: false, plainName: false, toast: null };
     var RATINGS = [['all', '全年龄'], ['sensitive', '敏感'], ['adult', '18+']];
     var LOCK_NOTE = '该项已由平台调整，如有异议请在通知里申诉';
     var RATING_TIP = {
@@ -95,7 +98,19 @@
         (opts.root || document).querySelectorAll('.work-card[data-post-id]').forEach(function (card) {
             var id = card.getAttribute('data-post-id');
             var actions = card.querySelector('.work-actions');
-            if (actions && !actions.querySelector('[data-act="post-more"]')) {
+            // 下架作品卡不改分类分级：卡片从已发布移到下架时把入口拿掉
+            var unlisted = actions && actions.classList.contains('work-actions--unlisted');
+            if (actions && unlisted) {
+                actions.querySelectorAll('[data-act="post-more"],[data-act="post-edit"]').forEach(function (b) { b.remove(); });
+            } else if (actions && opts.inline && !actions.querySelector('[data-act="post-edit"]')) {
+                var edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'work-act';
+                edit.setAttribute('data-act', 'post-edit');
+                edit.title = '编辑分类与分级';
+                edit.innerHTML = '<i class="fa-solid fa-layer-group" aria-hidden="true"></i> 编辑分类与分级';
+                actions.insertBefore(edit, actions.querySelector('[data-act="pin"]'));
+            } else if (actions && !opts.inline && !actions.querySelector('[data-act="post-more"]')) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'work-act';
@@ -158,6 +173,16 @@
     function onDocClick(e) {
         var t = e.target;
         if (!t || !t.closest) return;
+        var direct = t.closest('[data-act="post-edit"]');
+        if (direct) {
+            // 捕获阶段拦下，避免卡片打开详情
+            e.preventDefault();
+            e.stopPropagation();
+            closeMenu();
+            var editCard = direct.closest('.work-card');
+            if (editCard) open(editCard.getAttribute('data-post-id'));
+            return;
+        }
         var more = t.closest('[data-act="post-more"]');
         if (more) {
             // 捕获阶段拦下，避免卡片打开详情、也避免原有操作按钮的处理
