@@ -584,9 +584,34 @@
         }
     }
 
+    /**
+     * 只在自己主页出现的作品（不进发现页信息流、搜索）：
+     * 让主页每张已发布作品卡都能「编辑分类与分级」（规格 §7.2），与线上每张卡都有该按钮一致。
+     * Web pages-web/profile.html 用 pw*，H5 pages/profile.html 用 phw*，标题与各自作品卡一致。
+     */
+    var PROFILE_ONLY = (function () {
+        var me = { author: 'Luna 🌙', handle: '@lunamoon', creatorId: 'c_luna', rating: 'all', aiLabel: 'none', tags: [], profileOnly: true };
+        return [
+            ['pw3', '巴黎铁塔黄昏 · 付费专栏', 'ls-travel', 'lifestyle', '2026-04-08'],
+            ['pw4', '雪山星空延时 · 幕后花絮', 'ls-vlog', 'lifestyle', '2026-03-20'],
+            ['pw5', '京都红叶季的清晨漫步', 'ls-travel', 'lifestyle', '2025-12-15'],
+            ['pw6', '胶原波海边人像 · 商业样片', 'style-portrait', 'style', '2026-02-01'],
+            ['pw7', '街头胶片随拍 · 35mm', 'style-portrait', 'style', '2026-05-16'],
+            ['pw8', '慢食餐桌特写 · 品牌合作', 'ls-food', 'lifestyle', '2026-05-03'],
+            ['pw9', '高原湖泊倒影 · 风光合集', 'ls-travel', 'lifestyle', '2025-11-02'],
+            ['phw3', '街拍合集 · 35mm', 'style-portrait', 'style', '2026-04-08'],
+            ['phw4', '旅拍花絮 · 快剪', 'ls-vlog', 'lifestyle', '2026-03-20'],
+            ['phw5', '雪山营地 · 风光', 'ls-travel', 'lifestyle', '2025-12-15'],
+            ['phw6', '慢食餐桌 · 品牌合作', 'ls-food', 'lifestyle', '2025-11-02']
+        ].map(function (r) {
+            return Object.assign({}, me, { id: r[0], title: r[1], categoryId: r[2], primaryCategory: r[3], type: 'image', publishedAt: r[4] });
+        });
+    })();
+
     /** 不带任何覆盖的原帖（样本 + SAMPLE_META），给覆盖记录写原值用 */
     function basePost(id) {
-        var p = POSTS.filter(function (x) { return x.id === id; })[0];
+        var p = POSTS.filter(function (x) { return x.id === id; })[0]
+            || PROFILE_ONLY.filter(function (x) { return x.id === id; })[0];
         if (!p) {
             var live = localLivePost();
             p = live && live.id === id ? live : null;

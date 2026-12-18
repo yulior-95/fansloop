@@ -85,6 +85,15 @@
 .cd-region-lock { margin: 4px 0 12px; padding: 12px 14px; border-radius: 12px; background: rgba(59,130,246,.12); border: 1px solid rgba(59,130,246,.35); font-size: 13px; line-height: 1.6; color: inherit; }
 .cd-region-lock.is-setting { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
 .cd-region-lock a, .cd-region-lock button { margin-top: 8px; display: block; width: fit-content; line-height: 34px; text-decoration: none; height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* 只读（我的主页「下架」作品）：提示条、互动按钮置灰、底部输入栏换成一行说明 */
+.cd-page { --cd-readonly-fg: #FBBF24; }
+.cd-readonly-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); color: var(--cd-readonly-fg); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.cd-readonly-note i { margin-top: 2px; }
+body.is-cd-readonly .cd-actions button:disabled,
+body.is-cd-readonly .nav-btn.is-disabled { opacity: 0.4; pointer-events: none; }
+.cd-compose[hidden] { display: none; }
+.cd-compose-off { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(26px + env(safe-area-inset-bottom, 0)); background: var(--bg-primary); border-top: 0.5px solid var(--border-color); color: var(--text-tertiary); font-size: 12px; text-align: center; z-index: 20; }
+.cd-compose-off i { margin-right: 6px; }
 .cd-desc {
     font-size: 13px;
     line-height: 1.6;
@@ -237,7 +246,7 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
 <link rel="stylesheet" href="../css/h5-share-sheets.css">
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css-web/content-report.css">
-<link rel="stylesheet" href="../css-web/comment-thread.css">
+<link rel="stylesheet" href="../css-web/comment-thread.css?v=2">
 </head>
 <body class="page-content-detail-h5">
 
@@ -309,7 +318,7 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/content-report.js"></script>
-<script src="../js-web/comment-thread.js"></script>
+<script src="../js-web/comment-thread.js?v=2"></script>
 <script src="../js-web/content-policy-store.js?v=20261214"></script>
 <script src="../js-web/content-prefs-store.js?v=20261214"></script>
 <script src="../js-web/age-gate-modal.js?v=20261214"></script>
@@ -448,6 +457,38 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
         var total = qs('cdCommentTotal');
         if (total) total.textContent = n + ' 条评论';
     }
+    var readOnly = params().get('unlisted') === '1';
+    /**
+     * 我的主页「下架」作品（?unlisted=1）：只能看详情和评论，不能点赞、收藏、转发、举报、分享、评论、回复
+     */
+    function applyReadOnly() {
+        document.body.classList.add('is-cd-readonly');
+        var title = qs('cdTitle');
+        if (title && title.parentNode) {
+            var note = document.createElement('div');
+            note.className = 'cd-readonly-note';
+            note.setAttribute('role', 'status');
+            note.innerHTML = '<i class="fa-solid fa-eye-slash"></i><span>作品已下架，仅你可见。可以查看详情和评论，不能再点赞、评论或回复。</span>';
+            title.parentNode.insertBefore(note, title);
+        }
+        document.querySelectorAll('.cd-actions button').forEach(function (b) {
+            b.disabled = true;
+            b.setAttribute('aria-disabled', 'true');
+        });
+        var navShare = qs('cdShare');
+        if (navShare) {
+            navShare.classList.add('is-disabled');
+            navShare.setAttribute('aria-disabled', 'true');
+        }
+        var compose = document.querySelector('.cd-compose');
+        if (compose) {
+            compose.hidden = true;
+            var off = document.createElement('div');
+            off.className = 'cd-compose-off';
+            off.innerHTML = '<i class="fa-solid fa-lock"></i>作品已下架，不能评论或回复';
+            compose.parentNode.insertBefore(off, compose.nextSibling);
+        }
+    }
     function renderComments(list, data) {
         var el = qs('cdCommentList');
         if (!el || !window.FL_CommentThread) return;
@@ -461,6 +502,7 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
         thread.load('h5-cd:' + (data.id || data.title || 'post'), function () {
             return window.FL_CommentThread.demo({ author: data.author || '创作者', authorAv: data.authorAv, comments: list });
         });
+        if (readOnly && thread.setReadOnly) thread.setReadOnly(true);
         var seed = parseInt(String(data.comments || (data.post && data.post.comments) || '').replace(/[^\d]/g, ''), 10) || 0;
         setCommentTotal(Math.max(thread.count(), seed));
     }
@@ -491,6 +533,15 @@ body.page-no-tab-bar .cd-page:has(~ .cd-compose .fl-ct-replybar:not([hidden])),
         if (!data.desc && qs('cdDesc')) qs('cdDesc').hidden = true;
         var sub = document.querySelector('.cd-author .s');
         if (sub) sub.textContent = (data.post.handle || '') + (data.post.type === 'video' ? ' · 视频' : ' · 图文');
+    } else if (data.type === 'video') {
+        // 没有发现页帖子数据、但入口说明是视频（如我的主页「喜欢」「收藏」里的视频帖）
+        var subV = document.querySelector('.cd-author .s');
+        if (subV) subV.textContent = '订阅创作者 · 视频动态';
+    }
+    if (readOnly) {
+        var subR = document.querySelector('.cd-author .s');
+        if (subR) subR.textContent = '我的作品 · 已下架';
+        applyReadOnly();
     }
     /* 不传一级评论：与 Web 发现页详情同一帖用同一套演示楼层（comment-thread.js 默认数据） */
     renderComments(null, data);
