@@ -35,6 +35,71 @@
 
     var POSTS = [
         {
+            id: 'lp-game', title: 'Live preview', author: 'Game connoisseur', handle: '@Discover fun games',
+            av: 'photo-1535713875002-d1d0cf377fde', cover: 'photo-1542751371-adc38448a05e',
+            categoryId: 'game-live', primaryCategory: 'gaming', categories: ['fun'], hashtags: ['游戏直播', '直播预告'],
+            likes: '2.8k', comments: 42, views: '3.4k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T16:55:00', previewReminded: true,
+            caption: '周末开黑前的直播预告，开播后会提醒已预约的观众。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
+            id: 'lp-picnic', title: '春日野餐直播', author: '山野食光', handle: '@yamano',
+            av: 'photo-1487412720507-e7ab37603c6f', cover: 'photo-1461749280684-dccba630e2f6',
+            categoryId: 'ls-food', primaryCategory: 'lifestyle', categories: ['life'], hashtags: ['直播预告'],
+            likes: '2.6k', comments: 48, views: '3.8k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T19:30:00', previewReminded: false,
+            caption: '春日野餐便当现场制作，欢迎来聊天。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
+            id: 'lp-jazz', title: '周末爵士夜', author: '夜雨听弦', handle: '@nightrain',
+            av: 'photo-1500648767791-00dcc994a43e', cover: 'photo-1516280440614-37939bbacd81',
+            categoryId: 'music-play', primaryCategory: 'music', categories: ['fun'], hashtags: ['爵士夜', '直播预告'],
+            likes: '2.7k', comments: 64, views: '4.1k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T21:00:00', previewReminded: true,
+            caption: '一场轻松的爵士夜直播，开播后将为你发送提醒。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
+            id: 'lp-ended', title: '深夜电台回放预告', author: '夜雨听弦', handle: '@nightrain',
+            av: 'photo-1500648767791-00dcc994a43e', cover: 'photo-1516280440614-37939bbacd81',
+            categoryId: 'music-play', primaryCategory: 'music', categories: ['fun'], hashtags: ['直播预告'],
+            likes: '1.1k', comments: 18, views: '2.2k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-18T21:00:00', previewState: 'ended', previewReminded: true,
+            caption: '这场预告对应的直播已经结束。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-17'
+        },
+        {
+            id: 'lp-cancelled', title: '周末市集取消场', author: '山野食光', handle: '@yamano',
+            av: 'photo-1487412720507-e7ab37603c6f', cover: 'photo-1461749280684-dccba630e2f6',
+            categoryId: 'ls-food', primaryCategory: 'lifestyle', categories: ['life'], hashtags: ['直播预告'],
+            likes: '640', comments: 9, views: '1.4k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T15:00:00', previewState: 'cancelled', previewReminded: false,
+            caption: '这场直播预告已取消。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
+            id: 'lp-own', title: '我的直播预告', author: '我', handle: '@me',
+            av: 'photo-1535713875002-d1d0cf377fde', cover: 'photo-1511379938547-c1f69419868d',
+            categoryId: 'chat-casual', primaryCategory: 'chat', categories: ['interact'], hashtags: ['直播预告'],
+            likes: '12', comments: 2, views: '88', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T20:00:00', previewReminded: false, own: true,
+            caption: '作者本人查看自己的直播预告。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
+            id: 'lp-locked', title: '会员专享直播预告', author: 'Lens 旅记', handle: '@lensjourney',
+            creatorId: 'c_lens', av: 'photo-1438761681033-6461ffad8d80', cover: 'photo-1490806843957-31f4c9a91c65',
+            categoryId: 'ls-travel', primaryCategory: 'lifestyle', categories: ['life'], hashtags: ['直播预告'],
+            premium: true, payType: 'subscribe', subscribePrice: 28, paidPostCount: 18, locked: true,
+            likes: '980', comments: 21, views: '2.6k', type: 'live-preview', livePreview: true,
+            scheduledAt: '2026-12-23T18:00:00', previewReminded: false,
+            caption: '订阅后可查看完整预告内容。',
+            summary: '订阅解锁后可预约这场直播。',
+            rating: 'all', aiLabel: 'none', publishedAt: '2026-12-19'
+        },
+        {
             id: 'p1', title: '京都樱花季隐秘机位 · 18 张原图', author: 'Lens 旅记', handle: '@lensjourney',
             creatorId: 'c_lens', av: 'photo-1438761681033-6461ffad8d80', cover: 'photo-1490806843957-31f4c9a91c65',
             categoryId: 'ls-travel', primaryCategory: 'lifestyle', categories: ['life', 'visual'], hashtags: ['京都', '旅行摄影'],
@@ -659,6 +724,105 @@
         return (TX && TX.rootIdOf(id)) || id;
     }
 
+    var PREVIEW_LS = 'fl_live_preview_reminds';
+
+    function isLivePreview(p) {
+        return !!(p && (p.type === 'live-preview' || p.livePreview || p.liveMode === 'preview'));
+    }
+
+    function previewLiveState(p) {
+        if (!isLivePreview(p)) return '';
+        var mode = String((p && (p.previewState || p.liveMode || p.liveStatus)) || '').toLowerCase();
+        if (mode === 'ended') return 'ended';
+        if (mode === 'cancelled' || mode === 'canceled') return 'cancelled';
+        return 'preview';
+    }
+
+    function previewLocked(p) {
+        if (!p || p.unlocked) return false;
+        if (p.locked || p.premium || p.payType === 'subscribe' || p.payType === 'ppv') return true;
+        var A = global.FL_DISCOVER_ACCESS;
+        return !!(A && A.needsTeaser && A.needsTeaser(p));
+    }
+
+    function previewHideRemind(p) {
+        return !!(p && (p.own || previewLocked(p) || previewLiveState(p) !== 'preview'));
+    }
+
+    /** 线上发现页：预告开播时间过后再留 30 分钟，之后不再出现在网格里。已结束 / 已取消的演示帖仍可打开详情。 */
+    function previewStillListed(p) {
+        if (!isLivePreview(p)) return true;
+        var state = previewLiveState(p);
+        if (state === 'ended' || state === 'cancelled') return true;
+        var t = Date.parse(p.scheduledAt || '');
+        if (!t) return true;
+        return t + 30 * 60 * 1000 + 1 > Date.now();
+    }
+
+    function formatPreviewTime(iso) {
+        var d = new Date(iso || '');
+        if (isNaN(d.getTime())) return '';
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function loadPreviewReminds() {
+        try { return JSON.parse(localStorage.getItem(PREVIEW_LS) || '[]'); } catch (e) { return []; }
+    }
+
+    function savePreviewReminds(list) {
+        try { localStorage.setItem(PREVIEW_LS, JSON.stringify(list)); } catch (e) { /* ignore */ }
+    }
+
+    function isPreviewReminded(p) {
+        if (!p) return false;
+        var list = loadPreviewReminds();
+        if (list.indexOf(p.id) >= 0) return true;
+        if (list.indexOf('off:' + p.id) >= 0) return false;
+        return !!p.previewReminded;
+    }
+
+    function setPreviewReminded(p, on) {
+        if (!p || !p.id) return;
+        var list = loadPreviewReminds().filter(function (id) { return id !== p.id && id !== 'off:' + p.id; });
+        list.push(on ? p.id : 'off:' + p.id);
+        savePreviewReminds(list);
+    }
+
+    function previewChipHtml(p) {
+        if (!isLivePreview(p)) return '';
+        var state = previewLiveState(p);
+        var label = state === 'ended' ? '直播已结束' : state === 'cancelled' ? '预告已取消或不可用' : '直播预告';
+        var reminded = isPreviewReminded(p);
+        var time = state === 'preview' ? formatPreviewTime(p.scheduledAt) : '';
+        var btn = '';
+        if (!previewHideRemind(p)) {
+            btn = '<button type="button" data-preview-remind>' +
+                '<i class="' + (reminded ? 'fa-solid fa-check' : 'fa-regular fa-bell') + '" aria-hidden="true"></i> ' +
+                (reminded ? '取消预约' : '开播提醒') +
+                '</button>';
+        }
+        return '<div class="dd-live-info" data-preview-id="' + esc(p.id) + '" data-preview-state="' + esc(state) + '">' +
+            '<strong><i class="fa-regular fa-calendar" aria-hidden="true"></i> ' + esc(label) + '</strong>' +
+            (time ? '<time>' + esc(time) + '</time>' : '') +
+            btn +
+            '</div>';
+    }
+
+    function bindPreviewChip(root, p) {
+        var chip = root && root.querySelector('.dd-live-info');
+        var btn = chip && chip.querySelector('[data-preview-remind]');
+        if (!btn || !p || previewHideRemind(p)) return;
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var next = !isPreviewReminded(p);
+            setPreviewReminded(p, next);
+            btn.innerHTML = '<i class="' + (next ? 'fa-solid fa-check' : 'fa-regular fa-bell') + '" aria-hidden="true"></i> ' +
+                (next ? '取消预约' : '开播提醒');
+        });
+    }
+
     function payOf(p) {
         if (!p) return 'free';
         if (p.payType === 'ppv') return 'ppv';
@@ -691,8 +855,13 @@
         if (opts.tag) list = list.filter(function (p) { return labelsOf(p).indexOf(opts.tag) >= 0; });
         // 18+ 人群筛选（audience18Enabled，P2）
         if (opts.audience) list = list.filter(function (p) { return (p.audience || []).indexOf(opts.audience) >= 0; });
+        list = list.filter(previewStillListed);
         if (opts.format && opts.format !== 'all') {
-            list = list.filter(function (p) { return p.type === opts.format; });
+            list = list.filter(function (p) {
+                // 线上把未开播的直播预告按图文归入形式筛选，不进「直播」
+                if (opts.format === 'image') return p.type === 'image' || isLivePreview(p);
+                return p.type === opts.format;
+            });
         }
         if (opts.pay && opts.pay !== 'all') {
             list = list.filter(function (p) { return payOf(p) === opts.pay; });
@@ -755,6 +924,14 @@
         getPost: function (id) { return posts().filter(function (p) { return p.id === id; })[0] || null; },
         hashtagMap: HASHTAG_MAP,
         payOf: payOf,
+        isLivePreview: isLivePreview,
+        previewLiveState: previewLiveState,
+        previewHideRemind: previewHideRemind,
+        formatPreviewTime: formatPreviewTime,
+        isPreviewReminded: isPreviewReminded,
+        setPreviewReminded: setPreviewReminded,
+        previewChipHtml: previewChipHtml,
+        bindPreviewChip: bindPreviewChip,
         /** 详情页标签行的 AI 标记文案：generated / assisted 显示，none 或未填不显示（规格 §6.3） */
         aiLabelText: function (p) {
             var v = p && p.aiLabel;

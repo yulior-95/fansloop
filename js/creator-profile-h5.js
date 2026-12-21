@@ -140,6 +140,11 @@
         stashContent(item, creatorName, creatorAv);
         var q = 'from=' + encodeURIComponent(fromPage || 'creator-profile.html');
         if (item.id) q = 'id=' + encodeURIComponent(item.id) + '&' + q;
+        var T = global.FL_DISCOVER_TAXONOMY;
+        var post = item.id && T && T.getPost ? T.getPost(item.id) : null;
+        if ((T && T.isLivePreview && T.isLivePreview(post)) || item.kind === 'live-preview' || /^lp-/.test(item.id || '')) {
+            q += '&type=live-preview&v=23';
+        }
         global.location.href = 'content-detail.html?' + q;
     }
 

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
 <link rel="stylesheet" href="../css-web/comment-thread.css">
-<script src="../js/h5-theme-boot.js"></script>
+<script src="../js/h5-theme-boot.js?v=23"></script>
 <style>
 .status-bar {
     isolation: isolate;
@@ -1254,6 +1254,11 @@
         var id = card.getAttribute('data-item-id') || '';
         var q = ['from=subscriptions.html'];
         if (id) q.unshift('id=' + encodeURIComponent(id));
+        var T = window.FL_DISCOVER_TAXONOMY;
+        var post = id && T && T.getPost ? T.getPost(id) : null;
+        if ((T && T.isLivePreview && T.isLivePreview(post)) || /^lp-/.test(id) || card.getAttribute('data-sub-type') === 'live-preview') {
+            q.push('type=live-preview', 'v=23');
+        }
         goFeedHref('content-detail.html?' + q.join('&'));
     }
 

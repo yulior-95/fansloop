@@ -640,42 +640,45 @@
 .live-row .info .s { font-size: 10px; color: var(--t-tertiary); }
 
 .meta-preview { color: #93c5fd; font-weight: 600; }
-.post-card[data-post-type="live-preview"] .tag-preview {
-    font-size: 10px; padding: 2px 8px; border-radius: 999px;
-    background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.35);
-    color: #93c5fd; font-weight: 700; margin-left: 4px;
+.live-preview-block { margin: 0 0 8px; }
+.live-preview-media {
+    border-radius: var(--r-lg, 12px); background: #000; position: relative; overflow: hidden;
+}
+.live-preview-media img { object-fit: cover; width: 100%; height: 260px; display: block; }
+.live-preview-media .tag-preview {
+    color: #fff; background: rgba(59, 130, 246, 0.85); border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: 700; position: absolute; top: 12px; left: 12px;
+}
+.live-cover-empty {
+    color: rgba(255, 255, 255, 0.78); place-items: center; width: 100%;
+    min-height: clamp(320px, 58vh, 640px); font-size: 42px; display: grid;
 }
 .live-preview-schedule {
     display: flex; align-items: center; gap: 12px;
-    margin: 0 18px 14px; padding: 12px 14px; border-radius: var(--r-md);
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(168, 85, 247, 0.06));
-    border: 1px solid rgba(59, 130, 246, 0.28);
+    margin: 0 18px 14px; padding: 12px 14px; border-radius: var(--r-md, 12px);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(168, 85, 247, 0.08));
+    border: 1px solid rgba(59, 130, 246, 0.32);
 }
 .live-preview-schedule .lp-icon {
     width: 40px; height: 40px; border-radius: 10px;
-    background: rgba(59, 130, 246, 0.2); color: #60a5fa;
-    display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+    background: rgba(59, 130, 246, 0.2); color: #93c5fd;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .live-preview-schedule .lp-body { flex: 1; min-width: 0; }
 .live-preview-schedule .lp-body .lp-t { font-size: 14px; font-weight: 800; color: var(--t-primary); line-height: 1.35; }
 .live-preview-schedule .lp-body .lp-s { font-size: 12px; color: var(--t-secondary); margin-top: 4px; line-height: 1.4; }
 .live-preview-schedule .lp-remind-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
 }
+.live-preview-schedule .lp-ended { color: var(--t-secondary); font-size: 12px; font-weight: 600; }
 .live-preview-schedule .lp-remind {
-    padding: 6px 12px; border-radius: 8px; background: var(--brand-grad);
-    color: #fff; font-size: 11px; font-weight: 700; border: none; cursor: pointer;
-    white-space: nowrap;
+    color: #c084fc; background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 999px; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+    font-size: 12px; font-weight: 700; display: inline-flex; cursor: pointer; white-space: nowrap;
 }
 .live-preview-schedule .lp-remind.is-subscribed {
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(34, 197, 94, 0.45);
-    color: #86efac;
+    color: #86efac; background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.35);
 }
-.post-card[data-post-type="live-preview"] .post-media img { height: 260px; object-fit: cover; }
 
 .lc { margin-left: 2px; }
 .post-actions .like-act.liked { color: #F472B6; }
@@ -831,7 +834,7 @@
 </style>
 
 <link rel="stylesheet" href="../css-web/global-lang-switch.css">
-<link rel="stylesheet" href="../css-web/home-feed-v2.css?v=20261104b">
+<link rel="stylesheet" href="../css-web/home-feed-v2.css?v=20261219">
 <link rel="stylesheet" href="../css/ad-system.css?v=20261128exact1">
 <link rel="stylesheet" href="../css-web/obs-cohost-pk.css">
 <link rel="stylesheet" href="../css-web/content-report.css">
@@ -1513,13 +1516,16 @@ window.toast = toast;
     function saveReminds(list) {
         try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {}
     }
-    function markSubscribed(btn) {
-        btn.classList.add('is-subscribed');
-        btn.innerHTML = '<i class="fa-solid fa-bell"></i> 已预约';
+    function markSubscribed(btn, on) {
+        btn.classList.toggle('is-subscribed', !!on);
+        btn.innerHTML = on
+            ? '<i class="fa-solid fa-bell"></i> 已预约'
+            : '<i class="fa-solid fa-bell"></i> 开播提醒';
     }
     function applySavedReminds() {
-        loadReminds().forEach(function (id) {
-            document.querySelectorAll('.lp-remind[data-preview-id="' + id + '"]').forEach(markSubscribed);
+        var saved = loadReminds();
+        document.querySelectorAll('.lp-remind[data-preview-id]').forEach(function (btn) {
+            markSubscribed(btn, saved.indexOf(btn.getAttribute('data-preview-id')) !== -1);
         });
     }
     applySavedReminds();
@@ -1531,18 +1537,18 @@ window.toast = toast;
             if (!btn || btn.getAttribute('onclick')) return;
             e.stopPropagation();
             var id = btn.getAttribute('data-preview-id');
-            var creator = btn.getAttribute('data-preview-creator') || '创作者';
-            var title = btn.getAttribute('data-preview-title') || '直播预告';
-            var time = btn.getAttribute('data-preview-time') || '';
-            if (btn.classList.contains('is-subscribed')) {
-                toast('已预约 · 开播前将通过系统消息提醒您');
+            var list = loadReminds();
+            var on = btn.classList.contains('is-subscribed');
+            if (on) {
+                saveReminds(list.filter(function (item) { return item !== id; }));
+                document.querySelectorAll('.lp-remind[data-preview-id="' + id + '"]').forEach(function (el) { markSubscribed(el, false); });
+                toast('已取消开播提醒');
                 return;
             }
-            var list = loadReminds();
             if (id && list.indexOf(id) === -1) list.push(id);
             saveReminds(list);
-            markSubscribed(btn);
-            toast('已加入系统消息 · ' + creator + '「' + title + '」' + (time ? ' · ' + time : '') + ' 开播前提醒您');
+            document.querySelectorAll('.lp-remind[data-preview-id="' + id + '"]').forEach(function (el) { markSubscribed(el, true); });
+            toast('已加入提醒，开播前将通知你');
         });
     }
 })();
@@ -1562,7 +1568,7 @@ document.getElementById('ovlTroubleHome')?.addEventListener('click', e => { if (
 <script src="../js-web/content-policy-store.js?v=20261214"></script>
 <script src="../js-web/content-prefs-store.js?v=20261214"></script>
 <script src="../js-web/content-rating-view.js?v=2"></script>
-<script src="../js-web/feed-stack-builder.js?v=20261214"></script>
+<script src="../js-web/feed-stack-builder.js?v=20261219b"></script>
 <script src="../js-web/feed-post-text-clamp.js"></script>
 <script src="../js-web/home-feed-v2.js?v=20261110a"></script>
 <script src="../js/ad-system-store.js?v=20261201chip"></script>

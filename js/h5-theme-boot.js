@@ -15,6 +15,24 @@
         location.replace('http://127.0.0.1:8766/' + rest);
     } catch (err) { /* ignore */ }
 })();
+(function () {
+    try {
+        var path = (location.pathname || '').split('/').pop();
+        if (path !== 'content-detail.html') return;
+        var q = new URLSearchParams(location.search || '');
+        var id = q.get('id') || '';
+        var preview = q.get('type') === 'live-preview' || /^lp-/.test(id);
+        if (!preview) return;
+        var go = function () {
+            if (document.getElementById('cdImmersive')) return;
+            q.set('type', 'live-preview');
+            q.set('v', '23');
+            location.replace(location.pathname + '?' + q.toString() + (location.hash || ''));
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+        else go();
+    } catch (e) { /* ignore */ }
+})();
 (function (global) {
     var H5_MAIN_TAB_PAGES = {
         'home.html': true,

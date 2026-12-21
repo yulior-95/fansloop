@@ -102,12 +102,15 @@
             tags += '<span class="tg paid"><i class="fa-solid fa-lock"></i>' + T.esc(A.payLabel(p)) + '</span>';
         }
         if (p.live) tags += '<span class="tg live">● LIVE</span>';
+        if (T.isLivePreview && T.isLivePreview(p)) tags += '<span class="tg preview"><i class="fa-regular fa-calendar"></i> 直播预告</span>';
         if (video) tags += '<span class="tg video"><i class="fa-solid fa-play"></i> 视频</span>';
 
         var stats = '';
         if (p.live) {
             stats = '<span><i class="fa-solid fa-eye"></i> ' + p.views + '</span>' +
                 '<span class="live-txt"><i class="fa-solid fa-circle"></i> 直播中</span>';
+        } else if (T.isLivePreview && T.isLivePreview(p)) {
+            stats = '<span class="preview-time"><i class="fa-regular fa-clock"></i> ' + T.esc(T.formatPreviewTime(p.scheduledAt)) + '</span>';
         } else {
             if (p.likes) stats += '<span><i class="fa-solid fa-heart"></i> ' + p.likes + '</span>';
             if (p.comments) stats += '<span><i class="fa-regular fa-comment"></i> ' + p.comments + '</span>';

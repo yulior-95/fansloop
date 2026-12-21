@@ -109,6 +109,26 @@
             : SAMPLE_COMMENTS.slice();
 
         root.querySelector('#cddTitle').textContent = title;
+        var previewHost = root.querySelector('#cddLivePreview');
+        var tax = global.FL_DISCOVER_TAXONOMY;
+        var previewPost = payload.id && tax && tax.getPost ? tax.getPost(payload.id) : null;
+        if (!previewPost && payload.livePreview) {
+            previewPost = {
+                id: payload.id || payload.previewId || '',
+                type: 'live-preview',
+                livePreview: true,
+                scheduledAt: payload.scheduledAt || '',
+                previewReminded: !!payload.previewReminded
+            };
+        }
+        if (previewHost) {
+            if (previewPost && tax && tax.previewChipHtml && tax.isLivePreview(previewPost)) {
+                previewHost.innerHTML = tax.previewChipHtml(previewPost);
+                if (tax.bindPreviewChip) tax.bindPreviewChip(previewHost, previewPost);
+            } else {
+                previewHost.innerHTML = '';
+            }
+        }
         root.querySelector('#cddDesc').textContent = desc;
         root.querySelector('#cddMediaImg').src = image;
         root.querySelector('#cddAuthorName').textContent = author;
