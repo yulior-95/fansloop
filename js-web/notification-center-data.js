@@ -8,6 +8,7 @@
  * href / acts[].href 可按端区分：{ web: 'x.html', h5: 'y.html' }。
  * expiresIn 待处理邀请的剩余秒数：列表显示走动的「邀请剩余 m:ss」，到 0 变「已失效」并去掉按钮（照线上 Web）。
  * state 直播互动与开播的状态：expired「已失效」/ handled「已处理」/ ended「直播已结束」，以胶囊跟在角标后，且不再给按钮（方案 5.6）。
+ * liveState 预告 / 预约对应直播的状态：upcoming 未开播 / live 直播中 / ended 已结束（方案 5.7）。
  */
 (function (global) {
     var C = global.FLNotifyCatalog;
@@ -40,17 +41,54 @@
 
     // 在直播预告页点了「预约」才出现（fl_live_preview_reminds 含该预告 id，见 home.html），点「取消提醒」同步移除
     var PREVIEW_LS = 'fl_live_preview_reminds';
-    var PREVIEW_ID = 'yeyu-jazz-0523';
+    var PREVIEW_ID = 'lp-jazz';
     function loadReminds() {
         try { return JSON.parse(localStorage.getItem(PREVIEW_LS) || '[]'); } catch (e) { return []; }
+    }
+    function previewPostReminded(n) {
+        var T = global.FL_DISCOVER_TAXONOMY;
+        var id = n && n.post && n.post.id;
+        var post = id && T && T.getPost ? T.getPost(id) : null;
+        if (post && T.isPreviewReminded) return T.isPreviewReminded(post);
+        if (!id) return false;
+        var list = loadReminds();
+        if (list.indexOf(id) >= 0) return true;
+        if (list.indexOf('off:' + id) >= 0) return false;
+        return false;
+    }
+    function syncPreviewActs(n) {
+        if (!n || n.badge !== '预告' || n.liveState !== 'upcoming') return;
+        if (previewPostReminded(n)) n.acts = [];
+        else n.acts = [{ label: '开播提醒', primary: 1 }];
     }
 
     var ITEMS = [
         /* —— 今天 —— */
         { day: 'today', unread: 1, tab: 'live', badge: '预约', ic: 't-preview', fa: 'fa-regular fa-calendar-check', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
-            id: 'nfLivePreviewRemind', when: function () { return loadReminds().indexOf(PREVIEW_ID) >= 0; },
-            text: '你已预约 <b>夜雨听弦</b> 的直播「周末爵士夜」· <b>2026-05-23 21:00</b> 开播，开播前会提醒你', time: '刚刚',
-            acts: [{ label: '取消提醒', id: 'btnCancelPreviewRemind' }], thumb: 'photo-1516280440614-37939bbacd81' },
+            id: 'nfLivePreviewRemind', liveState: 'upcoming',
+            text: '你已预约 <b>夜雨听弦</b> 的直播「周末爵士夜」· <b>明天 21:00</b> 开播，开播前会提醒你', time: '刚刚',
+            acts: [{ label: '取消提醒', id: 'btnCancelPreviewRemind' }], thumb: 'photo-1516280440614-37939bbacd81',
+            preview: { reserved: 1, creator: '夜雨听弦', title: '周末爵士夜 · 直播预告', desc: '一场轻松的爵士夜直播，开播后将为你发送提醒。', time: '明天 21:00' },
+            post: { id: 'lp-jazz', title: '周末爵士夜', image: 'photo-1516280440614-37939bbacd81' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '预告', ic: 't-preview', fa: 'fa-regular fa-calendar', av: 'photo-1529626455594-4ff0802cfb7e', role: 'creator',
+            liveState: 'upcoming',
+            text: '<b>山野食光</b> 发布了直播预告「春日野餐直播」· <b>明天 19:30</b> 开播', time: '12 分钟前',
+            acts: [{ label: '开播提醒', id: 'btnPreviewRemindPicnic', primary: 1 }], thumb: 'photo-1461749280684-dccba630e2f6',
+            preview: { creator: '山野食光', title: '春日野餐直播', desc: '春日野餐便当现场制作，欢迎来聊天。', time: '明天 19:30' },
+            post: { id: 'lp-picnic', title: '春日野餐直播', image: 'photo-1461749280684-dccba630e2f6' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '预告', ic: 't-preview', fa: 'fa-regular fa-calendar', av: 'photo-1535713875002-d1d0cf377fde', role: 'creator',
+            liveState: 'upcoming',
+            text: '<b>Game connoisseur</b> 发布了直播预告「Live preview」· <b>后天 16:55</b> 开播', time: '18 分钟前',
+            acts: [{ label: '开播提醒', primary: 1 }], thumb: 'photo-1542751371-adc38448a05e',
+            preview: { creator: 'Game connoisseur', title: 'Live preview', desc: '周末开黑前的直播预告，开播后会提醒已预约的观众。', time: '后天 16:55' },
+            post: { id: 'lp-game', title: 'Live preview', image: 'photo-1542751371-adc38448a05e' } },
+        { day: 'today', unread: 1, tab: 'live', badge: '预约', ic: 't-preview', fa: 'fa-regular fa-calendar-check', av: 'photo-1502767089025-6572583495b9', role: 'creator',
+            liveState: 'live',
+            text: '<b>声音之外</b> 正在直播：「卧室录音棚搭建」', time: '8 分钟前',
+            extra: ['<span class="nfc-live-state"><span class="nfc-pulse-dot"></span>直播中</span>'],
+            acts: [{ label: '立即观看', primary: 1 }], thumb: 'photo-1511379938547-c1f69419868d',
+            preview: { reserved: 1, creator: '声音之外', title: '卧室录音棚搭建', desc: '从隔音到监听，把卧室改成能录音的空间。', time: '今天 21:00' },
+            post: { title: '卧室录音棚搭建', image: 'photo-1511379938547-c1f69419868d' } },
         { day: 'today', unread: 1, tab: 'live', badge: '连麦', ic: 't-live', fa: 'fa-solid fa-people-arrows', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
             text: '<b>夜雨听弦</b> 与你匹配成功，邀请你连麦：「周末爵士夜 · 双人合奏」', time: '刚刚', expiresIn: 300,
             acts: [{ label: '去直播间', primary: 1, href: LIVE_HOST }], detail: { title: '连麦邀请' } },
@@ -150,9 +188,18 @@
         { day: 'yesterday', tab: 'income', badge: '打赏', ic: 't-tip', fa: 'fa-solid fa-gift', av: 'photo-1500648767791-00dcc994a43e',
             text: '<b>WhaleX</b> 给你打赏了 <span class="amt">+200 USDT</span>「钻石」', time: '昨天 22:14', date: '5月26日',
             acts: [{ label: '感谢', primary: 1 }, { label: '查看动态', post: 1 }], post: { title: '东京夜景 · 新宿街头', image: 'photo-1540959733332-eab4deabeeaf' } },
+        { day: 'yesterday', tab: 'live', badge: '预约', ic: 't-preview', fa: 'fa-regular fa-calendar-check', av: 'photo-1500648767791-00dcc994a43e', role: 'creator',
+            liveState: 'ended',
+            text: '<b>夜雨听弦</b> 开播了：「周末爵士夜」', time: '昨天 22:10', date: '5月26日',
+            thumb: 'photo-1516280440614-37939bbacd81',
+            preview: { reserved: 1, creator: '夜雨听弦', title: '周末爵士夜', desc: '一场轻松的爵士夜直播。', time: '5月26日 21:00' },
+            post: { title: '周末爵士夜 · 直播预告', image: 'photo-1516280440614-37939bbacd81' } },
         { day: 'yesterday', tab: 'live', badge: '预约', ic: 't-preview', fa: 'fa-regular fa-calendar-check', av: 'photo-1502767089025-6572583495b9', role: 'creator',
+            liveState: 'upcoming',
             text: '你预约的 <b>声音之外</b>「卧室录音棚搭建」将在 <b>20 分钟</b> 后开播', time: '昨天 20:40', date: '5月26日', extra: ['今晚 21:00'],
-            thumb: 'photo-1511379938547-c1f69419868d' },
+            thumb: 'photo-1511379938547-c1f69419868d',
+            preview: { reserved: 1, creator: '声音之外', title: '卧室录音棚搭建', desc: '从隔音到监听，把卧室改成能录音的空间。', time: '今晚 21:00' },
+            post: { title: '卧室录音棚搭建', image: 'photo-1511379938547-c1f69419868d' } },
         { day: 'yesterday', tab: 'income', badge: '月度结算', ic: 't-tip', fa: 'fa-solid fa-coins',
             text: '本月收益已结算到你的钱包：<span class="amt">2,840.50 USDT</span>，可随时提现到链上地址。', time: '昨天 18:00', date: '5月26日', acts: [{ label: '前往钱包', primary: 1 }],
             detail: { title: '收益到账', icon: 'fa-solid fa-wallet', amount: '2,840.50 USDT', text: '本月收益已结算，可随时提现至链上地址。' } },
@@ -160,7 +207,11 @@
             text: '<b>Lens 旅记</b> 开播了：「京都夜樱 · 祇园街拍」', time: '昨天 21:10', date: '5月26日', state: 'ended', thumb: 'photo-1522383225653-ed111181a951',
             detail: { title: '已结束', text: 'Lens 旅记「京都夜樱 · 祇园街拍」' } },
         { day: 'yesterday', tab: 'live', badge: '预告', ic: 't-preview', fa: 'fa-regular fa-calendar', av: 'photo-1529626455594-4ff0802cfb7e', role: 'creator',
-            text: '<b>山野食光</b> 发布了直播预告「春日野餐直播」· <b>明天 19:30</b> 开播', time: '昨天 16:05', date: '5月26日', thumb: 'photo-1546069901-ba9599a7e63c' },
+            liveState: 'ended',
+            text: '<b>山野食光</b> 开播了：「春日野餐直播」', time: '昨天 19:40', date: '5月26日',
+            thumb: 'photo-1461749280684-dccba630e2f6',
+            preview: { creator: '山野食光', title: '春日野餐直播', desc: '春日野餐便当现场制作。', time: '5月26日 19:30' },
+            post: { title: '春日野餐直播', image: 'photo-1461749280684-dccba630e2f6' } },
         { day: 'yesterday', tab: 'comment', badge: '回复', ic: 't-comment', fa: 'fa-solid fa-reply', av: 'photo-1463453091185-61582044d556', role: 'member',
             text: '<b>Mason</b> 回复了你的评论：「下次约咖啡馆现场，期待」', time: '昨天 15:22', date: '5月26日',
             acts: [{ label: '回复', primary: 1 }, { label: '点赞' }, { label: '查看动态', post: 1 }], post: { title: '咖啡馆胶片人像', image: 'photo-1495474472287-4d71bcdd2085' } },
@@ -309,21 +360,29 @@
     // 线上通知中心按钮图标（2026-12-12 查看）；回复、点赞、查看动态线上不带图标
     var ACT_ICON = {
         '感谢': 'fa-solid fa-heart', '前往钱包': 'fa-solid fa-wallet', '查看主页': 'fa-regular fa-user', '查看详情': 'fa-solid fa-file-lines',
-        '立即续费': 'fa-solid fa-rotate', '发欢迎私信': 'fa-solid fa-paper-plane', '立即观看': 'fa-solid fa-circle-play'
+        '立即续费': 'fa-solid fa-rotate', '发欢迎私信': 'fa-solid fa-paper-plane', '立即观看': 'fa-solid fa-circle-play',
+        '开播提醒': 'fa-regular fa-bell'
     };
 
     function itemHtml(n) {
         var href = pick(n.href);
+        var ended = n.liveState === 'ended';
         var attrs = ' data-nf-idx="' + ITEMS.indexOf(n) + '" data-nf-type="' + n.tab + '" data-nf-badge="' + esc(n.badge) + '"' +
+            (n.liveState ? ' data-nf-live-state="' + esc(n.liveState) + '"' : '') +
+            (n.state ? ' data-nf-state="' + esc(n.state) + '"' : '') +
             (href ? ' data-nf-href="' + esc(href) + '"' : '') +
             (n.ann ? ' data-nf-announcement-id="' + n.ann + '"' : '') +
             (n.role ? ' data-actor-role="' + n.role + '"' : '') +
-            (n.tipContext ? ' data-nf-tip-context="' + n.tipContext + '"' : '') +
-            (n.state ? ' data-nf-state="' + n.state + '"' : '');
+            (n.tipContext ? ' data-nf-tip-context="' + n.tipContext + '"' : '');
+        var endedBadge = ended
+            ? '<span class="nf-ended"><i class="fa-regular fa-circle-stop" aria-hidden="true"></i>直播已结束</span>'
+            : '';
         var meta = '<span><i class="fa-regular fa-clock"></i> ' + esc(timeText(n)) + '</span><span class="dot"></span>' +
-            '<span class="nfc-badge">' + esc(n.badge) + '</span>' + stateHtml(n) + countdownHtml(n) +
+            '<span class="nfc-badge">' + esc(n.badge) + '</span>' +
+            endedBadge + stateHtml(n) + countdownHtml(n) +
             (n.extra || []).map(function (x) { return '<span class="dot"></span><span>' + x + '</span>'; }).join('');
-        var acts = (n.acts || []).map(function (a) {
+        syncPreviewActs(n);
+        var acts = (ended || n.state) ? '' : (n.acts || []).map(function (a) {
             // 「查看动态」：H5 进作品详情页，Web 打开作品详情抽屉（notifications-interactions.js）
             var h = pick(a.post ? { h5: 'content-detail.html' } : a.href);
             return '<button type="button"' + (a.id ? ' id="' + a.id + '"' : '') + (a.primary ? ' class="primary"' : '') + (h ? ' data-nf-href="' + esc(h) + '"' : '') + '>' + (ACT_ICON[a.label] ? '<i class="' + ACT_ICON[a.label] + '"></i> ' : '') + esc(a.label) + '</button>';
@@ -368,7 +427,10 @@
         // 先于 notifications-interactions.js 的按钮处理（它只移除条目），这里同步清掉预约记录
         cancelBtn.addEventListener('click', function () {
             try {
-                localStorage.setItem(PREVIEW_LS, JSON.stringify(loadReminds().filter(function (x) { return x !== PREVIEW_ID; })));
+                var T = global.FL_DISCOVER_TAXONOMY;
+                var post = T && T.getPost ? T.getPost(PREVIEW_ID) : { id: PREVIEW_ID };
+                if (T && T.setPreviewReminded) T.setPreviewReminded(post, false);
+                else localStorage.setItem(PREVIEW_LS, JSON.stringify(loadReminds().filter(function (x) { return x !== PREVIEW_ID && x !== 'off:' + PREVIEW_ID; }).concat(['off:' + PREVIEW_ID])));
             } catch (e) { /* ignore */ }
         });
     }

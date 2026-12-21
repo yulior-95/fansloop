@@ -149,6 +149,7 @@
     function buildTagsHtml(p) {
         var html = '';
         if (p.live) html += '<span class="tg live">● LIVE</span>';
+        if (T.isLivePreview && T.isLivePreview(p)) html += '<span class="tg preview"><i class="fa-regular fa-calendar"></i> 直播预告</span>';
         if (window.FL_CONTENT_TAXONOMY && p.categoryId) {
             var label = window.FL_CONTENT_TAXONOMY.getPathLabel(p.categoryId);
             if (label) {
@@ -294,7 +295,7 @@
             '<button type="button" class="dd-rail-btn" data-dd-share><i class="fa-solid fa-share"></i><span>分享</span></button>' +
             '<button type="button" class="dd-rail-btn" data-dd-save><i class="fa-regular fa-bookmark"></i><span>收藏</span></button>' +
             '<button type="button" class="dd-rail-btn" data-dd-report title="举报"><i class="fa-regular fa-flag"></i><span>举报</span></button></aside>' +
-            '<footer class="dd-bottom"><h1 class="dd-title">' + esc(p.title) + '</h1>' +
+            '<footer class="dd-bottom">' + (T.previewChipHtml ? T.previewChipHtml(p) : '') + '<h1 class="dd-title">' + esc(p.title) + '</h1>' +
             (locked ? excerptHtml(p) : (p.caption ? '<p class="dd-caption">' + esc(p.caption) + '</p>' : '')) +
             '<div class="dd-tags">' + buildTagsHtml(p) + '</div>' + sensitiveNoteHtml(p) + '</footer>' +
             '<div class="dd-comments-backdrop"></div>' +
@@ -308,6 +309,7 @@
             '<div class="dd-toast" id="ddToast" role="status"></div>';
 
         bindStageEvents(p, locked);
+        if (T.bindPreviewChip) T.bindPreviewChip(stage, p);
         if (isVideoPost(p)) bindDetailVideo(locked);
     }
 

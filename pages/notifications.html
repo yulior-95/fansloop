@@ -5,11 +5,13 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>通知中心</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
 <link rel="stylesheet" href="../css-web/notifications-interactions.css">
-<script src="../js/h5-theme-boot.js"></script>
+<script src="../js/h5-theme-boot.js?v=23"></script>
 <style>
 .nf-shell { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
 @media (max-width: 1280px) { .nf-shell { grid-template-columns: 1fr; } .nf-aside { display: none; } }
@@ -217,6 +219,11 @@
     color: #fff;
     border: none;
 }
+:root[data-theme='light'] .nf-item .nf-act button.primary {
+    background: var(--brand-grad);
+    color: #fff;
+    border: none;
+}
 
 /* 右侧 */
 .aside-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 14px; }
@@ -365,6 +372,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.nf-h5-wrap .nf-item .nf-body .nf-meta > span.nf-ended:last-of-type,
+.nf-h5-wrap .nf-item .nf-body .nf-meta > span.nfc-state:last-of-type {
+    flex-shrink: 0;
+    overflow: visible;
+}
 /* 弹层样式见 css/h5-notifications-modals.css */
 :root[data-theme='light'] .nf-h5-wrap .nf-list,
 :root[data-theme='light'] .nf-h5-wrap .nf-bulk { background: var(--bg-card); }
@@ -509,6 +521,46 @@
     </div>
 </div>
 
+<!-- 直播预告展示卡片：未开播的「预告 / 预约」点开后弹出，对齐线上 .nf-live-preview-poster -->
+<div class="nf-overlay" id="nfOvlLivePreview" role="dialog" aria-modal="true" aria-labelledby="nfLivePreviewHeading">
+    <div class="nf-modal nf-modal--poster">
+        <div class="nf-modal-head">
+            <div class="nf-interaction-heading" style="flex:1;min-width:0">
+                <span class="nf-ann-badge" id="nfLivePreviewBadge">预告</span>
+                <h3 id="nfLivePreviewHeading"><i class="fa-regular fa-calendar-check nf-accent-brand"></i> 直播预告</h3>
+                <p id="nfLivePreviewCreatorName">—</p>
+                <p id="nfLivePreviewWhen">—</p>
+            </div>
+            <button type="button" class="nf-modal-close" data-nf-close="nfOvlLivePreview" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="nf-modal-body">
+            <div class="nf-live-preview-poster">
+                <div class="nf-live-preview-cover">
+                    <img id="nfLivePreviewCover" src="" alt="">
+                    <span id="nfLivePreviewReserved" hidden><i class="fa-regular fa-calendar-check"></i>已预约开播提醒</span>
+                </div>
+                <div class="nf-live-preview-info">
+                    <div class="nf-live-preview-creator">
+                        <span class="av" id="nfLivePreviewAv"></span>
+                        <span id="nfLivePreviewCreator">创作者</span>
+                    </div>
+                    <strong id="nfLivePreviewTitle">直播预告</strong>
+                    <p id="nfLivePreviewDesc"></p>
+                    <div class="nf-live-preview-time">
+                        <i class="fa-regular fa-clock"></i>
+                        <span>预计开播</span>
+                        <b id="nfLivePreviewTime">—</b>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="nf-modal-foot">
+            <button type="button" class="btn btn-secondary" data-nf-close="nfOvlLivePreview">关闭</button>
+            <button type="button" class="btn btn-primary" id="btnNfViewPreview"><i class="fa-regular fa-calendar-check"></i> 查看预告</button>
+        </div>
+    </div>
+</div>
+
 <!-- 直播观看 -->
 <div class="nf-overlay" id="nfOvlLive" role="dialog" aria-modal="true">
     <div class="nf-modal nf-modal--wide">
@@ -554,7 +606,7 @@
             <div style="flex:1;min-width:0">
                 <span class="nf-ann-badge" id="nfDetailBadge">通知</span>
                 <h3 id="nfDetailTitle">通知详情</h3>
-                <p class="nfc-detail-time" id="nfDetailTime">—</p>
+                <p class="nfc-detail-time"><span id="nfDetailTime">—</span><span class="nf-ended" id="nfDetailEnded" hidden><i class="fa-regular fa-circle-stop" aria-hidden="true"></i>直播已结束</span></p>
             </div>
             <button type="button" class="nf-modal-close" data-nf-close="nfOvlDetail" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
         </div>
@@ -614,12 +666,13 @@
 <script src="../js/digital-h5-nav.js"></script>
 <script src="../js-web/tip-events-store.js"></script>
 <script src="../js-web/notification-catalog.js"></script>
-<script src="../js-web/notification-center-data.js"></script>
+<script src="../js-web/discover-taxonomy.js?v=23"></script>
+<script src="../js-web/notification-center-data.js?v=23"></script>
 <script src="../js-web/post-category-overrides.js?v=1"></script>
 <script src="../js-web/content-ops-notices.js?v=3"></script>
 <script src="../js-web/notifications-filter.js"></script>
 <script src="../js-web/notification-system-announcements.js"></script>
-<script src="../js-web/notifications-interactions.js"></script>
+<script src="../js-web/notifications-interactions.js?v=23"></script>
 
 <script>
 document.getElementById('btnNfWalletGo')?.addEventListener('click', function () { location.href = 'wallet.html'; });

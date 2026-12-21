@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="../css/h5-content-report.css">
 <link rel="stylesheet" href="../css-web/obs-cohost-pk.css">
 <link rel="stylesheet" href="../css-web/comment-thread.css">
-<script src="../js/h5-theme-boot.js"></script>
+<script src="../js/h5-theme-boot.js?v=23"></script>
 <style>
 body { background: #000; }
 body { touch-action: pan-y; }
@@ -132,7 +132,7 @@ body { touch-action: pan-y; }
     width: 44px;
     height: 44px;
 }
-.feed-page--live-preview .feed-video.clickable { cursor: default; }
+.feed-page--live-preview .feed-video.clickable { cursor: pointer; }
 .feed-preview-text-bg {
     width: 100%; height: 100%;
     background: linear-gradient(165deg, #1e293b 0%, #0f172a 45%, #312e81 100%);
@@ -193,6 +193,25 @@ body { touch-action: pan-y; }
 .feed-live-preview-card .lp-remind.is-subscribed {
     background: rgba(16, 185, 129, 0.35);
     color: #a7f3d0;
+}
+:root[data-theme='light'] .feed-live-preview-card,
+:root.theme-light .feed-live-preview-card {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.95), rgba(237, 233, 254, 0.92));
+    border-color: rgba(37, 99, 235, 0.35);
+}
+:root[data-theme='light'] .feed-live-preview-card .flp-t,
+:root.theme-light .feed-live-preview-card .flp-t { color: var(--text-primary, #0f172a); }
+:root[data-theme='light'] .feed-live-preview-card .flp-s,
+:root.theme-light .feed-live-preview-card .flp-s { color: var(--text-secondary, #475569); }
+:root[data-theme='light'] .feed-live-preview-card .flp-icon,
+:root.theme-light .feed-live-preview-card .flp-icon {
+    background: rgba(59, 130, 246, 0.18);
+    color: #1d4ed8;
+}
+:root[data-theme='light'] .feed-live-preview-card .lp-remind.is-subscribed,
+:root.theme-light .feed-live-preview-card .lp-remind.is-subscribed {
+    background: rgba(16, 185, 129, 0.16);
+    color: #047857;
 }
 
 /* 顶部导航 */
@@ -3214,6 +3233,7 @@ body.h5-search-open .top-nav {
 <script src="../js/digital-h5-nav.js?v=20261104c"></script>
 <script src="../js/topics-leaderboard-catalog.js"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
+<script src="../js-web/discover-taxonomy.js?v=23"></script>
 <script src="../js-web/content-policy-store.js?v=20261214"></script>
 <script src="../js-web/content-prefs-store.js?v=20261214"></script>
 <script src="../js-web/content-rating-view.js?v=2"></script>
@@ -3256,6 +3276,50 @@ body.h5-search-open .top-nav {
             locked: true,
             paywallTip: '订阅后解锁全部内容',
             paywallSub: '该创作者本月 62 条专属内容'
+        },
+        {
+            id: 'rec_preview_jazz',
+            feedType: 'live-preview',
+            cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=800&q=80',
+            creator: '@夜雨听弦',
+            title: '周末爵士夜',
+            tags: ['#爵士夜', '#直播预告'],
+            music: '',
+            like: '1.2K',
+            comment: '86',
+            save: '42',
+            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80',
+            comments: [
+                { name: 'Mina', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&q=80', text: '已预约，到点来听。' }
+            ],
+            liveBadge: '预约直播',
+            scheduledAt: '2026-12-23T21:00:00',
+            previewId: 'lp-jazz',
+            contentId: 'lp-jazz',
+            previewReminded: true,
+            locked: false
+        },
+        {
+            id: 'rec_preview_picnic',
+            feedType: 'live-preview',
+            cover: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=800&q=80',
+            creator: '@山野食光',
+            title: '春日野餐直播',
+            tags: ['#春日野餐', '#直播预告'],
+            music: '',
+            like: '860',
+            comment: '54',
+            save: '31',
+            avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=200&q=80',
+            comments: [
+                { name: 'Leo', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&q=80', text: '野餐清单可以提前发一下吗？' }
+            ],
+            liveBadge: '预约直播',
+            scheduledAt: '2026-12-23T19:30:00',
+            previewId: 'lp-picnic',
+            contentId: 'lp-picnic',
+            previewReminded: false,
+            locked: false
         },
         {
             id: 'rec_mila_1',
@@ -3466,7 +3530,19 @@ body.h5-search-open .top-nav {
     }
 
     function isLivePreviewFeed(f) {
-        return f && (f.feedType === 'live-preview' || (f.liveBadge && String(f.liveBadge).indexOf('直播预告') === 0));
+        if (!f) return false;
+        if (f.feedType === 'live-preview' || f.scheduledAt) return true;
+        var badge = String(f.liveBadge || '');
+        return badge.indexOf('预约直播') === 0 || badge.indexOf('直播预告') === 0;
+    }
+
+    function formatPreviewFeedTime(f) {
+        var raw = f && (f.scheduledAt || f.previewTime);
+        if (!raw) return '预约直播';
+        var d = new Date(raw);
+        if (isNaN(d.getTime())) return String(raw);
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     }
 
     function pageHtml(f, i) {
@@ -3498,18 +3574,20 @@ body.h5-search-open .top-nav {
             }
         }
         var canEnterLive = !isPreview && f.liveHref;
-        var videoCls = canEnterLive ? 'feed-video clickable' : 'feed-video';
+        var videoCls = (canEnterLive || isPreview) ? 'feed-video clickable' : 'feed-video';
+        var videoAction = isPreview ? ' data-action="open-preview"' : '';
         var coverInner = (isPreview && f.previewVariant === 'text' && !f.cover)
             ? '<div class="feed-preview-text-bg" aria-hidden="true"></div>'
             : '<img class="cover" src="' + esc(f.cover) + '" alt="">';
+        var hidePreviewRemind = !!(f.own || f.locked);
         var previewCardHtml = isPreview
             ? ('<div class="feed-live-preview-card">' +
                 '<div class="flp-icon"><i class="fa-regular fa-clock"></i></div>' +
                 '<div class="flp-body">' +
-                '<div class="flp-t">' + esc(f.previewTime || '今晚 22:00 开播') + '</div>' +
-                '<div class="flp-s">' + esc(f.previewSub || '图文预告 · 请注意开播时间') + '</div>' +
+                '<div class="flp-t">' + esc(formatPreviewFeedTime(f)) + '</div>' +
+                '<div class="flp-s">图文预告 · 非直播间</div>' +
                 '</div>' +
-                '<button type="button" class="lp-remind" data-action="book-preview" data-preview-id="' + esc(f.previewId || f.id) + '" data-preview-creator="' + esc((f.creator || '').replace(/^@/, '')) + '" data-preview-title="' + esc((f.title || '').slice(0, 24)) + '" data-preview-time="' + esc(f.previewTime || '') + '"><i class="fa-regular fa-bell"></i> 预约提醒</button>' +
+                (hidePreviewRemind ? '' : '<button type="button" class="lp-remind" data-action="book-preview" data-preview-id="' + esc(f.previewId || f.contentId || f.id) + '"><i class="fa-regular fa-bell"></i> 提醒我</button>') +
                 '</div>')
             : '';
         var pageCls = 'feed-page' + (isPreview ? ' feed-page--live-preview' : '');
@@ -3518,7 +3596,7 @@ body.h5-search-open .top-nav {
             '<section class="' + pageCls + '" data-feed-index="' + i + '" data-feed-id="' + esc(f.id || '') + '"' +
                 (rated ? ' data-rating="' + esc(f.rating) + '" data-rating-id="' + esc(f.id || '') + '"' : '') +
                 ' style="transform:translateY(' + (i * 100) + '%)">' +
-                '<div class="' + videoCls + '" ' + (canEnterLive ? 'data-action="enter-live"' : '') + '>' +
+                '<div class="' + videoCls + '" ' + (canEnterLive ? 'data-action="enter-live"' : videoAction) + '>' +
                     coverInner +
                     (rated ? '<div class="feed-rv-slot" style="position:absolute;inset:0;z-index:2"></div>' : '') +
                     '<div class="gradient-overlay-top"></div>' +
@@ -3550,7 +3628,7 @@ body.h5-search-open .top-nav {
                     (f.liveScene ? '<div class="feed-live-scene-pill">' + esc(f.liveScene) + '</div>' : '') +
                     '<div class="tags">' + tagsHtml + '</div>' +
                     previewCardHtml +
-                    '<div class="music-info"><i class="fa-solid fa-' + (isPreview ? 'calendar-check' : 'music') + '"></i><span>' + esc(f.music) + '</span></div>' +
+                    (isPreview ? '' : '<div class="music-info"><i class="fa-solid fa-music"></i><span>' + esc(f.music) + '</span></div>') +
                 '</div>' +
             '</section>';
     }
@@ -4975,6 +5053,7 @@ body.h5-search-open .top-nav {
         if (anySheetOpen()) return;
         if (lock) return;
         if (!e.touches || !e.touches[0]) return;
+        if (e.target && e.target.closest && e.target.closest('.feed-live-preview-card, .lp-remind, .feed-info, .action-bar')) return;
         startY = e.touches[0].clientY;
         startX = e.touches[0].clientX;
         dragging = true;
@@ -5045,31 +5124,51 @@ body.h5-search-open .top-nav {
         function saveReminds(list) {
             try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {}
         }
-        function markSubscribed(btn) {
-            btn.classList.add('is-subscribed');
-            btn.innerHTML = '<i class="fa-solid fa-bell"></i> 已预约';
+        function markSubscribed(btn, on) {
+            btn.classList.toggle('is-subscribed', !!on);
+            btn.innerHTML = on
+                ? '<i class="fa-solid fa-bell"></i> 已提醒'
+                : '<i class="fa-regular fa-bell"></i> 提醒我';
+        }
+        function isReminded(id, fallback) {
+            var T = window.FL_DISCOVER_TAXONOMY;
+            var post = id && T && T.getPost ? T.getPost(id) : null;
+            if (post && T.isPreviewReminded) return T.isPreviewReminded(post);
+            var saved = loadReminds();
+            if (saved.indexOf(id) !== -1) return true;
+            if (saved.indexOf('off:' + id) !== -1) return false;
+            return !!fallback;
         }
         function applySavedReminds() {
-            loadReminds().forEach(function (id) {
-                track.querySelectorAll('.lp-remind[data-preview-id="' + id + '"]').forEach(markSubscribed);
+            track.querySelectorAll('.lp-remind[data-preview-id]').forEach(function (btn) {
+                var id = btn.getAttribute('data-preview-id');
+                var feed = null;
+                currentFeeds().some(function (f) {
+                    if (f && (f.previewId === id || f.contentId === id || f.id === id)) { feed = f; return true; }
+                });
+                markSubscribed(btn, isReminded(id, feed && feed.previewReminded));
             });
         }
         window.FL_applyLivePreviewReminds = applySavedReminds;
         window.FL_toggleLivePreviewRemind = function (btn) {
             if (!btn) return;
-            var id = btn.getAttribute('data-preview-id');
-            var creator = btn.getAttribute('data-preview-creator') || '创作者';
-            var title = btn.getAttribute('data-preview-title') || '直播预告';
-            var time = btn.getAttribute('data-preview-time') || '';
-            if (btn.classList.contains('is-subscribed')) {
-                showToast('已预约 · 开播前将收到系统提醒');
+            if (isHomeGuest()) {
+                location.href = 'login.html';
                 return;
             }
-            var list = loadReminds();
-            if (id && list.indexOf(id) === -1) list.push(id);
+            var id = btn.getAttribute('data-preview-id');
+            var T = window.FL_DISCOVER_TAXONOMY;
+            var post = id && T && T.getPost ? T.getPost(id) : (id ? { id: id } : null);
+            var on = btn.classList.contains('is-subscribed');
+            if (T && T.setPreviewReminded && post) {
+                T.setPreviewReminded(post, !on);
+                applySavedReminds();
+                return;
+            }
+            var list = loadReminds().filter(function (item) { return item !== id && item !== 'off:' + id; });
+            list.push(on ? 'off:' + id : id);
             saveReminds(list);
-            markSubscribed(btn);
-            showToast('预约成功 · 开播前将通过系统消息提醒');
+            applySavedReminds();
         };
     })();
 
@@ -5143,9 +5242,16 @@ body.h5-search-open .top-nav {
             openShare(feedIndex);
             return;
         }
+        if (action === 'open-preview') {
+            var previewContentId = item.contentId || item.id;
+            if (previewContentId) {
+                location.href = 'content-detail.html?id=' + encodeURIComponent(previewContentId) + '&type=live-preview&from=home.html&v=23';
+            }
+            return;
+        }
         if (action === 'enter-live') {
             if (isLivePreviewFeed(item)) {
-                showToast('直播预告为图文动态 · 请使用「预约提醒」');
+                showToast('图文预告 · 非直播间');
                 return;
             }
             if (item.liveHref) {

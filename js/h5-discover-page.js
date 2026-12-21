@@ -221,6 +221,7 @@
         if (p.rating === 'adult') tags += '<span class="dc-badge">18+</span>';
         if (teaser) tags += '<span class="dc-badge"><i class="fa-solid fa-lock"></i> ' + esc(A.payLabel(p)) + '</span>';
         if (p.live) tags += '<span class="dc-badge is-live">● LIVE</span>';
+        if (T.isLivePreview && T.isLivePreview(p)) tags += '<span class="dc-badge is-preview"><i class="fa-regular fa-calendar"></i> 直播预告</span>';
         if (isVideo(p)) tags += '<span class="dc-badge"><i class="fa-solid fa-play"></i></span>';
         var w = hero ? 750 : 400;
         var h = hero ? 422 : 500;
@@ -324,7 +325,11 @@
     function openDetail(id) {
         var back = 'discover.html' + location.search;
         var guest = isGuest() ? '&guest=1' : '';
-        location.href = 'content-detail.html?id=' + encodeURIComponent(id) + '&from=' + encodeURIComponent(back) + guest;
+        var post = T.getPost ? T.getPost(id) : null;
+        var preview = post && T.isLivePreview && T.isLivePreview(post);
+        location.href = 'content-detail.html?id=' + encodeURIComponent(id) +
+            (preview ? '&type=live-preview' : '') +
+            '&from=' + encodeURIComponent(back) + '&v=23' + guest;
     }
 
     /* ---------- 事件 ---------- */

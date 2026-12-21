@@ -179,7 +179,7 @@
         var quality = c.quality && !isLive && type !== 'live-preview'
             ? '<span class="tag-quality-wrap"><span class="tag tag-warning">优质</span>' + qualityGlass + '</span>'
             : '';
-        var previewTag = type === 'live-preview' ? ' <span class="tag-preview">直播预告</span>' : '';
+        var previewTag = '';
         var subOnlyTag = type === 'subscribe-locked' ? ' <span class="tag-sub-only">订阅专属</span>' : '';
         var ppvTag = type === 'ppv-locked' ? ' <span class="tag-ppv-only">按篇购买</span>' : '';
         var liveEndedTag = liveEnded ? ' <span class="tag tag-ended-head">已结束</span>' : '';
@@ -188,6 +188,12 @@
             metaLive = '<span class="meta-live-ended"><i class="fa-solid fa-circle"></i>直播已结束</span><span class="dot">·</span>总观看 ' + formatNum(1200 + i * 89);
         } else if (isLive) {
             metaLive = '<span class="meta-live-on">正在直播</span><span class="dot">·</span><i class="fa-regular fa-eye"></i> ' + formatNum(800 + i * 37) + ' 人实时观看';
+        } else if (type === 'live-preview') {
+            metaLive = '<span class="meta-preview">直播预告</span>';
+            if (opts.previewEnded) {
+                metaLive += '<span class="dot">·</span><span class="meta-live-ended"><i class="fa-solid fa-circle"></i>直播已结束</span>';
+            }
+            metaLive += '<span class="dot">·</span>' + hours + ' 小时前';
         } else {
             metaLive = '<span class="meta-online"><i class="fa-solid fa-circle"></i>在线</span><span class="dot">·</span>创作者 LV ' + c.lv + '<span class="dot">·</span>' + hours + ' 小时前';
         }
@@ -253,26 +259,41 @@
         return { type: 'image' };
     }
 
-    function buildLivePreviewSchedule(i, c, previewVariant, guest) {
+    function previewSlot(i, previewVariant, ended) {
         var slots = [
-            { t: '2026-05-23（周六）21:00 开播', s: '图文预告 · 请注意开播时间', icon: 'fa-clock' },
-            { t: '2026-05-25（周三）20:30 开播', s: '纯文字预告 · 请注意开播时间', icon: 'fa-calendar-days' },
-            { t: '2026-05-28（周六）19:00 开播', s: '图文预告 · 请注意开播时间', icon: 'fa-clock' }
+            { title: '周末爵士夜', time: '2026/12/21 21:00' },
+            { title: '春日野餐直播', time: '2026/12/20 19:30' },
+            { title: '深夜咖啡馆问答', time: '2026/12/22 19:00' }
         ];
         var slot = slots[i % slots.length];
-        if (previewVariant === 'text') {
-            slot = slots[1];
-        }
+        if (previewVariant === 'text') slot = slots[1];
+        if (ended) slot = { title: slot.title, time: '2026/12/18 15:38' };
+        return slot;
+    }
+
+    function buildLivePreviewBlock(i, c, coverId, previewVariant, guest, ended) {
+        var slot = previewSlot(i, previewVariant, ended);
         var previewId = 'feed-preview-' + i;
-        var remindBtn = guest
-            ? '<button type="button" class="lp-remind" onclick="location.href=\'modal-login-main.html\'"><i class="fa-regular fa-bell"></i> 预约提醒</button>'
-            : '<button type="button" class="lp-remind" data-preview-id="' + previewId + '" data-preview-creator="' + esc(c.name) + '" data-preview-title="' + esc(pick(TEXTS, i).slice(0, 24)) + '" data-preview-time="' + esc(slot.t) + '"><i class="fa-regular fa-bell"></i> 预约提醒</button>';
+        var url = 'https://images.unsplash.com/' + coverId + '?w=1200&q=80';
+        var mediaInner = previewVariant === 'text'
+            ? '<span class="live-cover-empty"><i class="fa-solid fa-calendar-days"></i></span>'
+            : feedImg(url, '直播预告封面');
+        var action = ended
+            ? '<span class="lp-ended">直播已结束</span>'
+            : (guest
+                ? '<button type="button" class="lp-remind" onclick="location.href=\'modal-login-main.html\'"><i class="fa-solid fa-bell"></i> 开播提醒</button>'
+                : '<button type="button" class="lp-remind" data-preview-id="' + previewId + '" data-preview-creator="' + esc(c.name) + '" data-preview-title="' + esc(slot.title) + '" data-preview-time="' + esc(slot.time) + '"><i class="fa-solid fa-bell"></i> 开播提醒</button>');
         return (
+            '<div class="live-preview-block">' +
+            '<div class="post-media-wrap"><div class="post-media live-preview-media">' +
+            mediaInner +
+            '<span class="tag-preview">直播预告</span>' +
+            '</div></div>' +
             '<div class="live-preview-schedule">' +
-            '<div class="lp-icon"><i class="fa-regular ' + slot.icon + '"></i></div>' +
-            '<div class="lp-body"><div class="lp-t">' + esc(slot.t) + '</div><div class="lp-s">' + esc(slot.s) + '</div></div>' +
-            remindBtn +
-            '</div>'
+            '<div class="lp-icon"><i class="fa-regular fa-clock"></i></div>' +
+            '<div class="lp-body"><div class="lp-t">' + esc(slot.title) + '</div><div class="lp-s">' + esc(slot.time) + '</div></div>' +
+            '<div class="lp-remind-wrap">' + action + '</div>' +
+            '</div></div>'
         );
     }
 
@@ -346,9 +367,6 @@
         }
         var url = 'https://images.unsplash.com/' + coverId + '?w=1200&q=80';
         if (type === 'live-preview') {
-            if (previewVariant !== 'text') {
-                return '<div class="post-media-wrap"><div class="post-media post-media--center">' + feedImg(url, '直播预告封面') + '</div></div>';
-            }
             return '';
         }
         if (type === 'live') {
@@ -568,8 +586,9 @@
             var liveText = stackKind === 'live' && LIVE_TAB_TEASER[c.name] ? LIVE_TAB_TEASER[c.name] : text;
             bodyInner += wrapPostText((liveStatus === 'ended' ? '📺 ' : '🔴 ') + esc(liveText), '', { plain: true });
         } else if (type === 'live-preview') {
+            var previewEnded = (stackKind === 'live' && i % 10 === 6) || (stackKind === 'rec' && i === 15);
             bodyInner += wrapPostText(esc(text) + '<br>' + tags);
-            bodyInner += buildLivePreviewSchedule(i, c, previewVariant, guest);
+            bodyInner += buildLivePreviewBlock(i, c, cover, previewVariant, guest, previewEnded);
         } else if (type === 'subscribe-locked') {
             bodyInner += wrapPostText(
                 '<span class="teaser-label"><i class="fa-solid fa-eye-slash"></i> 未订阅仅可见摘要</span><br>' +
@@ -606,7 +625,7 @@
             ' data-creator="' + esc(c.name) + '" data-creator-av="https://images.unsplash.com/' + c.av + '?w=120"' +
             ' data-creator-lv="' + c.lv + '" data-creator-tags="' + esc((c.tags || []).join(' · ')) + '"' +
             ' data-detail-href="' + detailHrefVal + '">' +
-            buildHead(c, i, { guest: guest, type: type, previewVariant: previewVariant, liveStatus: liveStatus, stackKind: stackKind }) +
+            buildHead(c, i, { guest: guest, type: type, previewVariant: previewVariant, liveStatus: liveStatus, stackKind: stackKind, previewEnded: type === 'live-preview' && ((stackKind === 'live' && i % 10 === 6) || (stackKind === 'rec' && i === 15)) }) +
             liveBodyTag + bodyInner + liveBodyClose +
             buildActions(i, guest, type, liveStatus) +
             '</article></div>'

@@ -291,17 +291,37 @@
             return;
         }
         if (label.indexOf('立即观看') >= 0) {
+            var liveN = itemData(item);
+            if (liveN && (liveN.badge === '预告' || liveN.badge === '预约') && openLiveFromItem(item, liveN)) return;
             location.href = 'live-detail.html';
             return;
         }
+        if (label.indexOf('开播提醒') >= 0) {
+            var remindN = itemData(item);
+            var remindId = remindN && remindN.post && remindN.post.id;
+            var tax = window.FL_DISCOVER_TAXONOMY;
+            var remindPost = remindId && tax && tax.getPost ? tax.getPost(remindId) : (remindId ? { id: remindId } : null);
+            if (remindPost && tax && tax.setPreviewReminded) tax.setPreviewReminded(remindPost, true);
+            else if (remindId) {
+                try {
+                    var list = JSON.parse(localStorage.getItem('fl_live_preview_reminds') || '[]');
+                    if (list.indexOf(remindId) < 0) list.push(remindId);
+                    localStorage.setItem('fl_live_preview_reminds', JSON.stringify(list.filter(function (x) { return x !== 'off:' + remindId; })));
+                } catch (err) { /* ignore */ }
+            }
+            var actHost = btn.closest('.nf-act');
+            if (actHost) actHost.remove();
+            toast('已加入开播提醒', 'ok');
+            return;
+        }
         if (label.indexOf('查看预告') >= 0) {
-            openDetailFromItem(item);
+            openPreviewTarget(item);
             return;
         }
         if (label.indexOf('取消提醒') >= 0) {
             item.remove();
             window.dispatchEvent(new CustomEvent('fl-nf-unread-changed'));
-            toast('已取消直播预告提醒', 'ok');
+            toast('已取消开播提醒', 'ok');
             return;
         }
         if (label.indexOf('钱包') >= 0) {
@@ -332,11 +352,16 @@
 
     /* —— 通知详情卡片（与线上 Web 一致）：数据来自 notification-center-data.js 的条目 —— */
     var ACCENT = { live: 'danger', income: 'warning', review: 'brand', system: 'brand', subscription: 'brand', expiry: 'warning', comment: 'info', like: 'danger', follow: 'success' };
+    var previewCtx = { item: null };
 
     function itemData(item) {
         var D = window.FLNotifyCenterData;
-        var idx = item.getAttribute('data-nf-idx');
+        var idx = item && item.getAttribute('data-nf-idx');
         return D && idx != null ? D.ITEMS[+idx] : null;
+    }
+
+    function isLiveNotice(n) {
+        return n && n.tab === 'live' && (n.badge === '预告' || n.badge === '预约');
     }
 
     function plain(html) {
@@ -382,22 +407,86 @@
         location.href = 'creator-profile.html';
     });
 
+    function previewInfo(n) {
+        var p = (n && n.preview) || {};
+        var titleMatch = n && (n.text || '').match(/「([^」]+)」/);
+        return {
+            reserved: !!(p.reserved || (n && n.badge === '预约')),
+            creator: p.creator || '',
+            title: p.title || (titleMatch ? titleMatch[1] : '直播预告'),
+            desc: p.desc || '',
+            time: p.time || ''
+        };
+    }
+
+    function openLivePreviewFromItem(item, n) {
+        var ovl = document.getElementById('nfOvlLivePreview');
+        if (!ovl || !n) return false;
+        var D = window.FLNotifyCenterData;
+        var info = previewInfo(n);
+        previewCtx.item = item;
+        var badge = document.getElementById('nfLivePreviewBadge');
+        if (badge) badge.textContent = n.badge || '预告';
+        var creatorName = document.getElementById('nfLivePreviewCreatorName');
+        if (creatorName) creatorName.textContent = info.creator || '创作者';
+        var when = document.getElementById('nfLivePreviewWhen');
+        if (when) when.textContent = D ? D.timeText(n) : (n.time || '—');
+        var cover = document.getElementById('nfLivePreviewCover');
+        if (cover) {
+            cover.src = n.thumb && D ? D.img(n.thumb, 1000) : '';
+            cover.alt = info.title;
+        }
+        var reserved = document.getElementById('nfLivePreviewReserved');
+        if (reserved) reserved.hidden = !info.reserved;
+        var av = document.getElementById('nfLivePreviewAv');
+        if (av) av.style.backgroundImage = n.av && D ? "url('" + D.img(n.av, 80) + "')" : '';
+        var creator = document.getElementById('nfLivePreviewCreator');
+        if (creator) creator.textContent = info.creator || '创作者';
+        var title = document.getElementById('nfLivePreviewTitle');
+        if (title) title.textContent = info.title;
+        var desc = document.getElementById('nfLivePreviewDesc');
+        if (desc) desc.textContent = info.desc || '';
+        var time = document.getElementById('nfLivePreviewTime');
+        if (time) time.textContent = info.time || '—';
+        var icon = document.querySelector('#nfLivePreviewHeading i');
+        if (icon) icon.className = 'fa-regular fa-calendar-check nf-accent-brand';
+        openOvl('nfOvlLivePreview');
+        return true;
+    }
+
+    function openPreviewTarget(item) {
+        item = item || previewCtx.item;
+        if (!item) return;
+        closeOvl('nfOvlLivePreview');
+        var n = itemData(item);
+        var postId = n && n.post && n.post.id;
+        // 线上 Web「查看预告」进入 /content/{id} 贴文详情；原型发现页用 ?post= 打开同一条预告详情
+        if (document.body.classList.contains('page-notifications-web') && postId) {
+            location.href = 'discover.html?post=' + encodeURIComponent(postId);
+            return;
+        }
+        openPostFromItem(item);
+    }
+
     function openDetailFromItem(item) {
         if (tryOpenAnnouncement(item)) return;
         var n = itemData(item);
         // 已关播的开播提醒不再进直播间，走通用详情并显示「直播已结束」
         if (n && n.tab === 'live' && n.badge === '开播' && n.state !== 'ended' && openLiveFromItem(item, n)) return;
+        if (isLiveNotice(n) && n.liveState === 'live' && openLiveFromItem(item, n)) return;
+        if (isLiveNotice(n) && n.liveState !== 'ended' && n.liveState !== 'live' && openLivePreviewFromItem(item, n)) return;
         if (n && n.tab === 'follow' && openProfileFromItem(item, n)) return;
         var D = window.FLNotifyCenterData;
         var d = (n && n.detail) || {};
         var badge = item.getAttribute('data-nf-badge') || '通知';
         var tab = item.getAttribute('data-nf-type');
-        var icon = d.icon || (n && n.fa) || 'fa-solid fa-bell';
-        var accent = d.accent || ACCENT[tab] || 'brand';
+        var endedLive = isLiveNotice(n) && n.liveState === 'ended';
+        var icon = endedLive ? 'fa-regular fa-circle-stop' : (d.icon || (n && n.fa) || 'fa-solid fa-bell');
+        var accent = endedLive ? 'brand' : (d.accent || ACCENT[tab] || 'brand');
         var textPlain = d.text || (n ? plain(n.text) : plain(item.querySelector('.nf-text')?.innerHTML));
         // 标题：平台类通知取开头加粗的事件名（如「广告审核通过」），用户触发的取正文第一句（如「Aria 评论了你的动态…」）
         var lead = n ? (n.text.match(/^<b>([^<]+)<\/b>/) || [])[1] : null;
-        var title = d.title || (lead && !n.av ? lead : textPlain.split(/[：:，,。]/)[0].slice(0, 40)) || badge;
+        var title = endedLive ? '已结束' : (d.title || (lead && !n.av ? lead : textPlain.split(/[：:，,。]/)[0].slice(0, 40)) || badge);
         if (lead && !n.av && !d.text) textPlain = plain(n.text.replace(/^<b>[^<]+<\/b>\s*/, ''));
 
         document.getElementById('nfDetailBadge').textContent = badge;
@@ -406,6 +495,8 @@
         timeEl.textContent = n && D ? D.timeText(n) : (item.querySelector('.nf-meta span')?.textContent || '').trim();
         // 直播互动与开播的状态胶囊（已失效 / 已处理 / 直播已结束）跟在时间后面，与列表一致
         if (n && n.state && D && D.stateHtml) timeEl.insertAdjacentHTML('beforeend', D.stateHtml(n));
+        var endedEl = document.getElementById('nfDetailEnded');
+        if (endedEl) endedEl.hidden = !endedLive;
 
         var imgId = d.img || (n && n.thumb);
         var img = document.getElementById('nfDetailImg');
@@ -436,6 +527,7 @@
         var href = act && D ? D.pick(act.href) : null;
         if (!href && d.amount) { href = 'wallet.html'; act = { label: '查看钱包流水' }; }
         var postAct = n && (n.acts || []).filter(function (a) { return a.post; })[0];
+        if (!postAct && endedLive && n.post) postAct = { label: '查看动态', post: 1 };
         setHidden(primary, !href && !postAct);
         if (!href && postAct) {
             primary.textContent = postAct.label;
@@ -458,6 +550,8 @@
         document.getElementById('nfDetailBadge').textContent = payload.type || '通知';
         document.getElementById('nfDetailTitle').textContent = payload.title || '通知详情';
         document.getElementById('nfDetailTime').textContent = payload.time || '—';
+        var endedEl = document.getElementById('nfDetailEnded');
+        if (endedEl) endedEl.hidden = true;
         setHidden(document.getElementById('nfDetailImg'), true);
         setHidden(document.getElementById('nfDetailMoney'), true);
         setHidden(document.getElementById('nfDetailQuote'), true);
@@ -478,10 +572,24 @@
         var D = window.FLNotifyCenterData;
         var post = (n && n.post) || {};
         if (window.FL_openContentDetail) {
-            window.FL_openContentDetail({ title: post.title, image: post.image && D ? D.img(post.image, 1200) : undefined });
+            window.FL_openContentDetail({
+                id: post.id,
+                title: post.title,
+                image: post.image && D ? D.img(post.image, 1200) : undefined,
+                author: n && n.preview && n.preview.creator
+            });
             return true;
         }
-        location.href = 'content-detail.html';
+        var preview = !!(post && (
+            /^lp-/.test(post.id || '') ||
+            post.type === 'live-preview' ||
+            post.livePreview ||
+            (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.isLivePreview && window.FL_DISCOVER_TAXONOMY.isLivePreview(post)) ||
+            (window.FL_DISCOVER_TAXONOMY && window.FL_DISCOVER_TAXONOMY.getPost && window.FL_DISCOVER_TAXONOMY.isLivePreview && window.FL_DISCOVER_TAXONOMY.isLivePreview(window.FL_DISCOVER_TAXONOMY.getPost(post.id)))
+        ));
+        location.href = post.id
+            ? ('content-detail.html?id=' + encodeURIComponent(post.id) + (preview ? '&type=live-preview' : '') + '&v=23')
+            : 'content-detail.html?v=23';
         return true;
     }
 
@@ -503,6 +611,10 @@
     document.getElementById('btnNfLiveJoin')?.addEventListener('click', function () {
         closeOvl('nfOvlLive');
         toast('正在进入直播间（原型演示）', 'info');
+    });
+
+    document.getElementById('btnNfViewPreview')?.addEventListener('click', function () {
+        openPreviewTarget(previewCtx.item);
     });
 
     document.getElementById('btnNfRenewConfirm')?.addEventListener('click', function () {
