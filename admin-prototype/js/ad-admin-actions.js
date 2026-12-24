@@ -78,8 +78,8 @@
             ad.source = 'platform';
             ad.advertiserUid = 'PLATFORM';
             if (ad.slotCode === 'live_room') {
+                /* 线上直播间详情弹层按标题切换多条广告（HomeAdBanner live-detail-titles），标题保留 */
                 ad.brandLogoUrl = '';
-                ad.title = '';
                 ad.copy = '';
             } else if (ad.slotCode === 'home_banner') {
                 ad.copy = '';
