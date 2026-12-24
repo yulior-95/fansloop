@@ -1,0 +1,207 @@
+/**
+ * 广告落地引导条（Web 主播主页，头部信息区下方）· docs/ad-source-landing-spec.md §8.1
+ */
+.ad-landing-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 14px;
+    border-radius: 14px;
+    background: rgba(168, 85, 247, 0.1);
+    border: 1px solid rgba(168, 85, 247, 0.32);
+    color: var(--text-primary, #fff);
+    animation: adLandingBarIn 0.26s ease-out;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.ad-landing-bar--web {
+    margin: 14px 28px 0;
+}
+/* Web 引导条加强：渐变卡片 + 光晕描边 + 出现时扫光，按钮脉冲 3 次后停（§8.1，位置不变） */
+.ad-landing-bar--web {
+    /* 屏幕矮、头部卡片高时引导条会在首屏之下：吸在视口底部，滚到原位置后回到原处 */
+    position: sticky;
+    bottom: 16px;
+    z-index: 30;
+    overflow: hidden;
+    gap: 14px;
+    margin-top: 16px;
+    padding: 14px 14px 14px 16px;
+    border-radius: 16px;
+    background:
+        linear-gradient(100deg, rgba(168, 85, 247, 0.42), rgba(124, 58, 237, 0.3) 50%, rgba(236, 72, 153, 0.3)),
+        #17131f;
+    border: 1px solid rgba(216, 180, 254, 0.6);
+    box-shadow: 0 12px 32px rgba(168, 85, 247, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    animation: adLandingBarInWeb 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ad-landing-bar--web.ad-landing-bar--subscribe {
+    background:
+        linear-gradient(100deg, rgba(236, 72, 153, 0.4), rgba(190, 24, 93, 0.28) 50%, rgba(251, 191, 36, 0.26)),
+        #17131f;
+    border-color: rgba(251, 191, 36, 0.55);
+    box-shadow: 0 12px 32px rgba(236, 72, 153, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.ad-landing-bar--web::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 36%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    transform: skewX(-18deg);
+    pointer-events: none;
+    animation: adLandingShine 1.1s ease-out 0.45s 1 both;
+}
+@keyframes adLandingBarInWeb {
+    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes adLandingShine {
+    from { left: -40%; }
+    to { left: 120%; }
+}
+.ad-landing-bar--web .ad-landing-bar-av {
+    width: 48px;
+    height: 48px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 5px rgba(168, 85, 247, 0.55);
+}
+.ad-landing-bar--web.ad-landing-bar--subscribe .ad-landing-bar-av {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 5px rgba(251, 191, 36, 0.6);
+}
+.ad-landing-bar--web .ad-landing-bar-txt {
+    gap: 4px;
+}
+.ad-landing-bar--web .ad-landing-bar-txt strong {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+}
+.ad-landing-bar-role {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+.ad-landing-bar--web .ad-landing-bar-txt > span {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.82);
+}
+.ad-landing-bar--web .ad-landing-bar-btn {
+    height: 40px;
+    padding: 0 22px;
+    font-size: 14px;
+    box-shadow: 0 6px 18px rgba(236, 72, 153, 0.38);
+    transition: transform 0.15s ease, filter 0.15s ease;
+    animation: adLandingBtnPulse 1.4s ease-in-out 0.9s 3;
+}
+.ad-landing-bar--web .ad-landing-bar-btn--follow {
+    box-shadow: 0 6px 18px rgba(168, 85, 247, 0.42);
+}
+.ad-landing-bar--web .ad-landing-bar-btn:not(.is-done):hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+.ad-landing-bar--web .ad-landing-bar-btn.is-done {
+    box-shadow: none;
+    animation: none;
+}
+@keyframes adLandingBtnPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ad-landing-bar--web,
+    .ad-landing-bar--web::before,
+    .ad-landing-bar--web .ad-landing-bar-btn { animation: none; }
+}
+.ad-landing-bar.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+@keyframes adLandingBarIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+.ad-landing-bar-av {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12) center / cover no-repeat;
+}
+.ad-landing-bar-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.ad-landing-bar-txt strong {
+    font-size: 14px;
+    font-weight: 700;
+}
+.ad-landing-bar-txt span {
+    font-size: 12px;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.68));
+}
+.ad-landing-bar-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    cursor: pointer;
+}
+.ad-landing-bar-btn--follow {
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+}
+.ad-landing-bar-btn.is-done {
+    background: var(--bg-hover, rgba(255, 255, 255, 0.12));
+    color: var(--text-primary, #fff);
+    cursor: default;
+}
+.ad-landing-bar-close {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.7));
+    cursor: pointer;
+}
+.ad-landing-bar-close:hover {
+    background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+}
+.ad-landing-toast {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translate(-50%, -6px);
+    z-index: 3000;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: rgba(17, 17, 24, 0.92);
+    color: #fff;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+.ad-landing-toast.is-show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}

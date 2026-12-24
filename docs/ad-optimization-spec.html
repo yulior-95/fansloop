@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>广告功能优化 · 一期需求方案（站内站外导流） · GOODFANS</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #f59e0b;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.badge-h5 { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; max-height: 420px; overflow: auto; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; color: var(--muted); }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+article h2 { font-size: 19px; font-weight: 700; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 15px; font-weight: 700; margin: 20px 0 10px; color: #fde68a; }
+article p, article li { font-size: 14px; color: var(--muted); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); color: var(--text); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article pre { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; color: #e9d5ff; line-height: 1.45; border: 1px solid var(--border); white-space: pre; }
+article a { color: #93c5fd; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(245,158,11,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+article strong { color: #fff; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>广告功能优化 · 一期需求方案（站内站外导流）</h1>
+    <p>由 <a href="ad-optimization-spec.md">ad-optimization-spec.md</a> 导出。广告系统需求：<a href="ad-system-requirements.html">ad-system-requirements.html</a></p>
+    <span class="badge">广告系统</span>
+    <span class="badge badge-admin">后台</span>
+    <span class="badge badge-h5">H5</span>
+    <span class="badge badge-web">WEB</span>
+</header>
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+<li><a href="#s1-一-背景与目标">一、背景与目标</a></li>
+<li style="margin-left:12px"><a href="#s2-1-1-背景">1.1 背景</a></li>
+<li style="margin-left:12px"><a href="#s3-1-2-目标">1.2 目标</a></li>
+<li style="margin-left:12px"><a href="#s4-1-3-指标">1.3 指标</a></li>
+<li><a href="#s5-二-范围与优先级">二、范围与优先级</a></li>
+<li><a href="#s6-三-现状-线上测试环境-2026-12-04">三、现状（线上测试环境 2026-12-04）</a></li>
+<li><a href="#s7-四-角色与端">四、角色与端</a></li>
+<li><a href="#s8-五-投放目标与创编">五、投放目标与创编</a></li>
+<li style="margin-left:12px"><a href="#s9-5-1-投放目标">5.1 投放目标</a></li>
+<li style="margin-left:12px"><a href="#s10-5-2-落地类型">5.2 落地类型</a></li>
+<li style="margin-left:12px"><a href="#s11-5-3-创编步骤">5.3 创编步骤</a></li>
+<li style="margin-left:12px"><a href="#s12-5-4-按钮文案">5.4 按钮文案</a></li>
+<li style="margin-left:12px"><a href="#s13-5-5-落地选择器">5.5 落地选择器</a></li>
+<li style="margin-left:12px"><a href="#s14-5-6-内容标签">5.6 内容标签</a></li>
+<li style="margin-left:12px"><a href="#s15-5-7-订阅优惠承接">5.7 订阅优惠承接</a></li>
+<li><a href="#s16-六-站外导流">六、站外导流</a></li>
+<li style="margin-left:12px"><a href="#s17-6-1-跳转中转">6.1 跳转中转</a></li>
+<li style="margin-left:12px"><a href="#s18-6-2-来源参数">6.2 来源参数</a></li>
+<li style="margin-left:12px"><a href="#s19-6-3-有效点击">6.3 有效点击</a></li>
+<li style="margin-left:12px"><a href="#s20-6-4-落地页安全">6.4 落地页安全</a></li>
+<li style="margin-left:12px"><a href="#s21-6-5-离站提示">6.5 离站提示</a></li>
+<li style="margin-left:12px"><a href="#s22-6-6-转化回传-p2">6.6 转化回传（P2）</a></li>
+<li><a href="#s23-七-站内导流">七、站内导流</a></li>
+<li style="margin-left:12px"><a href="#s24-7-1-获取订阅">7.1 获取订阅</a></li>
+<li style="margin-left:12px"><a href="#s25-7-2-涨关注">7.2 涨关注</a></li>
+<li style="margin-left:12px"><a href="#s26-7-3-进直播间">7.3 进直播间</a></li>
+<li style="margin-left:12px"><a href="#s27-7-4-推广内容">7.4 推广内容</a></li>
+<li style="margin-left:12px"><a href="#s28-7-5-归因凭证的传递">7.5 归因凭证的传递</a></li>
+<li style="margin-left:12px"><a href="#s29-7-6-下发过滤">7.6 下发过滤</a></li>
+<li><a href="#s30-八-广告位规则调整">八、广告位规则调整</a></li>
+<li style="margin-left:12px"><a href="#s31-8-1-信息流">8.1 信息流</a></li>
+<li style="margin-left:12px"><a href="#s32-8-2-首页-banner">8.2 首页 Banner</a></li>
+<li style="margin-left:12px"><a href="#s33-8-3-直播间">8.3 直播间</a></li>
+<li><a href="#s34-九-套餐与计费">九、套餐与计费</a></li>
+<li style="margin-left:12px"><a href="#s35-9-1-套餐">9.1 套餐</a></li>
+<li style="margin-left:12px"><a href="#s36-9-2-配额未达成补偿">9.2 配额未达成补偿</a></li>
+<li style="margin-left:12px"><a href="#s37-9-3-交付可见">9.3 交付可见</a></li>
+<li><a href="#s38-十-转化-归因与报表">十、转化、归因与报表</a></li>
+<li style="margin-left:12px"><a href="#s39-10-1-事件">10.1 事件</a></li>
+<li style="margin-left:12px"><a href="#s40-10-2-归因规则">10.2 归因规则</a></li>
+<li style="margin-left:12px"><a href="#s41-10-3-广告主报表-h5-web-广告详情-数据">10.3 广告主报表（H5 / Web 广告详情「数据」）</a></li>
+<li style="margin-left:12px"><a href="#s42-10-4-后台统计页-新建">10.4 后台统计页（新建）</a></li>
+<li><a href="#s43-十一-通知">十一、通知</a></li>
+<li><a href="#s44-十二-再投与续投">十二、再投与续投</a></li>
+<li style="margin-left:12px"><a href="#s45-12-1-再投一次">12.1 再投一次</a></li>
+<li style="margin-left:12px"><a href="#s46-12-2-续投提醒-p2">12.2 续投提醒（P2）</a></li>
+<li style="margin-left:12px"><a href="#s47-12-3-推广我的主页-入口-p2">12.3 「推广我的主页」入口（P2）</a></li>
+<li><a href="#s48-十三-审核-合规与风控">十三、审核、合规与风控</a></li>
+<li style="margin-left:12px"><a href="#s49-13-1-素材分级">13.1 素材分级</a></li>
+<li style="margin-left:12px"><a href="#s50-13-2-禁投类目">13.2 禁投类目</a></li>
+<li style="margin-left:12px"><a href="#s51-13-3-广告主服务协议">13.3 广告主服务协议</a></li>
+<li style="margin-left:12px"><a href="#s52-13-4-风控事件新增">13.4 风控事件新增</a></li>
+<li style="margin-left:12px"><a href="#s53-13-5-审核">13.5 审核</a></li>
+<li style="margin-left:12px"><a href="#s54-13-6-负反馈">13.6 负反馈</a></li>
+<li style="margin-left:12px"><a href="#s55-13-7-个性化广告开关">13.7 个性化广告开关</a></li>
+<li><a href="#s56-十四-访客">十四、访客</a></li>
+<li><a href="#s57-十五-数据与接口-建议">十五、数据与接口（建议）</a></li>
+<li style="margin-left:12px"><a href="#s58-15-1-字段">15.1 字段</a></li>
+<li style="margin-left:12px"><a href="#s59-15-2-接口">15.2 接口</a></li>
+<li><a href="#s60-十六-各端改动清单">十六、各端改动清单</a></li>
+<li><a href="#s61-十七-验收">十七、验收</a></li>
+<li><a href="#s62-十八-待决事项">十八、待决事项</a></li>
+<li><a href="#s63-十九-二期及以后">十九、二期及以后</a></li>
+<li><a href="#s64-二十-版本记录">二十、版本记录</a></li>
+    </ol>
+</nav>
+<article>
+<blockquote>HTML：<code>docs/ad-optimization-spec.html</code>（导出：<code>node docs/_md2html-ad-landing.js docs/ad-optimization-spec.md</code>）。<br>基线：线上测试环境（2026-12-04）与 <code>docs/ad-system-requirements.md</code>。本文只写优化增量，没写到的规则沿用基线。<br>文中「默认」均为建议值，最终以第十八节待决事项的结论为准。接口路径、字段名是建议，研发可调整。<br>范围：本期（上线前）只做外链来源参数和新增落地类型，见 <code>docs/ad-source-landing-spec.md</code>，与本文冲突时以那份为准（包括参数名和字段名）。本文其余内容作为后续储备。</blockquote>
+<h2 id="s1-一-背景与目标">一、背景与目标</h2>
+<h3 id="s2-1-1-背景">1.1 背景</h3>
+<p>广告系统一期已上线：三个广告位（信息流、首页 Banner、直播间推广），固定套餐一口价，广告主申请资质后自助创编、支付、提审。目前有三个问题挡住广告主复购：</p>
+<ol>
+<li><strong style="color:#fff">导流能力窄。</strong> 点击后只能去外部网页或主播主页，不能直接进直播间、看作品、买商品，也不能直接拉起订阅。</li>
+<li><strong style="color:#fff">站外流量量不出来。</strong> 外链原样跳出，不带来源参数，还用了 <code>noreferrer</code>，广告主在自己的统计里看不到流量来自 GOODFANS。</li>
+<li><strong style="color:#fff">效果看不到。</strong> 广告主只能看到曝光、点击、消耗，没有订阅、关注、进房等结果，也算不出单次成本。</li>
+</ol>
+<h3 id="s3-1-2-目标">1.2 目标</h3>
+<p>让广告同时做好两类导流，并让广告主看得到结果、愿意再买：</p>
+<ul>
+<li><strong style="color:#fff">站内导流</strong>：把观众带到订阅、关注、直播间、作品、商品。</li>
+<li><strong style="color:#fff">站外导流</strong>：把观众带到广告主自己的网站，且广告主能在自己的统计里认出这部分流量。</li>
+</ul>
+<h3 id="s4-1-3-指标">1.3 指标</h3>
+<p>北极星按投放目标分开算：</p>
+<table><thead><tr><th>投放目标</th><th>北极星</th><th>单次成本</th></tr></thead><tbody>
+<tr><td>站外引流</td><td>有效外链点击数</td><td>单次点击成本 = 消耗 ÷ 有效点击</td></tr>
+<tr><td>获取订阅</td><td>广告归因订阅数（含试用开始）</td><td>单订阅成本 = 消耗 ÷ 归因订阅数</td></tr>
+<tr><td>涨关注</td><td>广告归因关注数</td><td>单关注成本</td></tr>
+<tr><td>进直播间</td><td>广告归因进房人数</td><td>单进房成本</td></tr>
+<tr><td>推广内容</td><td>广告归因内容访问 / 商品下单</td><td>单次访问成本</td></tr>
+</tbody></table>
+<p>进直播间另看辅助转化：广告归因入团数、入团金额（§7.3、§10.3），只用于报表，不参与北极星和单次成本。</p>
+<p>全局指标：</p>
+<table><thead><tr><th>指标</th><th>口径</th><th>用途</th></tr></thead><tbody>
+<tr><td>广告主复购率</td><td>有订单结束的广告主中，结束后 30 天内再次下单的占比</td><td>看广告主是否觉得值</td></tr>
+<tr><td>有效曝光、点击率</td><td>沿用基线 §10.1</td><td>过程指标</td></tr>
+<tr><td>配额完成率</td><td>到期时有效曝光 ÷ 配额</td><td>平台交付质量</td></tr>
+<tr><td>观众负反馈率</td><td>（不感兴趣 + 举报）÷ 有效曝光</td><td>防伤体验</td></tr>
+</tbody></table>
+<h2 id="s5-二-范围与优先级">二、范围与优先级</h2>
+<table><thead><tr><th>包含</th><th>不包含（见第十九节）</th></tr></thead><tbody>
+<tr><td>投放目标、站内落地类型扩展、站外跳转中转与来源参数</td><td>竞价、按效果计费、保底点击套餐</td></tr>
+<tr><td>转化事件与归因、广告主报表、后台统计页</td><td>地域、语言等人群定向</td></tr>
+<tr><td>直播间广告位向广告主开放</td><td>主播分成、指定直播间投放</td></tr>
+<tr><td>配额补偿、再投一次、续投提醒</td><td>站外广告网络补量、$FL 支付</td></tr>
+<tr><td>审核与合规规则、负反馈、访客展示</td><td>订阅侧优惠工具本身（试用、折扣、捆绑）</td></tr>
+</tbody></table>
+<table><thead><tr><th>优先级</th><th>功能</th><th>章节</th></tr></thead><tbody>
+<tr><td>P0</td><td>投放目标</td><td>§5.1</td></tr>
+<tr><td>P0</td><td>获取订阅直达订阅、进直播间落地</td><td>§7.1、§7.3</td></tr>
+<tr><td>P0</td><td>站外跳转中转、来源参数</td><td>§6.1、§6.2</td></tr>
+<tr><td>P0</td><td>排除已订阅 / 已关注观众、禁止自投</td><td>§7.6</td></tr>
+<tr><td>P0</td><td>转化事件与归因</td><td>§10.1、§10.2</td></tr>
+<tr><td>P0</td><td>广告主报表（按目标的漏斗与单次成本）</td><td>§10.3</td></tr>
+<tr><td>P0</td><td>直播间开放购买、同房轮换、审核与落地规则</td><td>§8.3</td></tr>
+<tr><td>P0</td><td>替换线上「广告主服务协议（原型摘要）」</td><td>§13.3</td></tr>
+<tr><td>P1</td><td>作品、商品落地</td><td>§7.4</td></tr>
+<tr><td>P1</td><td>落地页安全（跳转链校验、巡检、域名验证）、离站提示</td><td>§6.4、§6.5</td></tr>
+<tr><td>P1</td><td>按钮文案可选、内容标签、订阅优惠角标</td><td>§5.4、§5.6、§5.7</td></tr>
+<tr><td>P1</td><td>套餐按目标推荐、配额未达成补偿</td><td>§9</td></tr>
+<tr><td>P1</td><td>后台统计页、结束通知附效果小结、再投一次</td><td>§10.4、§11、§12.1</td></tr>
+<tr><td>P1</td><td>主播关闭本间广告、直播间点击不打断观看、直播间禁投自己</td><td>§8.3</td></tr>
+<tr><td>P1</td><td>防自刷转化、H5 举报与不感兴趣、个性化广告开关生效</td><td>§13.4、§13.6、§13.7</td></tr>
+<tr><td>P1</td><td>访客展示广告</td><td>§14</td></tr>
+<tr><td>P1</td><td>进直播间的辅助转化：入团</td><td>§7.3、§10</td></tr>
+<tr><td>P2</td><td>话题、活动页落地</td><td>§7.4</td></tr>
+<tr><td>P2</td><td>转化回传</td><td>§6.6</td></tr>
+<tr><td>P2</td><td>续投提醒、「推广我的主页」入口</td><td>§12.2、§12.3</td></tr>
+</tbody></table>
+<h2 id="s6-三-现状-线上测试环境-2026-12-04">三、现状（线上测试环境 2026-12-04）</h2>
+<table><thead><tr><th>项</th><th>现状</th></tr></thead><tbody>
+<tr><td>广告位</td><td>信息流；首页 Banner（Web 横幅 + H5 图章 + H5 弹框）；直播间推广（Web 横幅 + H5 入口图 + H5 详情图）</td></tr>
+<tr><td>落地类型</td><td><code>landingType=1</code> 外部网页（填 <code>landingUrl</code>）；<code>landingType=2</code> 主播主页（填 <code>landingCreatorId</code>）。后台运营与用户创编相同</td></tr>
+<tr><td>站外跳转</td><td>新窗口打开，<code>rel="noopener noreferrer"</code>，链接原样跳出；只校验 http / https</td></tr>
+<tr><td>曝光、点击</td><td>每次下发带 <code>deliveryToken</code>；H5 露出 ≥50% 且页面可见时上报曝光，点 CTA 上报点击</td></tr>
+<tr><td>广告主数据</td><td>曝光、点击、消耗；无转化</td></tr>
+<tr><td>后台</td><td>广告列表、内容审核、广告主、广告位、套餐、订单、退款、风控；无统计页</td></tr>
+<tr><td>直播间</td><td>点入口图先开「活动详情」弹层，再点「查看详情」跳转；同房多条 15 秒轮换</td></tr>
+<tr><td>信息流</td><td>H5 只在登录后的推荐页出</td></tr>
+<tr><td>负反馈</td><td>Web 有举报（带原因码）；H5 只有关闭</td></tr>
+<tr><td>支付</td><td>USDT 余额 + 资金密码</td></tr>
+<tr><td>文案问题</td><td>H5 广告主申请页协议标题为「广告主服务协议（原型摘要）」</td></tr>
+</tbody></table>
+<h2 id="s7-四-角色与端">四、角色与端</h2>
+<table><thead><tr><th>角色</th><th>本期涉及的能力</th></tr></thead><tbody>
+<tr><td>商业广告主</td><td>选目标创编、站外或站内落地、看报表、再投</td></tr>
+<tr><td>创作者</td><td>开通广告主后与商业广告主同权（默认），推广自己的主页、直播间、作品</td></tr>
+<tr><td>观众</td><td>看广告、点击、不感兴趣、举报；访客也会看到部分广告位</td></tr>
+<tr><td>主播</td><td>可关闭本直播间的第三方广告</td></tr>
+<tr><td>运营 / 审核 / 财务 / 风控</td><td>审核新落地类型与直播间广告、看统计、处理配额补偿退款、处理风控事件</td></tr>
+</tbody></table>
+<table><thead><tr><th>端</th><th>改动概要（明细见第十六节）</th></tr></thead><tbody>
+<tr><td>H5 / Web</td><td>创编加目标与新落地、展示与点击改造、报表、举报与不感兴趣、通知</td></tr>
+<tr><td>后台</td><td>运营创编同步、审核、统计页、配额进度、补偿退款</td></tr>
+<tr><td>服务端</td><td>跳转中转、归因与转化、下发过滤、巡检、通知</td></tr>
+</tbody></table>
+<h2 id="s8-五-投放目标与创编">五、投放目标与创编</h2>
+<h3 id="s9-5-1-投放目标">5.1 投放目标</h3>
+<p>创编表单最前面新增「投放目标」，必选。目标决定可选的落地类型、默认按钮文案、报表口径和套餐推荐。</p>
+<table><thead><tr><th>目标 <code>objective</code></th><th>可选落地</th><th>默认按钮</th><th>转化事件</th></tr></thead><tbody>
+<tr><td><code>external</code> 站外引流</td><td>外部网页</td><td>访问官网</td><td>有效点击；到站（P2 回传）</td></tr>
+<tr><td><code>subscribe</code> 获取订阅</td><td>创作者主页（自动拉起订阅）</td><td>订阅 TA</td><td>订阅成功、试用开始</td></tr>
+<tr><td><code>follow</code> 涨关注</td><td>创作者主页</td><td>关注 TA</td><td>关注</td></tr>
+<tr><td><code>live</code> 进直播间</td><td>直播间</td><td>进入直播间</td><td>进房；入团（辅助）</td></tr>
+<tr><td><code>content</code> 推广内容</td><td>作品 / 帖子、商城商品、话题、平台活动页</td><td>查看详情</td><td>内容访问、商品下单</td></tr>
+</tbody></table>
+<ul>
+<li>审核通过后目标不能改，要换目标只能新建或「再投一次」。</li>
+<li>后台运营创编平台广告同样必选目标。</li>
+<li>历史广告：<code>landingType=1</code> 归为站外引流，<code>landingType=2</code> 归为涨关注。</li>
+</ul>
+<h3 id="s10-5-2-落地类型">5.2 落地类型</h3>
+<table><thead><tr><th><code>landingType</code></th><th>名称</th><th>填写</th><th>谁可用</th><th>状态</th></tr></thead><tbody>
+<tr><td>1</td><td>外部网页</td><td><code>landingUrl</code></td><td>全部</td><td>已有，改走中转（§6）</td></tr>
+<tr><td>2</td><td>创作者主页</td><td><code>landingCreatorId</code></td><td>全部</td><td>已有；目标为获取订阅时自动拉起订阅</td></tr>
+<tr><td>3</td><td>直播间</td><td>主播 UID</td><td>全部</td><td>新增</td></tr>
+<tr><td>4</td><td>作品 / 帖子</td><td>内容 ID（从搜索结果选）</td><td>全部</td><td>新增</td></tr>
+<tr><td>5</td><td>商城商品</td><td>商品 ID</td><td>全部</td><td>新增</td></tr>
+<tr><td>6</td><td>话题</td><td>话题 ID</td><td>全部</td><td>新增（P2）</td></tr>
+<tr><td>7</td><td>平台活动页</td><td>活动 ID</td><td>仅平台运营</td><td>新增（P2）</td></tr>
+</tbody></table>
+<p><strong style="color:#fff">落地对象失效</strong>（作品下架、转为不可见，商品下架或售罄，话题停用，活动结束，创作者被封禁）：服务端停止下发、广告自动暂停，并通知广告主（§11）。广告主改落地后重新提审。暂停期间排期顺延，规则沿用基线 §9.3。</p>
+<p>直播间落地的「主播未开播」不算失效，按 §7.3 处理。</p>
+<h3 id="s11-5-3-创编步骤">5.3 创编步骤</h3>
+<p>线上创编是一张表单，按以下顺序排字段：</p>
+<ol>
+<li>投放目标</li>
+<li>广告位</li>
+<li>标题、品牌名称、品牌 LOGO</li>
+<li>素材（按广告位规则，沿用线上）</li>
+<li>展示文案（信息流必填）</li>
+<li>落地：按目标给出可选落地类型和对应选择器；外部网页显示「最终跳转链接」预览（含来源参数）</li>
+<li>按钮文案（§5.4）</li>
+<li>内容标签（§5.6）</li>
+<li>套餐（按目标和广告位推荐，§9.1）</li>
+<li>计划开始时间</li>
+<li>支付并提交审核</li>
+</ol>
+<h3 id="s12-5-4-按钮文案">5.4 按钮文案</h3>
+<p>按钮文案从固定列表里选，不能自由填写：访问官网、立即购买、立即下载、了解更多、订阅 TA、关注 TA、进入直播间、查看详情。每个目标给默认值（§5.1），只列出适用该目标的选项。</p>
+<p>Banner 和信息流的按钮用此文案；直播间详情弹层底部按钮同样用此文案。</p>
+<h3 id="s13-5-5-落地选择器">5.5 落地选择器</h3>
+<ul>
+<li>创作者、直播间：沿用线上的创作者搜索（用户名或昵称），从结果里选。</li>
+<li>作品 / 帖子：搜索标题或输入内容链接，只能选公开内容。付费内容可选，落地后按现有付费墙展示。</li>
+<li>商城商品：搜索商品名，只能选在售商品。</li>
+<li>可以推广他人的作品、直播间或主页，但对方须开着「允许被推广」（默认开启，创作者可在隐私设置里关闭；待决 #19）。</li>
+</ul>
+<h3 id="s14-5-6-内容标签">5.6 内容标签</h3>
+<ul>
+<li>用户创编可从平台内容分类（一级、二级）里选 1–3 个标签，可不选。</li>
+<li>标签只影响兴趣匹配分（基线 §7.7 <code>matchScore</code>），不做硬过滤，不恢复地域、语言定向。</li>
+<li>后台运营创编保留线上「广告内容标签」自由输入；用户选的标签会写进同一字段。</li>
+</ul>
+<h3 id="s15-5-7-订阅优惠承接">5.7 订阅优惠承接</h3>
+<ul>
+<li>优惠本身（试用、首月折扣、捆绑、定向人群）归订阅侧排期，本期不做。</li>
+<li>广告侧本期只做两件事：文案模板，例如「首月 5 折，限时」；素材角标，例如「首月折扣」「免费试用」。</li>
+<li>只有落地创作者<strong style="color:#fff">当前确实有</strong>对应优惠时，才能选这个模板和角标；优惠结束后自动隐藏角标。</li>
+</ul>
+<h2 id="s16-六-站外导流">六、站外导流</h2>
+<h3 id="s17-6-1-跳转中转">6.1 跳转中转</h3>
+<p>外部网页落地不再把原链接直接放进页面，改为先经过平台的跳转地址：</p>
+<p><code>GET /ads/r/{deliveryToken}</code>（无需登录，访客也可用）</p>
+<p>服务端处理顺序：</p>
+<ol>
+<li>校验 <code>deliveryToken</code>：存在、属于该广告、下发后 24 小时内有效。无效时显示「链接已失效」页，不跳转。</li>
+<li>校验广告状态：投放中、已暂停、已结束的照常跳转；已下架或被风控暂停的显示「链接已失效」页。</li>
+<li>实时查落地域名黑名单，命中时拦截并写风控事件 <code>domain_block</code>。</li>
+<li>记一次点击，按 §6.3 判断是否为有效点击。</li>
+<li>按 §6.2 拼接来源参数。</li>
+<li>判断是否需要离站提示（§6.5）：要提示就返回提示页，不要就 302 到落地页。</li>
+</ol>
+<p>前端规则：</p>
+<ul>
+<li>外链按钮的 <code>href</code> 指向跳转地址，<code>target="_blank"</code>，<code>rel="noopener"</code>，<code>referrerpolicy="origin"</code>。</li>
+<li>外链点击由跳转服务记录，前端不再单独上报 <code>click</code>，避免重复计数。</li>
+<li>站内落地仍用线上的 <code>trackAd("click", deliveryToken)</code> 上报。</li>
+</ul>
+<h3 id="s18-6-2-来源参数">6.2 来源参数</h3>
+<p>跳出时在落地链接后追加：</p>
+<table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody>
+<tr><td><code>utm_source</code></td><td><code>goodfans</code></td></tr>
+<tr><td><code>utm_medium</code></td><td><code>ad</code></td></tr>
+<tr><td><code>utm_campaign</code></td><td>广告 ID</td></tr>
+<tr><td><code>utm_content</code></td><td>广告位编码（<code>feed_video</code> / <code>home_banner</code> / <code>live_room</code>）</td></tr>
+<tr><td><code>gf_click_id</code></td><td>本次点击 ID（由 <code>deliveryToken</code> 生成，用于转化回传）</td></tr>
+</tbody></table>
+<ul>
+<li>默认开启，广告主可在创编里关闭 <code>utm_*</code>（<code>gf_click_id</code> 始终保留）。</li>
+<li>落地链接已带同名参数的不覆盖。</li>
+<li>创编页显示拼接后的最终链接预览。</li>
+</ul>
+<h3 id="s19-6-3-有效点击">6.3 有效点击</h3>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tbody>
+<tr><td>同一 <code>deliveryToken</code></td><td>只计 1 次有效点击</td></tr>
+<tr><td>同一观众同一广告</td><td>10 分钟内多次只计 1 次（访客按设备）</td></tr>
+<tr><td>连点</td><td>1 秒内 ≥3 次只计 1 次，超出部分写风控 <code>abnormal_click</code></td></tr>
+<tr><td>风控标记为异常的流量</td><td>不计有效（沿用基线 §10.2）</td></tr>
+<tr><td>已知爬虫、无头浏览器</td><td>不计</td></tr>
+</tbody></table>
+<h3 id="s20-6-4-落地页安全">6.4 落地页安全</h3>
+<table><thead><tr><th>时机</th><th>检查</th></tr></thead><tbody>
+<tr><td>填写、提审时</td><td>只允许 http / https；不允许带账号密码；查黑名单；跟随跳转链最多 5 跳，每一跳都查黑名单；最终域名和填写的域名不同时，在审核页标出</td></tr>
+<tr><td>投放中</td><td>每天巡检一次全部在投外链，命中黑名单或跳转链变化即暂停，写风控 <code>domain_block</code>，通知广告主</td></tr>
+<tr><td>点击时</td><td>跳转中转实时查黑名单（§6.1 第 3 步）</td></tr>
+</tbody></table>
+<p><strong style="color:#fff">域名验证</strong>：商业广告主可在广告中心验证落地域名（DNS TXT 记录或上传验证文件）。</p>
+<ul>
+<li>已验证的域名，审核时标为可信，不弹离站提示。</li>
+<li>没验证也能投，但会弹离站提示，审核从严。</li>
+</ul>
+<h3 id="s21-6-5-离站提示">6.5 离站提示</h3>
+<p>默认规则（待决 #12）：落地域名<strong style="color:#fff">未验证</strong>时，跳转中转返回提示页，内容为「即将离开 GOODFANS，前往 example.com」，按钮「继续前往」「返回」；点「继续前往」后跳出。已验证域名不提示。</p>
+<p>提示页显示落地域名，不显示完整链接参数。</p>
+<h3 id="s22-6-6-转化回传-p2">6.6 转化回传（P2）</h3>
+<p>给广告主一个服务端回传接口，回传站外的到站、注册、购买：</p>
+<p><code>POST /ads/open/conversion</code>，参数 <code>gf_click_id</code>、<code>event</code>（<code>landing</code> / <code>register</code> / <code>purchase</code>）、<code>value</code>（可选，金额）、<code>occurredAt</code>，用广告主密钥签名。</p>
+<ul>
+<li>只认点击后 7 天内的回传，同一 <code>gf_click_id</code> 同一事件只计 1 次。</li>
+<li>回传数据只进该广告主自己的报表，不影响计费。</li>
+</ul>
+<h2 id="s23-七-站内导流">七、站内导流</h2>
+<h3 id="s24-7-1-获取订阅">7.1 获取订阅</h3>
+<ul>
+<li>按钮「订阅 TA」。点击后进入创作者主页，并自动拉起现有的订阅选择弹层，归因凭证 <code>deliveryToken</code> 随之带入。</li>
+<li>订阅完成或关闭弹层后，回到来源页：首页回到原来的位置，直播间回到直播间。</li>
+<li>落地创作者有优惠时，订阅弹层默认选中对应档位（依赖订阅侧，§5.7）。</li>
+</ul>
+<h3 id="s25-7-2-涨关注">7.2 涨关注</h3>
+<p>按钮「关注 TA」。点击后进入创作者主页；观众已关注该创作者时，这条广告不下发（§7.6）。</p>
+<h3 id="s26-7-3-进直播间">7.3 进直播间</h3>
+<ul>
+<li>按钮「进入直播间」。主播正在直播时直接进房；未开播时落到主播主页，并提示「主播暂未开播」。</li>
+<li>目标为进直播间的广告，<strong style="color:#fff">只在主播开播期间</strong>进入下发候选（待决 #17）。未开播时不下发、不消耗配额。配额到期没用完的，按 §9.2 补偿。</li>
+</ul>
+<p><strong style="color:#fff">辅助转化：入团</strong>。观众经广告进房后，在归因窗口内加入该主播的粉丝团，记一次广告归因入团：</p>
+<ul>
+<li>只算落地主播的粉丝团；加入别的主播的团不算。</li>
+<li>免费入团计入入团数，金额记 0；收费入团按实付金额记，币种与入团费一致（USDT）。</li>
+<li>同一观众同一广告只计 1 次。退团或被移出后再入，不再计。</li>
+<li>入团不参与北极星、单次成本和配额，只在报表里展示（§10.3）。</li>
+<li>依赖粉丝团功能（规则见 docs/prototype-fan-club-2026-12-05.html）。粉丝团未上线的端，报表不显示这一项。</li>
+</ul>
+<h3 id="s27-7-4-推广内容">7.4 推广内容</h3>
+<table><thead><tr><th>落地</th><th>点击后</th><th>转化事件</th></tr></thead><tbody>
+<tr><td>作品 / 帖子</td><td>进内容详情 <code>/content/:id</code></td><td>内容访问</td></tr>
+<tr><td>商城商品</td><td>进商品详情</td><td>内容访问、商品下单</td></tr>
+<tr><td>话题（P2）</td><td>进话题详情</td><td>内容访问</td></tr>
+<tr><td>平台活动页（P2）</td><td>进活动页</td><td>内容访问</td></tr>
+</tbody></table>
+<h3 id="s28-7-5-归因凭证的传递">7.5 归因凭证的传递</h3>
+<p>站内跳转时把 <code>deliveryToken</code> 带到落地页（路由参数 <code>ad_token</code>，或写进当前会话），订阅、关注、进房、入团、下单接口带上它，由服务端写归因（§10.2）。</p>
+<p>访客在落地页被拉起登录时，登录完成后继续原操作，凭证不丢。</p>
+<h3 id="s29-7-6-下发过滤">7.6 下发过滤</h3>
+<p>在基线 §7.2 的可展示条件之外，新增以下过滤：</p>
+<table><thead><tr><th>条件</th><th>处理</th></tr></thead><tbody>
+<tr><td>目标为获取订阅，观众已订阅落地创作者</td><td>不下发、不计曝光</td></tr>
+<tr><td>目标为涨关注，观众已关注落地创作者</td><td>不下发</td></tr>
+<tr><td>落地创作者就是观众本人</td><td>不下发</td></tr>
+<tr><td>直播间广告的落地创作者就是当前直播间主播</td><td>不下发、不计配额</td></tr>
+<tr><td>落地对象已失效</td><td>不下发（广告自动暂停，§5.2）</td></tr>
+<tr><td>观众 7 天内对该广告点过「不感兴趣」</td><td>不下发（§13.6）</td></tr>
+</tbody></table>
+<p>付费会员不整体去广告（待决 #1），只受上表规则约束。</p>
+<h2 id="s30-八-广告位规则调整">八、广告位规则调整</h2>
+<h3 id="s31-8-1-信息流">8.1 信息流</h3>
+<p>规则沿用基线。访客仍不出信息流广告（待决 #11）。</p>
+<h3 id="s32-8-2-首页-banner">8.2 首页 Banner</h3>
+<p>规则沿用线上（H5 图章与弹框、Web 横幅）。访客也展示（待决 #11）。H5 弹框关闭率由运营手动监控，用现有弹框总开关处理（待决 #10）。</p>
+<h3 id="s33-8-3-直播间">8.3 直播间</h3>
+<table><thead><tr><th>规则</th><th>一期</th></tr></thead><tbody>
+<tr><td>谁能买</td><td>资质通过的广告主（含开通了广告主的创作者），由广告位目录 <code>catalog</code> 开放给用户创编</td></tr>
+<tr><td>素材</td><td>沿用线上三套：Web 横幅、H5 入口图、H5 详情图；仅图片；宽高比按线上广告位配置</td></tr>
+<tr><td>投放范围</td><td>全站正在直播的直播间组成广告池，一期不能指定直播间或主播</td></tr>
+<tr><td>不投的直播间</td><td>主播关闭了第三方广告的；当前主播就是落地创作者的（§7.6）</td></tr>
+<tr><td>分级</td><td>素材一律全年龄（§13.1）；落地对象是成人内容的广告，不进普通分级的直播间</td></tr>
+<tr><td>展示</td><td>同一直播间同一时刻只出 1 条；多条按剩余配额公平轮换，沿用线上 15 秒一换；位置在画面下方、互动区上方，不遮挡画面；观众可本次关闭</td></tr>
+<tr><td>频控</td><td>同一观众同一广告每天最多 4 次（沿用基线默认值，待确认）</td></tr>
+<tr><td>点击</td><td>先开详情弹层（线上已有），点弹层按钮再落地。站内落地：Web 新标签页打开；H5 直播缩成小窗继续播放。外链：新窗口，走跳转中转</td></tr>
+<tr><td>审核</td><td>用户提交的直播间广告一律人工审核，不适用免审白名单</td></tr>
+<tr><td>主播开关</td><td>开播设置和直播间设置新增「允许展示第三方广告」，默认开启；关闭后本间不进广告池。平台运营广告不受此开关限制。一期不分成</td></tr>
+<tr><td>计费</td><td>沿用一口价套餐；30 天档是否启用，上线前定（待决 #18）</td></tr>
+</tbody></table>
+<h2 id="s34-九-套餐与计费">九、套餐与计费</h2>
+<h3 id="s35-9-1-套餐">9.1 套餐</h3>
+<ul>
+<li>计费方式不变：广告位 + 投放天数 + 有效曝光配额，一口价，USDT 一次付清。价格以后台「套餐管理」为准。</li>
+<li>套餐新增「适用目标」标签（可多选）。创编时按所选目标和广告位推荐，不适用的套餐收起，不禁选。</li>
+<li>套餐卡片写清「约 N 位不同用户会看到」（N = 有效曝光配额，同一用户只算一次）。不写预估点击或订阅数。</li>
+</ul>
+<h3 id="s36-9-2-配额未达成补偿">9.2 配额未达成补偿</h3>
+<p>套餐到期时，有效曝光没达到配额：</p>
+<table><thead><tr><th>方式</th><th>规则</th></tr></thead><tbody>
+<tr><td>退回（默认）</td><td>退回金额 = 实付 × (1 − 已达成有效曝光 ÷ 配额)，保留两位小数，退回广告账户，不收手续费</td></tr>
+<tr><td>顺延一次</td><td>广告主在到期前选择顺延；最多延长原套餐天数，配额用完即结束；延长期结束仍未达成的，按「退回」结算</td></tr>
+</tbody></table>
+<ul>
+<li>每个订单只能顺延一次。最终公式由财务确认（待决 #6）。</li>
+<li>退回会自动生成退款单，类型为「配额未达成」，走现有退款管理由财务审核。它和广告主主动申请的退款（基线 §9.3）分开记录。</li>
+<li>平台强制下架、用户主动下架、已全额退款的订单不参与补偿。</li>
+<li>落地失效导致的暂停按排期顺延，不占投放天数。进直播间广告因主播未开播而没用完的配额，同样按上表补偿。</li>
+</ul>
+<h3 id="s37-9-3-交付可见">9.3 交付可见</h3>
+<p>后台订单详情显示配额完成进度和预计完成日。完成进度比时间进度落后 20 个百分点以上时，在后台提醒运营。</p>
+<h2 id="s38-十-转化-归因与报表">十、转化、归因与报表</h2>
+<h3 id="s39-10-1-事件">10.1 事件</h3>
+<table><thead><tr><th>事件</th><th>记录方</th><th>去重</th></tr></thead><tbody>
+<tr><td>曝光</td><td>前端上报（沿用线上）</td><td>无</td></tr>
+<tr><td>有效曝光</td><td>服务端</td><td>同一观众同一广告只计 1 次（沿用基线 §9.2）</td></tr>
+<tr><td>点击</td><td>站外：跳转中转；站内：前端 <code>trackAd</code></td><td>—</td></tr>
+<tr><td>有效点击</td><td>服务端</td><td>见 §6.3</td></tr>
+<tr><td>订阅成功、试用开始</td><td>订阅服务</td><td>同一观众同一广告同一事件只计 1 次</td></tr>
+<tr><td>关注</td><td>关注服务</td><td>同上</td></tr>
+<tr><td>进房</td><td>直播服务</td><td>同上</td></tr>
+<tr><td>入团</td><td>粉丝团服务</td><td>同上；记入团金额（免费为 0）</td></tr>
+<tr><td>内容访问</td><td>内容服务</td><td>同上</td></tr>
+<tr><td>商品下单</td><td>商城服务</td><td>同上</td></tr>
+<tr><td>到站、注册、购买（P2）</td><td>广告主回传</td><td>同一点击同一事件 1 次</td></tr>
+</tbody></table>
+<h3 id="s40-10-2-归因规则">10.2 归因规则</h3>
+<ul>
+<li>最后一次点击归因，凭证是 <code>deliveryToken</code>。</li>
+<li>归因窗口：从点击起算，订阅、试用、关注、入团、商品下单为 48 小时，进房、内容访问为 1 小时（待决 #2）。</li>
+<li>异常点击链路下发生的转化不计。</li>
+<li><strong style="color:#fff">防自刷</strong>，以下转化不计：转化人是广告主本人；转化人与广告主同设备，或用同一支付方式；订阅后 72 小时内退订或退款的，回冲扣除（待决 #16）。</li>
+<li>命中防自刷规则的写风控事件（§13.4）。</li>
+</ul>
+<h3 id="s41-10-3-广告主报表-h5-web-广告详情-数据">10.3 广告主报表（H5 / Web 广告详情「数据」）</h3>
+<table><thead><tr><th>目标</th><th>漏斗</th><th>指标卡</th></tr></thead><tbody>
+<tr><td>站外引流</td><td>有效曝光 → 有效点击 → 到站（P2）</td><td>点击率、单次点击成本、到站率（P2）</td></tr>
+<tr><td>获取订阅</td><td>有效曝光 → 点击 → 进主页 → 打开订阅弹层 → 订阅成功</td><td>归因订阅数、单订阅成本</td></tr>
+<tr><td>涨关注</td><td>有效曝光 → 点击 → 关注</td><td>归因关注数、单关注成本</td></tr>
+<tr><td>进直播间</td><td>有效曝光 → 点击 → 进房 → 入团</td><td>归因进房数、单进房成本；辅助：归因入团数、进房到入团的转化率</td></tr>
+<tr><td>推广内容</td><td>有效曝光 → 点击 → 内容访问 → 下单（商品）</td><td>访问数、单次访问成本</td></tr>
+</tbody></table>
+<p>所有目标都显示：</p>
+<ul>
+<li>套餐进度：剩余配额、剩余天数；</li>
+<li>按日趋势；</li>
+<li>消耗（权威数据来自资金账变，沿用基线）。</li>
+</ul>
+<p>创作者推广自己时，另显示「归因订阅金额」与消耗的对比，金额口径待财务确认。主播推广自己的直播间时，另显示「归因入团金额」与消耗的对比。推广别人直播间的广告主只看入团数，看不到金额（待决 #20）。</p>
+<p>数据按小时更新，页面注明更新时间。广告中心首页的账户概览增加汇总的「转化」数。</p>
+<h3 id="s42-10-4-后台统计页-新建">10.4 后台统计页（新建）</h3>
+<p>菜单：广告管理 → 广告统计。</p>
+<ul>
+<li>汇总：曝光、有效曝光、有效点击、点击率、各类转化、消耗、配额完成率、负反馈率。</li>
+<li>拆分维度：广告位、套餐、投放目标、落地类型、来源（用户 / 平台）、日期。</li>
+<li>下钻到单条广告，看漏斗和按日趋势。</li>
+<li>导出 CSV，表头附归因口径说明。</li>
+</ul>
+<h2 id="s43-十一-通知">十一、通知</h2>
+<p>在基线 §5.3.1 通知目录上调整：</p>
+<table><thead><tr><th>type</th><th>标题</th><th>正文要点</th><th>触发</th></tr></thead><tbody>
+<tr><td><code>delivery_end</code>（改）</td><td>投放已结束</td><td>附效果小结：有效曝光、点击、主要转化数、单次成本；带「再投一次」入口</td><td>投放自然结束</td></tr>
+<tr><td><code>delivery_paused</code>（新）</td><td>广告已自动暂停</td><td>原因：落地失效 / 落地页巡检命中；处理方式</td><td>落地失效或巡检命中</td></tr>
+<tr><td><code>renew_remind</code>（新，P2）</td><td>投放即将结束</td><td>剩余天数或剩余配额；「再投一次」入口</td><td>到期前 24 小时，或剩余配额 ≤10%（提前量待定）</td></tr>
+<tr><td><code>quota_shortfall</code>（新）</td><td>配额未达成</td><td>达成比例、补偿方式（退回金额或顺延天数）</td><td>套餐到期且未达成</td></tr>
+<tr><td><code>refund_result</code>（沿用）</td><td>退款已到账</td><td>退款单类型含「配额未达成」</td><td>财务审核通过</td></tr>
+</tbody></table>
+<h2 id="s44-十二-再投与续投">十二、再投与续投</h2>
+<h3 id="s45-12-1-再投一次">12.1 再投一次</h3>
+<ul>
+<li>已结束，或用户自己下架的广告，详情页显示「再投一次」。平台违规下架的不显示。</li>
+<li>点击后新建广告，预填目标、广告位、落地、按钮、标签、素材、文案，只需重选套餐和开始时间。</li>
+<li>新广告重新走审核。</li>
+<li>复购率按广告主统计（§1.3）。</li>
+</ul>
+<h3 id="s46-12-2-续投提醒-p2">12.2 续投提醒（P2）</h3>
+<p>见 §11 <code>renew_remind</code>。续投就是「再投一次」，不做自动续费。</p>
+<h3 id="s47-12-3-推广我的主页-入口-p2">12.3 「推广我的主页」入口（P2）</h3>
+<p>在两个位置新增「推广我的主页」，点击后进入创编，预选目标「获取订阅」、落地本人主页：</p>
+<ul>
+<li>创作者看自己主页时的操作区（H5、Web）；</li>
+<li>创作者工作台。</li>
+</ul>
+<h2 id="s48-十三-审核-合规与风控">十三、审核、合规与风控</h2>
+<h3 id="s49-13-1-素材分级">13.1 素材分级</h3>
+<p>所有站内广告素材（图片、视频、标题、文案）按<strong style="color:#fff">全年龄安全</strong>审核（待决 #8）。成人向的推广，只能把落地设为创作者主页或内容，由落地页的分级和年龄门槛承接。</p>
+<h3 id="s50-13-2-禁投类目">13.2 禁投类目</h3>
+<p>以下类目禁投（待决 #4）：</p>
+<ul>
+<li>赌博、博彩（含抽奖类变相博彩）</li>
+<li>处方药</li>
+<li>烟草、电子烟</li>
+<li>未受监管的金融产品（含未持牌的加密理财、承诺高收益的项目）</li>
+<li>违法产品和服务</li>
+</ul>
+<p>抽奖、比赛类活动需人工特批。禁投类目写进广告主服务协议，并作为审核驳回原因的选项。</p>
+<h3 id="s51-13-3-广告主服务协议">13.3 广告主服务协议</h3>
+<p>替换线上标题里带「原型摘要」的占位协议，正式协议至少包含：</p>
+<ul>
+<li>资质与审核；</li>
+<li>禁投类目；</li>
+<li>广告主对素材和落地页负责，落地页不得在审核后变更内容性质；</li>
+<li>站外推广规则：创作者可以在站外买广告推广自己的 GOODFANS 主页，但不得冒充官方、不得刷量（待决 #9）；</li>
+<li>配额补偿和退款规则；</li>
+<li>来源参数与转化回传的数据使用说明。</li>
+</ul>
+<h3 id="s52-13-4-风控事件新增">13.4 风控事件新增</h3>
+<p>在基线 §10.2 风控事件目录上新增：</p>
+<table><thead><tr><th>type</th><th>触发</th><th>默认动作</th></tr></thead><tbody>
+<tr><td><code>self_conversion</code></td><td>命中 §10.2 防自刷规则</td><td>转化不计，写事件；同一广告主 7 天内 ≥3 次，提醒运营</td></tr>
+<tr><td><code>self_live</code></td><td>直播间广告的落地创作者与直播间主播相同（下发阶段已过滤，绕过时记录）</td><td>不计配额，写事件</td></tr>
+<tr><td><code>domain_block</code>（扩展）</td><td>落地页巡检、点击时实时检查命中</td><td>暂停广告，写事件，通知广告主</td></tr>
+<tr><td><code>abnormal_click</code>（扩展）</td><td>跳转中转记录的连点、同 IP 集中点击</td><td>点击标为无效</td></tr>
+</tbody></table>
+<h3 id="s53-13-5-审核">13.5 审核</h3>
+<ul>
+<li>新落地类型的审核页要显示落地对象：作品缩略图、商品信息、直播间主播等。外链显示跳转链和最终域名。</li>
+<li>落地对象、按钮文案、目标的变更，都属于敏感字段变更，触发新版本并重新审核（扩展基线 §6）。</li>
+<li>直播间广告一律人工审核。</li>
+</ul>
+<h3 id="s54-13-6-负反馈">13.6 负反馈</h3>
+<ul>
+<li>H5 的广告卡增加「举报」和「不感兴趣」，和 Web 一致。举报原因码沿用 Web（<code>reasonCode</code>），成功后写风控 <code>report</code>。</li>
+<li>不感兴趣：立即移除本条；同一观众 7 天内不再下发这条广告（待决 #15），同一广告主的其他广告降低排序分。</li>
+<li>建议接口：<code>POST /ads/app/campaign/dismiss</code>，参数 <code>deliveryToken</code>。</li>
+</ul>
+<h3 id="s55-13-7-个性化广告开关">13.7 个性化广告开关</h3>
+<p>设置里的「个性化广告」开关要真正生效：关闭后，排序不再用观众兴趣（<code>matchScore</code> 记为 0），只按优先级和公平项排序；隐私说明同步更新。</p>
+<p>文案需法务确认。</p>
+<h2 id="s56-十四-访客">十四、访客</h2>
+<p>默认规则（待决 #11）：</p>
+<table><thead><tr><th>广告位</th><th>访客</th></tr></thead><tbody>
+<tr><td>首页 Banner</td><td>展示</td></tr>
+<tr><td>直播间推广</td><td>展示</td></tr>
+<tr><td>信息流</td><td>不展示（与线上一致）</td></tr>
+</tbody></table>
+<ul>
+<li>访客的频控、有效曝光按设备 ID 计。</li>
+<li>访客点外链照常走跳转中转。</li>
+<li>访客点订阅、关注、进房按钮，先拉起登录，登录后继续原操作，归因保留（§7.5）。</li>
+</ul>
+<h2 id="s57-十五-数据与接口-建议">十五、数据与接口（建议）</h2>
+<h3 id="s58-15-1-字段">15.1 字段</h3>
+<table><thead><tr><th>实体</th><th>新增 / 变更字段</th><th>说明</th></tr></thead><tbody>
+<tr><td>Campaign</td><td><code>objective</code></td><td><code>external</code> / <code>subscribe</code> / <code>follow</code> / <code>live</code> / <code>content</code></td></tr>
+<tr><td>Campaign</td><td><code>landingType</code> 扩展 3–7</td><td>见 §5.2</td></tr>
+<tr><td>Campaign</td><td><code>landingTargetId</code></td><td>直播间主播 UID、内容 ID、商品 ID、话题 ID、活动 ID；创作者主页仍用 <code>landingCreatorId</code></td></tr>
+<tr><td>Campaign</td><td><code>ctaType</code></td><td>按钮文案枚举（§5.4）</td></tr>
+<tr><td>Campaign</td><td><code>utmEnabled</code></td><td>来源参数开关，默认 true</td></tr>
+<tr><td>Campaign</td><td><code>contentTags</code></td><td>用户创编也可写（§5.6）</td></tr>
+<tr><td>Campaign</td><td><code>promoBadge</code></td><td>订阅优惠角标（§5.7）</td></tr>
+<tr><td>Order</td><td><code>shortfallMode</code>、<code>extendedOnce</code>、<code>achievedEffectiveImpressions</code></td><td>配额补偿（§9.2）</td></tr>
+<tr><td>Refund</td><td><code>type</code> 增加 <code>quota_shortfall</code></td><td>配额未达成退款</td></tr>
+<tr><td>Advertiser</td><td><code>verifiedDomains[]</code></td><td>已验证落地域名</td></tr>
+<tr><td>直播间设置</td><td><code>allowThirdPartyAds</code></td><td>默认 true</td></tr>
+<tr><td>创作者隐私设置</td><td><code>allowPromotedByOthers</code></td><td>默认 true（§5.5）</td></tr>
+<tr><td>Conversion（新表）</td><td><code>deliveryToken</code>、<code>campaignId</code>、<code>viewerId</code>、<code>event</code>、<code>amount</code>、<code>currency</code>、<code>occurredAt</code>、<code>valid</code>、<code>invalidReason</code></td><td>归因结果。<code>event</code> 含 <code>fan_club_join</code>；<code>amount</code> 记订阅、入团、下单的实付金额</td></tr>
+</tbody></table>
+<h3 id="s59-15-2-接口">15.2 接口</h3>
+<table><thead><tr><th>接口</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>GET /ads/r/{deliveryToken}</code></td><td>跳转中转（§6.1），无需登录</td></tr>
+<tr><td><code>POST /ads/app/campaign/dismiss</code></td><td>不感兴趣（§13.6）</td></tr>
+<tr><td><code>POST /ads/app/campaign/report</code></td><td>举报，H5 复用 Web 已有接口</td></tr>
+<tr><td><code>GET /ads/app/campaign/{id}/orders/{orderNo}/stats</code></td><td>扩展返回漏斗与转化</td></tr>
+<tr><td><code>GET /ads/app/campaign/account/stats</code></td><td>扩展返回汇总转化</td></tr>
+<tr><td><code>POST /ads/app/advertiser/domains</code>、<code>/verify</code></td><td>域名验证（§6.4）</td></tr>
+<tr><td><code>GET /ads/admin/stats</code></td><td>后台统计页（§10.4）</td></tr>
+<tr><td><code>POST /ads/open/conversion</code></td><td>转化回传（P2，§6.6）</td></tr>
+</tbody></table>
+<p>订阅、关注、进房、入团、内容访问、下单接口在请求里带 <code>ad_token</code> 时，写一条 Conversion。</p>
+<p>下发接口（<code>banner/next</code>、<code>feed/next</code>、<code>live/batch</code>）在服务端执行 §7.6 的过滤。</p>
+<h2 id="s60-十六-各端改动清单">十六、各端改动清单</h2>
+<table><thead><tr><th>端</th><th>改动</th></tr></thead><tbody>
+<tr><td>H5 / Web 创编</td><td>投放目标、新落地类型与选择器、按钮文案、内容标签、订阅优惠模板与角标、外链最终链接预览、来源参数开关、按目标推荐套餐、配额补偿方式选择</td></tr>
+<tr><td>H5 / Web 展示</td><td>外链改走跳转中转；按钮文案按 <code>ctaType</code>；获取订阅自动拉起订阅弹层并回到来源页；直播间站内落地不打断观看；H5 举报与不感兴趣；访客展示 Banner 和直播间</td></tr>
+<tr><td>H5 / Web 广告中心</td><td>按目标的报表与单次成本、套餐进度、再投一次、域名验证、新通知类型、「推广我的主页」入口（P2）</td></tr>
+<tr><td>H5 / Web 设置</td><td>个性化广告开关生效；创作者「允许被推广」；主播「允许展示第三方广告」</td></tr>
+<tr><td>后台</td><td>运营创编同步目标与新落地；审核页显示落地对象和跳转链；广告统计页；订单配额进度与落后提醒；配额未达成退款单；禁投类目驳回原因；风控新事件类型</td></tr>
+<tr><td>服务端</td><td>跳转中转、来源参数、有效点击；转化与归因（含粉丝团入团）、防自刷；下发过滤；落地失效检测与自动暂停；落地页巡检；配额补偿结算；通知</td></tr>
+<tr><td>文案</td><td>替换「广告主服务协议（原型摘要）」</td></tr>
+</tbody></table>
+<h2 id="s61-十七-验收">十七、验收</h2>
+<table><thead><tr><th>#</th><th>场景</th><th>预期</th></tr></thead><tbody>
+<tr><td>1</td><td>站外引流广告，观众点击</td><td>经跳转中转打开新窗口，落地链接带 <code>utm_*</code> 和 <code>gf_click_id</code>；广告主报表的有效点击 +1</td></tr>
+<tr><td>2</td><td>同一观众 10 分钟内连点同一外链广告 3 次</td><td>有效点击只 +1</td></tr>
+<tr><td>3</td><td>关闭来源参数后点击</td><td>只带 <code>gf_click_id</code>，不带 <code>utm_*</code></td></tr>
+<tr><td>4</td><td>未验证域名的外链</td><td>先出离站提示页，点继续才跳出；已验证域名直接跳出</td></tr>
+<tr><td>5</td><td>在投外链被改成跳到黑名单域名</td><td>当天巡检后广告暂停，风控出现 <code>domain_block</code>，广告主收到 <code>delivery_paused</code></td></tr>
+<tr><td>6</td><td>获取订阅广告，观众点击并订阅</td><td>自动拉起订阅弹层；订阅后回到来源页；归因订阅数 +1</td></tr>
+<tr><td>7</td><td>已订阅该创作者的观众</td><td>收不到这条获取订阅广告，也不计曝光</td></tr>
+<tr><td>8</td><td>广告主本人通过自己的广告订阅</td><td>转化不计，风控出现 <code>self_conversion</code></td></tr>
+<tr><td>9</td><td>进直播间广告，主播未开播</td><td>不下发；开播后才下发，点击直接进房</td></tr>
+<tr><td>10</td><td>作品落地的广告，作品被下架</td><td>广告自动暂停并通知；改落地重审后可恢复</td></tr>
+<tr><td>11</td><td>直播间广告投到落地创作者本人的直播间</td><td>不展示、不计配额</td></tr>
+<tr><td>12</td><td>主播关闭「允许展示第三方广告」</td><td>本间不再出用户广告，平台广告照常</td></tr>
+<tr><td>13</td><td>H5 直播间点站内落地</td><td>直播缩成小窗继续播放</td></tr>
+<tr><td>14</td><td>套餐到期，有效曝光只达成 60%</td><td>生成「配额未达成」退款单，金额 = 实付 × 40%；财务通过后到账，收到通知</td></tr>
+<tr><td>15</td><td>已结束广告点「再投一次」</td><td>预填原设置，只需选套餐和时间，重新审核</td></tr>
+<tr><td>16</td><td>H5 点「不感兴趣」</td><td>本条消失，7 天内不再看到这条广告</td></tr>
+<tr><td>17</td><td>访客浏览首页和直播间</td><td>能看到 Banner 和直播间广告，看不到信息流广告；点订阅先登录，登录后继续订阅并计归因</td></tr>
+<tr><td>18</td><td>关闭个性化广告</td><td>排序不再使用兴趣标签</td></tr>
+<tr><td>19</td><td>后台广告统计</td><td>能按目标、广告位、落地类型拆分，并导出带口径说明的 CSV</td></tr>
+<tr><td>20</td><td>H5 广告主申请页</td><td>协议标题和正文为正式协议，不含「原型摘要」</td></tr>
+<tr><td>21</td><td>进直播间广告，观众点击进房后 1 小时内加入该主播的收费粉丝团</td><td>归因进房数 +1、归因入团数 +1；主播推广自己时报表显示入团金额，第三方广告主只看到入团数</td></tr>
+<tr><td>22</td><td>同一观众经同一广告入团，退团后再入</td><td>归因入团数只计第一次</td></tr>
+</tbody></table>
+<h2 id="s62-十八-待决事项">十八、待决事项</h2>
+<table><thead><tr><th>#</th><th>要决定什么</th><th>选项</th><th>默认建议</th></tr></thead><tbody>
+<tr><td>1</td><td>付费会员是否少看或不看广告</td><td>全站去广告 / 不去 / 只排除已订阅的创作者</td><td>不对全站付费会员去广告，只排除「已订阅该创作者」的获取订阅广告</td></tr>
+<tr><td>2</td><td>转化事件与归因窗口</td><td>—</td><td>订阅、试用、关注、入团、下单 48 小时，进房、内容访问 1 小时；最后一次点击；窗口长度请数据团队确认</td></tr>
+<tr><td>3</td><td>主播能否拒绝、是否分成</td><td>不可拒绝 / 可关闭 / 分成</td><td>可关闭，默认开启，一期不分成</td></tr>
+<tr><td>4</td><td>禁投类目</td><td>只禁博彩 / 采用清单</td><td>采用 §13.2 清单，需法务确认</td></tr>
+<tr><td>5</td><td>创作者与商业广告主是否同权</td><td>同权 / 创作者专属规则</td><td>同权，素材同样标「广告」，不设创作者专属折扣</td></tr>
+<tr><td>6</td><td>配额未达成怎么补偿</td><td>顺延 / 退回 / 两者可选</td><td>默认退回，可选顺延一次，不收手续费；公式由财务定</td></tr>
+<tr><td>7</td><td>订阅优惠谁来做、先做哪类</td><td>订阅侧排期 / 广告侧先做模板</td><td>订阅侧排期，先做捆绑和定向人群，试用是否绑卡由订阅侧定；广告侧先做文案模板和角标</td></tr>
+<tr><td>8</td><td>素材是否一律全年龄</td><td>一律全年龄 / 允许成人向限定受众</td><td>一律全年龄，成人向走落地页承接；需法务确认</td></tr>
+<tr><td>9</td><td>创作者在站外买广告推广主页</td><td>禁止 / 允许但须披露 / 允许、禁冒充和刷量</td><td>允许，禁止冒充官方和刷量，写进协议</td></tr>
+<tr><td>10</td><td>H5 弹框关闭率阈值</td><td>运营手动 / 自动关</td><td>运营手动，用现有弹框总开关；阈值由运营和数据团队定</td></tr>
+<tr><td>11</td><td>访客是否看广告</td><td>都不出 / 只出 Banner 和直播间 / 全部出</td><td>只出 Banner 和直播间</td></tr>
+<tr><td>12</td><td>离站提示</td><td>不加 / 只首次 / 每次 / 按域名信任</td><td>已验证域名不提示，未验证域名每次提示</td></tr>
+<tr><td>13</td><td>来源参数能否关闭</td><td>强制 / 默认开可关</td><td>默认开，广告主可关 <code>utm_*</code>，<code>gf_click_id</code> 始终保留</td></tr>
+<tr><td>14</td><td>直播间是否开放外链</td><td>禁止 / 允许</td><td>允许，新窗口打开，走跳转中转</td></tr>
+<tr><td>15</td><td>「不感兴趣」屏蔽多久</td><td>本次 / 7 天 / 永久</td><td>7 天</td></tr>
+<tr><td>16</td><td>订阅退订回冲窗口</td><td>24 / 72 小时 / 7 天</td><td>72 小时</td></tr>
+<tr><td>17</td><td>进直播间广告在主播未开播时是否投放</td><td>投（落主页） / 不投</td><td>不投，不消耗配额</td></tr>
+<tr><td>18</td><td>直播间 30 天套餐是否启用</td><td>启用 / 停用</td><td>上线前由产品定</td></tr>
+<tr><td>19</td><td>推广他人的作品、直播间、主页是否需对方同意</td><td>不需要 / 默认允许可关闭 / 每次须对方确认</td><td>默认允许，创作者可在隐私设置里关闭</td></tr>
+<tr><td>20</td><td>推广别人直播间的广告主能否看到归因入团金额</td><td>可看 / 只看入团数</td><td>只看入团数，金额属于主播收入，只给主播本人看</td></tr>
+</tbody></table>
+<h2 id="s63-十九-二期及以后">十九、二期及以后</h2>
+<table><thead><tr><th>方向</th><th>内容</th><th>前置条件</th></tr></thead><tbody>
+<tr><td>按效果计费、保底点击</td><td>按订阅（CPA）、按点击计费，或卖保底点击套餐</td><td>一期归因和点击数据稳定</td></tr>
+<tr><td>创作者一键加热</td><td>在作品、主页、直播页一键推广，起投低</td><td>需要新计费规则</td></tr>
+<tr><td>授权式原生加热</td><td>创作者授权他人用其作品投放，付费流量显示为原帖</td><td>作品授权与分成规则</td></tr>
+<tr><td>主播分成</td><td>主播从直播间广告收入中分成</td><td>财务、法务方案</td></tr>
+<tr><td>指定直播间 / 主播投放</td><td>广告主点名投某个直播间</td><td>主播同意机制</td></tr>
+<tr><td>地域、语言定向</td><td>恢复定向</td><td>平台有真实可用的数据</td></tr>
+<tr><td>订阅侧推广工具</td><td>试用链接、折扣名额、创作者推广追踪链接</td><td>订阅侧排期；一期已预留 <code>deliveryToken</code> 归因字段</td></tr>
+<tr><td>仅付费用户受众</td><td>只给付过费的用户展示</td><td>需评估是否算人群画像</td></tr>
+<tr><td>创作者返佣</td><td>创作者推荐创作者得现金分成</td><td>财务、法务方案</td></tr>
+<tr><td>站外广告网络补量</td><td>接入成人或加密类广告网络补库存</td><td>法务评估、年龄校验</td></tr>
+<tr><td>$FL 支付</td><td>用 $FL 购买套餐</td><td>法务、财务方案</td></tr>
+<tr><td>官方精选位</td><td>平台运营推荐位，不对外售卖</td><td>—</td></tr>
+</tbody></table>
+<h2 id="s64-二十-版本记录">二十、版本记录</h2>
+<table><thead><tr><th>版本</th><th>日期</th><th>改动</th></tr></thead><tbody>
+<tr><td>v1</td><td>2026-12-04</td><td>首版。以 Grok《GOODFANS 一期广告功能优化方案》v2 为底稿，按线上测试环境（2026-12-04）重新核对现状，并调整目标：北极星改为按投放目标分开，同时覆盖站内、站外导流；补充跳转中转与来源参数、站内落地类型扩展、按目标的报表口径、访客展示等</td></tr>
+<tr><td>v1.1</td><td>2026-12-05</td><td>进直播间目标新增辅助转化「入团」：归因规则、报表漏斗、入团金额的可见范围、Conversion 字段、验收 #21–#22、待决 #20</td></tr>
+<tr><td>v1.2</td><td>2026-12-07</td><td>文首注明本期范围见 <code>docs/ad-source-landing-spec.md</code>，冲突时以那份为准，本文其余内容作为储备</td></tr>
+</tbody></table>
+</article>
+<footer>
+    与 Markdown 源保持同步。重新导出：<code>node docs/_md2html-ad-req.js docs/ad-optimization-spec.md</code>
+</footer>
+</div>
+</body>
+</html>

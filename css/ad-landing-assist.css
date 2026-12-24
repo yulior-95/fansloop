@@ -1,0 +1,114 @@
+/**
+ * 广告落地引导条（H5 主播主页）· docs/ad-source-landing-spec.md §8.1
+ * 浮在导航栏下方（随页面滚动）；可关闭。
+ * 层级 117：高于主页内容，低于订阅弹层遮罩（118），弹层打开时被一起压暗。
+ */
+.ad-landing-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 10px;
+    border-radius: 14px;
+    background: rgba(18, 18, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    color: #fff;
+    animation: adLandingBarIn 0.26s ease-out;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.ad-landing-bar.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+@keyframes adLandingBarIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+.ad-landing-bar--h5 {
+    position: absolute;
+    top: calc(var(--status-bar-height, 44px) + var(--nav-bar-height, 44px) + 6px);
+    left: 12px;
+    right: 12px;
+    z-index: 117;
+}
+.ad-landing-bar-av {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12) center / cover no-repeat;
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
+}
+.ad-landing-bar-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.ad-landing-bar-txt strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ad-landing-bar-txt span {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.68);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ad-landing-bar-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    cursor: pointer;
+}
+.ad-landing-bar-btn--follow {
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+}
+.ad-landing-bar-btn.is-done {
+    background: rgba(255, 255, 255, 0.16);
+    cursor: default;
+}
+.ad-landing-bar-close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+}
+.ad-landing-bar-close:hover {
+    color: #fff;
+}
+:root[data-theme='light'] .ad-landing-bar {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(15, 18, 32, 0.08);
+    color: #11131f;
+    box-shadow: 0 8px 24px rgba(15, 18, 32, 0.12);
+}
+:root[data-theme='light'] .ad-landing-bar-txt span,
+:root[data-theme='light'] .ad-landing-bar-close {
+    color: rgba(17, 19, 31, 0.55);
+}
+:root[data-theme='light'] .ad-landing-bar-btn.is-done {
+    background: rgba(17, 19, 31, 0.08);
+    color: #11131f;
+}

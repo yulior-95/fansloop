@@ -92,7 +92,9 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     }
 
-    function slotName(code) {
+    /** 广告主端广告位叫法（v1.6 §5.4）：live_room 叫「我的直播间推广」，平台广告叫「直播间内推广」 */
+    function slotName(code, ad) {
+        if (code === 'live_room') return ad && ad.source === 'platform' ? '直播间内推广' : '我的直播间推广';
         var slots = FLAdStore.getSlots();
         for (var i = 0; i < slots.length; i++) {
             if (slots[i].code === code) return slots[i].name;
@@ -104,7 +106,341 @@
         var codes = (FLAdService.normalizeSlotCodes && FLAdService.normalizeSlotCodes(ad)) ||
             (ad && ad.slotCodes) || (ad && ad.slotCode ? [ad.slotCode] : []);
         if (!codes.length) return '—';
-        return codes.map(slotName).join(' + ');
+        return codes.map(function (c) { return slotName(c, ad); }).join(' + ');
+    }
+
+    /** 外部网页广告：按投放位置列出带来源参数的链接（方案 §6.5，2026-12-23 定）。广告 ID 生成后才有，草稿也显示 */
+    function sourceLinksHtml(ad, h5) {
+        var L = global.FLAdLanding;
+        if (!L || !ad || ad.landingType !== 'external' || !ad.landingUrl) return '';
+        var codes = (FLAdService.normalizeSlotCodes && FLAdService.normalizeSlotCodes(ad)) ||
+            (ad.slotCodes) || (ad.slotCode ? [ad.slotCode] : []);
+        var poses = [];
+        codes.forEach(function (c) {
+            L.placementsOfSlot(c).forEach(function (p) { if (poses.indexOf(p) < 0) poses.push(p); });
+        });
+        if (!poses.length) return '';
+        var rows = poses.map(function (pos) {
+            var url = L.utmPreview(ad.landingUrl, ad.id, pos);
+            return '<li class="ad-srclink-row"><div class="ad-srclink-hd"><span>' + esc(L.PLACEMENTS[pos] || pos) + '</span>' +
+                '<button type="button" class="btn btn-secondary btn-sm ad-srclink-copy" data-ad-copy-link="' + esc(url) + '" aria-label="复制' + esc(L.PLACEMENTS[pos] || pos) + '的链接">' +
+                '<i class="fa-regular fa-copy" aria-hidden="true"></i> 复制</button></div>' +
+                '<code class="ad-srclink-url">' + esc(url) + '</code></li>';
+        }).join('');
+        var note = '观众点击广告时，系统会自动在你的落地地址后附加这些参数，你不需要另外投放或填写这些链接。' +
+            '在你自己的统计工具里，可按 utm_campaign=' + ad.id + ' 查看本广告带来的访问，按 utm_content 区分投放位置。';
+        return '<div class="ad-detail-section ad-srclink' + (h5 ? ' is-h5' : '') + '">' +
+            (h5 ? '<h3>带来源参数的链接</h3>' : '<div class="ad-detail-section-hd">带来源参数的链接</div>') +
+            '<p class="ad-muted ad-srclink-note">' + esc(note) + '</p>' +
+            '<ul class="ad-srclink-list">' + rows + '</ul></div>';
+    }
+
+    /* ===== 广告详情「修改 / 编辑广告」表单（照线上）=====
+     * Web SettingsAds.vue detail-edit：广告标题、信息流文案（信息流）、品牌名称、落地方式、网页地址 / 创作者用户 ID、
+     *   品牌标识（替换 Logo）、信息流素材整组替换或图片素材逐张替换（一次一张）；「保存修改」「取消修改」
+     * H5 AdCreateForm 编辑模式：「编辑广告」，广告位（不可改）、标题、品牌、文案、替换品牌 LOGO、替换各素材、落地类型；
+     *   「保存修改」，已暂停时为「保存并重新提审」，已驳回且已付款时另有「保存并重新提审」
+     * v1.6 新增的落地（自动弹出订阅、直播间加热、数字商品、创作者卡片）沿用同一表单 */
+    var EDIT_LANDING_LABEL = {
+        web: { external: '外部网页', creator: '创作者主页', creator_subscribe: '创作者主页 · 自动弹出订阅', live: '进入直播间', product: '数字商品', creator_card: '创作者卡片' },
+        h5: { external: '外部链接', creator: '创作者主页', creator_subscribe: '创作者主页 · 自动弹出订阅', live: '进入直播间', product: '数字商品', creator_card: '创作者卡片' }
+    };
+    var EDIT_ROLE_SPECS = {
+        home_banner: ['web_banner', 'h5_chip', 'h5_popup'],
+        live_room: ['live_web', 'live_entry', 'live_detail']
+    };
+    function editSpecHint(slotCode, role) {
+        var r = FLAdService.materialRuleFor ? FLAdService.materialRuleFor(slotCode, role) : null;
+        if (!r) return '';
+        var mb = r.maxImageBytes ? Math.round(r.maxImageBytes / 1048576) : 0;
+        return '固定 ' + (r.aspectLabel || '') + '，推荐 ' + (r.recommendedSize || '') + (mb ? '，不超过 ' + mb + ' MB' : '');
+    }
+    function editFormHtml(ad, web, ctx) {
+        var L = global.FLAdLanding;
+        var end = web ? 'web' : 'h5';
+        var cur = L ? L.landingValue(ad) : ad.landingType;
+        var opts = L ? L.optionsForSlot(ad.slotCode).map(function (o) { return o.value; }) : ['external'];
+        if (opts.indexOf(cur) < 0) opts.unshift(cur);
+        var optHtml = opts.map(function (v) {
+            return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(EDIT_LANDING_LABEL[end][v] || (L ? L.landingLabel({ landingType: v }) : v)) + '</option>';
+        }).join('');
+        var titleVal = ad.title || ad.name || '';
+        var mats = (ad.materials || []).filter(Boolean);
+        var roles = EDIT_ROLE_SPECS[ad.slotCode];
+        var accImg = 'image/jpeg,image/png,image/webp';
+        var accFeed = 'image/jpeg,image/png,image/webp,video/mp4,video/webm';
+        if (web) {
+            var matPart;
+            if (ctx.isFeed) {
+                matPart = '<h3>信息流素材</h3><p class="ad-muted">可替换整组图片或单个视频。固定 9:16，推荐 720 × 1280、1080 × 1920 px。</p>' +
+                    '<label class="adw-upload"><input type="file" id="adEditFeedFiles" multiple accept="' + accFeed + '"><i class="fa-solid fa-upload" aria-hidden="true"></i><span>替换展示素材</span></label>' +
+                    '<div class="adw-pending" id="adEditFeedPending"></div>';
+            } else {
+                matPart = '<h3>图片素材</h3><p class="ad-muted">选择要替换的图片，预览确认后点击“保存修改”。一次可替换一张图片。</p>' +
+                    mats.map(function (m, i) {
+                        if (m.kind === 'video') return '';
+                        var spec = roles && m.role ? FLAdService.materialRuleFor(ad.slotCode, m.role) : null;
+                        var meta = ad.slotCode === 'live_room' ? ((spec && spec.label) || '旧版直播素材') : '图片 ' + (i + 1);
+                        var hint = ad.slotCode === 'home_banner' || ad.slotCode === 'live_room'
+                            ? ((spec && spec.label ? spec.label + '：' : '') + editSpecHint(ad.slotCode, m.role)) : '';
+                        return '<div class="adw-mat-row"><img src="' + esc(m.url || '') + '" alt="当前素材" data-mat-img="' + i + '">' +
+                            '<div><div class="adw-mat-meta">' + esc(meta) + '</div>' + (hint ? '<p class="ad-muted">' + esc(hint) + '</p>' : '') +
+                            '<label class="adw-upload"><input type="file" data-mat-idx="' + i + '" accept="' + accImg + '"><i class="fa-solid fa-upload" aria-hidden="true"></i><span>替换图片</span></label>' +
+                            '<p class="adw-mat-pending" data-mat-pending="' + i + '" hidden>新图片待保存</p></div></div>';
+                    }).join('');
+            }
+            return '<form class="adw-edit" id="adEditForm" data-section="edit" novalidate hidden>' +
+                (ctx.statusHint ? '<p class="form-error">' + esc(ctx.statusHint) + '</p>' : '') +
+                '<label for="adEditTitle">广告标题</label><input id="adEditTitle" required maxlength="120" value="' + esc(titleVal) + '">' +
+                (ctx.isFeed ? '<label for="adEditCopy">信息流文案</label><textarea id="adEditCopy" maxlength="1000" rows="3">' + esc(ad.copy || '') + '</textarea>' : '') +
+                '<label for="adEditBrand">品牌名称</label><input id="adEditBrand" required maxlength="120" value="' + esc(ad.brandName || '') + '">' +
+                '<label for="adEditLanding">落地方式</label><select id="adEditLanding">' + optHtml + '</select>' +
+                '<div id="adEditTarget"></div>' +
+                '<div class="adw-material-editor"><h3>品牌标识</h3><div class="adw-logo-row">' +
+                '<img class="adw-logo" id="adEditLogoImg" src="' + esc(ad.brandLogoUrl || '') + '" alt="品牌标识预览"' + (ad.brandLogoUrl ? '' : ' hidden') + '>' +
+                '<div><label class="adw-upload"><input type="file" id="adEditLogoFile" accept="' + accImg + '"><i class="fa-solid fa-upload" aria-hidden="true"></i><span id="adEditLogoLabel">替换 Logo</span></label>' +
+                '<p class="ad-muted">固定 1:1，推荐 200 × 200、400 × 400 px，边长至少 200 px。支持 JPG、PNG 或 WebP。</p></div></div>' +
+                '<p class="ad-muted">比例均为宽:高。推荐尺寸供制作参考，其他符合固定比例的尺寸也可上传。</p>' +
+                matPart + '</div>' +
+                '<p class="form-error" id="adEditError" role="alert" hidden></p>' +
+                '<div class="adw-edit-actions"><button type="submit" class="adw-action is-primary"><i class="fa-solid fa-check" aria-hidden="true"></i>保存修改</button>' +
+                '<button type="button" class="adw-plain" id="adEditCancel">取消修改</button></div></form>';
+        }
+        var specLabels = roles
+            ? roles.map(function (role) {
+                var r = FLAdService.materialRuleFor(ad.slotCode, role) || {};
+                return '<label>替换 ' + esc(r.label || role) + '<small>' + esc(editSpecHint(ad.slotCode, role)) + '</small>' +
+                    '<input type="file" data-role="' + esc(role) + '" accept="' + accImg + '"></label>';
+            }).join('')
+            : '<label>替换广告素材<small>' + esc((FLAdService.materialRuleFor('feed_video') || {}).hint || '') + '</small>' +
+              '<small>选择新文件会替换整组素材，请一次选齐。</small>' +
+              '<input type="file" id="adEditFeedFiles" multiple accept="' + accFeed + '"></label>';
+        return '<section class="adh-edit" id="adEditForm" hidden><h2>编辑广告</h2><form novalidate>' +
+            '<label>广告位<select disabled><option>' + esc(slotNamesOf(ad)) + '</option></select></label>' +
+            '<label>广告标题<input id="adEditTitle" required maxlength="120" value="' + esc(titleVal) + '"></label>' +
+            '<label>品牌名称<input id="adEditBrand" required maxlength="120" value="' + esc(ad.brandName || '') + '"></label>' +
+            (ctx.isFeed ? '<label>信息流文案<textarea id="adEditCopy" maxlength="1000">' + esc(ad.copy || '') + '</textarea></label>' : '') +
+            '<label>' + (ad.brandLogoUrl ? '替换品牌 LOGO' : '品牌 LOGO') + '<small>固定 1:1，至少 200 × 200 px，推荐 200 × 200 或 400 × 400 px，支持 JPG、PNG 或 WebP</small>' +
+            '<input type="file" id="adEditLogoFile" accept="' + accImg + '"></label>' +
+            '<img class="adh-edit-logo" id="adEditLogoImg" alt="品牌 LOGO 预览" hidden>' +
+            specLabels +
+            '<label>落地类型<select id="adEditLanding">' + optHtml + '</select></label>' +
+            '<div id="adEditTarget"></div>' +
+            '<div class="adh-rejection" id="adEditError" role="alert" hidden></div>' +
+            (ctx.aCode === 3 && ctx.order ? '<button type="button" class="adh-edit-submit" data-edit-act="resubmit">保存并重新提审</button>' : '') +
+            '<button type="button" data-edit-act="save">' + (ctx.dCode === 3 ? '保存并重新提审' : '保存修改') + '</button>' +
+            '</form></section>';
+    }
+
+    function bindEditForm(root, id, web, opts) {
+        var form = root.querySelector('#adEditForm');
+        if (!form) return;
+        var L = global.FLAdLanding;
+        var ad0 = FLAdStore.getAd(id) || {};
+        var st = { logo: null, feed: null, replace: null, roles: {}, creatorId: ad0.landingCreatorId || '', creatorName: '' };
+        function $(sel) { return form.querySelector(sel); }
+        function showErr(msg) {
+            var el = $('#adEditError');
+            if (!el) { toast(msg); return; }
+            el.innerHTML = web ? esc(msg) : '<strong><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> 请检查以下提示</strong><p>' + esc(msg) + '</p>';
+            el.hidden = false;
+        }
+        function clearErr() { var el = $('#adEditError'); if (el) el.hidden = true; }
+        function isCreatorKind(v) { return v === 'creator' || v === 'creator_subscribe' || v === 'live' || v === 'creator_card'; }
+        function renderTarget() {
+            var v = $('#adEditLanding').value;
+            var box = $('#adEditTarget');
+            var cur = FLAdStore.getAd(id) || ad0;
+            if (v === 'external') {
+                box.innerHTML = web
+                    ? '<label for="adEditUrl">网页地址</label><input id="adEditUrl" type="url" required maxlength="2048" value="' + esc(cur.landingUrl || '') + '">'
+                    : '<label>落地链接<input id="adEditUrl" type="url" required maxlength="2048" value="' + esc(cur.landingUrl || '') + '"></label>';
+            } else if (v === 'product') {
+                box.innerHTML = web
+                    ? '<label for="adEditProduct">商品 ID</label><input id="adEditProduct" value="' + esc(cur.landingProductId || '') + '">'
+                    : '<label>商品 ID<input id="adEditProduct" value="' + esc(cur.landingProductId || '') + '"></label>';
+            } else if (web) {
+                box.innerHTML = '<label for="adEditCreator">创作者用户 ID</label><input id="adEditCreator" required value="' + esc(cur.landingCreatorId || '') + '">';
+            } else {
+                box.innerHTML = '<div class="adh-creator-picker"><label>搜索创作者用户名<input id="adEditCreatorQ" type="search" autocomplete="off" placeholder="输入用户名或昵称"></label>' +
+                    '<p role="status" id="adEditCreatorSel">' + (st.creatorId ? (st.creatorName ? '已选择 ' + esc(st.creatorName) : '已保留原创作者') : '') + '</p>' +
+                    '<ul class="adh-creator-options" id="adEditCreatorOpts"></ul></div>';
+                var q = $('#adEditCreatorQ');
+                q.oninput = function () {
+                    st.creatorId = ''; st.creatorName = '';
+                    var kw = q.value.trim().toLowerCase();
+                    var list = kw && L ? L.listCreators().filter(function (c) {
+                        return c.name.toLowerCase().indexOf(kw) >= 0 || (c.handle || '').toLowerCase().indexOf(kw) >= 0;
+                    }).slice(0, 12) : [];
+                    $('#adEditCreatorSel').textContent = kw && !list.length ? '没有找到匹配的创作者。' : '';
+                    $('#adEditCreatorOpts').innerHTML = list.map(function (c) {
+                        return '<li><button type="button" data-pick="' + esc(c.id) + '"><strong>' + esc(c.name) + '</strong>' +
+                            (c.handle && c.handle !== c.name ? '<small>' + esc(c.handle) + '</small>' : '') + '</button></li>';
+                    }).join('');
+                };
+                q.onkeydown = function (e) { if (e.key === 'Enter') e.preventDefault(); };
+                $('#adEditCreatorOpts').onclick = function (e) {
+                    var b = e.target.closest('[data-pick]');
+                    if (!b) return;
+                    var c = L.findCreator(b.getAttribute('data-pick'));
+                    if (!c) return;
+                    st.creatorId = c.id; st.creatorName = c.name;
+                    q.value = c.name;
+                    $('#adEditCreatorOpts').innerHTML = '';
+                    $('#adEditCreatorSel').textContent = '已选择 ' + c.name;
+                };
+            }
+        }
+        $('#adEditLanding').onchange = function () { if (!isCreatorKind(this.value)) { st.creatorId = ''; } renderTarget(); };
+        renderTarget();
+        var logoInput = $('#adEditLogoFile');
+        if (logoInput) logoInput.onchange = function () {
+            var f = logoInput.files && logoInput.files[0];
+            if (!f) return;
+            readBrandLogoFile(f).then(function (item) {
+                if (item.width !== item.height) throw new Error('品牌标识须为 1:1 正方形，边长至少 200 px');
+                st.logo = item.url;
+                var img = $('#adEditLogoImg');
+                if (img) { img.src = item.url; img.hidden = false; }
+                var lab = $('#adEditLogoLabel');
+                if (lab) lab.textContent = '重新选择 Logo';
+                clearErr();
+            }).catch(function (err) { logoInput.value = ''; showErr((err && err.message) || '品牌标识无法使用'); });
+        };
+        var feedInput = $('#adEditFeedFiles');
+        if (feedInput) feedInput.onchange = function () {
+            var files = Array.prototype.slice.call(feedInput.files || []);
+            if (!files.length) return;
+            var vids = files.filter(function (f) { return /^video\//.test(f.type); });
+            if (vids.length && files.length > 1) { feedInput.value = ''; showErr('视频只能上传 1 个，且不能与图片混用'); return; }
+            if (!vids.length && files.length > 6) { feedInput.value = ''; showErr('最多上传 6 张图片'); return; }
+            Promise.all(files.map(function (f) { return readFileAsMaterial(f, 'feed_video'); })).then(function (items) {
+                st.feed = items;
+                var box = $('#adEditFeedPending');
+                if (box) box.innerHTML = items.map(function (m) {
+                    return m.kind === 'video' ? '<video src="' + esc(m.url) + '" muted playsinline></video>' : '<img src="' + esc(m.url) + '" alt="待保存的信息流素材">';
+                }).join('');
+                clearErr();
+            }).catch(function (err) { feedInput.value = ''; showErr((err && err.message) || '素材无法使用'); });
+        };
+        form.querySelectorAll('[data-mat-idx]').forEach(function (inp) {
+            inp.onchange = function () {
+                var f = inp.files && inp.files[0];
+                if (!f) return;
+                var idx = Number(inp.getAttribute('data-mat-idx'));
+                var cur = (FLAdStore.getAd(id) || ad0).materials[idx] || {};
+                readFileAsMaterial(f, ad0.slotCode, cur.role || '').then(function (item) {
+                    /* 一次只替换一张：换别的图时撤回上一张 */
+                    if (st.replace && st.replace.idx !== idx) {
+                        var prevImg = form.querySelector('[data-mat-img="' + st.replace.idx + '"]');
+                        if (prevImg) prevImg.src = st.replace.oldUrl;
+                        var prevP = form.querySelector('[data-mat-pending="' + st.replace.idx + '"]');
+                        if (prevP) prevP.hidden = true;
+                    }
+                    var img = form.querySelector('[data-mat-img="' + idx + '"]');
+                    st.replace = { idx: idx, item: item, oldUrl: st.replace && st.replace.idx === idx ? st.replace.oldUrl : (img ? img.src : '') };
+                    if (img) img.src = item.url;
+                    var pend = form.querySelector('[data-mat-pending="' + idx + '"]');
+                    if (pend) pend.hidden = false;
+                    clearErr();
+                }).catch(function (err) { inp.value = ''; showErr((err && err.message) || '图片无法使用'); });
+            };
+        });
+        form.querySelectorAll('input[type="file"][data-role]').forEach(function (inp) {
+            inp.onchange = function () {
+                var f = inp.files && inp.files[0];
+                if (!f) return;
+                var role = inp.getAttribute('data-role');
+                readFileAsMaterial(f, ad0.slotCode, role).then(function (item) {
+                    item.role = role;
+                    st.roles[role] = item;
+                    clearErr();
+                }).catch(function (err) { inp.value = ''; showErr((err && err.message) || '素材无法使用'); });
+            };
+        });
+        function close() {
+            form.hidden = true;
+            if (opts && opts.onToggle) opts.onToggle(false);
+        }
+        var cancel = $('#adEditCancel');
+        if (cancel) cancel.onclick = close;
+        function save(resubmit) {
+            clearErr();
+            var cur = FLAdStore.getAd(id) || ad0;
+            var title = String(($('#adEditTitle') || {}).value || '').trim();
+            var brand = String(($('#adEditBrand') || {}).value || '').trim();
+            if (!title) { showErr('请填写广告标题'); return; }
+            if (!brand) { showErr('请填写品牌名称'); return; }
+            var v = $('#adEditLanding').value;
+            var fields = L ? L.fieldsFromValue(v) : { landingType: v, landingAction: 'none' };
+            var patch = { brandName: brand, landingType: fields.landingType, landingAction: fields.landingAction };
+            var isFeed = (FLAdService.adHasSlot && FLAdService.adHasSlot(cur, 'feed_video')) || cur.slotCode === 'feed_video';
+            if (isFeed) { patch.title = title; patch.copy = String(($('#adEditCopy') || {}).value || '').trim(); }
+            else patch.name = title;
+            if (v === 'external') {
+                var url = String(($('#adEditUrl') || {}).value || '').trim();
+                var lv = FLAdService.validateLink(url);
+                if (!lv.ok) { showErr(lv.message); return; }
+                patch.landingUrl = url; patch.landingCreatorId = ''; patch.landingProductId = '';
+            } else if (v === 'product') {
+                var pid = String(($('#adEditProduct') || {}).value || '').trim();
+                var prod = L && L.findProduct(pid);
+                if (!prod) { showErr('找不到该商品，请核对商品 ID'); return; }
+                if (!L.productBuyable(prod)) { showErr('商品当前不可购买，不能投放'); return; }
+                var pc = L.creatorOfProduct(prod);
+                patch.landingProductId = pid; patch.landingCreatorId = pc ? pc.id : ''; patch.landingUrl = '';
+            } else {
+                var cid = web ? String(($('#adEditCreator') || {}).value || '').trim() : st.creatorId;
+                if (!cid) { showErr(web ? '请填写创作者用户 ID' : '请搜索并选择创作者'); return; }
+                var cv = L ? L.validateCreatorUid(cid) : { ok: true };
+                if (!cv.ok) { showErr(cv.message.replace('主播用户 UID', '创作者用户 ID').replace('不是主播', '不是创作者')); return; }
+                patch.landingCreatorId = cid; patch.landingUrl = ''; patch.landingProductId = '';
+            }
+            /* 线上保存前先确认原素材完整（originalMaterialsIncomplete）；原型老种子的信息流广告没有品牌标识，提审会失败，先拦下 */
+            if (isFeed && !st.logo && !cur.brandLogoUrl) { showErr('原广告缺少品牌标识，请先替换品牌标识后再保存。'); return; }
+            if (st.logo) patch.brandLogoUrl = st.logo;
+            var mats = (cur.materials || []).map(function (m) { return Object.assign({}, m); });
+            var changed = false;
+            if (st.feed) { mats = st.feed.map(function (m) { return Object.assign({ role: '' }, m); }); changed = true; }
+            if (st.replace) { mats[st.replace.idx] = Object.assign({}, mats[st.replace.idx], st.replace.item, { role: (mats[st.replace.idx] || {}).role || '' }); changed = true; }
+            Object.keys(st.roles).forEach(function (role) {
+                var i = -1;
+                mats.forEach(function (m, k) { if (m.role === role) i = k; });
+                if (i >= 0) mats[i] = Object.assign({}, mats[i], st.roles[role]);
+                else mats.push(st.roles[role]);
+                changed = true;
+            });
+            if (changed) { patch.materials = mats; patch.materialUrl = (mats[0] && mats[0].url) || ''; }
+            var r = FLAdService.updateAdContent(id, patch);
+            if (!r.ok) { showErr(r.message || '保存失败'); return; }
+            /* 已通过的广告改了内容会自动转为审核中（updateAdContent → bumpContentVersion），不用再提审；
+             * 已驳回且已付款时，H5「保存并重新提审」/ Web「重新提交审核」才提交审核 */
+            if (resubmit) {
+                var sr = FLAdService.submitForReview(id);
+                if (!sr.ok) { showErr('已保存，但提交审核失败：' + sr.message); return; }
+            }
+            close();
+            if (opts && opts.onSaved) opts.onSaved();
+        }
+        if (web) form.onsubmit = function (e) { e.preventDefault(); save(false); };
+        form.querySelectorAll('[data-edit-act]').forEach(function (b) {
+            b.onclick = function () { save(b.getAttribute('data-edit-act') === 'resubmit'); };
+        });
+    }
+
+    function copyToClipboard(text, done) {
+        function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            ta.remove();
+            done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else fallback();
     }
 
     function fmtDateRange(start, end) {
@@ -845,56 +1181,26 @@
             '</div>';
     }
 
-    function pushCreator(list, item) {
-        if (!item || !item.label) return;
-        var slugHint = item.slug ? ('host=' + item.slug) : '';
-        if (list.some(function (c) {
-            return c.label === item.label || (slugHint && c.value && c.value.indexOf(slugHint) >= 0);
-        })) return;
-        list.push({
-            value: item.value || ('creator-profile.html?user=' + encodeURIComponent(item.label) +
-                (item.slug ? ('&host=' + encodeURIComponent(item.slug)) : '')),
-            label: item.label,
-            sub: item.sub || '创作者',
-            keywords: String(item.keywords || (item.label + ' ' + (item.slug || ''))).toLowerCase()
+    /**
+     * 主播目录（docs/ad-source-landing-spec.md §5.3）：可选任意主播，按昵称搜索。
+     * value 为主播用户 UID（存 landingCreatorId）。
+     */
+    function demoCreators() {
+        var L = global.FLAdLanding;
+        if (!L) return [];
+        return L.listCreators().map(function (c) {
+            return {
+                value: c.id,
+                label: c.name,
+                sub: c.role,
+                av: c.av,
+                keywords: (c.name + ' ' + c.handle + ' ' + (c.keywords || '') + ' ' + c.role).toLowerCase()
+            };
         });
     }
 
-    function demoCreators() {
-        var list = [];
-        var hosts = (global.FLLiveViewHost && FLLiveViewHost.HOSTS) || null;
-        if (hosts) {
-            Object.keys(hosts).forEach(function (slug) {
-                var h = hosts[slug];
-                pushCreator(list, {
-                    label: h.name || slug,
-                    slug: slug,
-                    sub: h.roleLabel || h.category || '创作者',
-                    keywords: [h.name, h.slug, h.shortTitle, h.tag, h.category, h.roleLabel].filter(Boolean).join(' ')
-                });
-            });
-        }
-        [
-            { name: 'Luna', slug: 'luna', sub: '账号本人 · 创作者', keywords: 'luna 本人 自己' },
-            { name: '夜雨听弦', slug: 'yeyu', sub: '音乐主播', keywords: '夜雨听弦 yeyu 爵士' },
-            { name: 'NovaPlay', slug: 'novaplay', sub: '游戏主播', keywords: 'novaplay nova apex 游戏' },
-            { name: 'Lens 旅记', slug: 'lens', sub: '摄影创作者', keywords: 'lens 旅记 京都 摄影' },
-            { name: '山野食光', slug: 'shanye', sub: '美食创作者', keywords: '山野食光 shanye 露营 美食' },
-            { name: '代码诗人', slug: 'codesmith', sub: '科技创作者', keywords: '代码诗人 codesmith web3 科技' },
-            { name: '银盐时代', slug: 'yinayan', sub: '胶片创作者', keywords: '银盐时代 yinayan 胶片 人像' },
-            { name: '咖啡店主', slug: 'coffee', sub: '生活创作者', keywords: '咖啡店主 coffee 生活 vlog' },
-            { name: 'EchoDJ', slug: 'echodj', sub: '旗下艺人 · 音乐', keywords: 'echodj echo dj 旗下' },
-            { name: 'Mira 织梦', slug: 'mira', sub: '旗下艺人 · 生活', keywords: 'mira 织梦 旗下' },
-            { name: 'Kaito 海斗', slug: 'kaito', sub: '旗下艺人 · 游戏', keywords: 'kaito 海斗 旗下' }
-        ].forEach(function (x) {
-            pushCreator(list, {
-                label: x.name,
-                slug: x.slug,
-                sub: x.sub,
-                keywords: x.name + ' ' + x.slug + ' ' + x.keywords
-            });
-        });
-        return list;
+    function creatorChipHtml(item) {
+        return '<span class="ad-creator-av" style="background-image:url(\'' + esc(item.av || '').replace(/'/g, '%27') + '\')" aria-hidden="true"></span>';
     }
 
     function bindCreatorSearch() {
@@ -911,7 +1217,7 @@
                 var keep = catalog.filter(function (c) { return c.value === hidden.value; })[0];
                 if (keep) {
                     picked.hidden = false;
-                    picked.innerHTML =
+                    picked.innerHTML = creatorChipHtml(keep) +
                         '<div class="ad-creator-picked-main"><strong>' + esc(keep.label) + '</strong><span>' + esc(keep.sub || '') + '</span></div>' +
                         '<button type="button" class="ad-creator-clear" id="adCreatorClear" aria-label="清除已选主播"><i class="fa-solid fa-xmark"></i></button>';
                 }
@@ -970,15 +1276,17 @@
                 picked.innerHTML = '';
                 query.value = '';
                 hideDrop();
+                syncLandingFields();
                 return;
             }
             hidden.value = item.value;
             picked.hidden = false;
-            picked.innerHTML =
+            picked.innerHTML = creatorChipHtml(item) +
                 '<div class="ad-creator-picked-main"><strong>' + esc(item.label) + '</strong><span>' + esc(item.sub || '') + '</span></div>' +
                 '<button type="button" class="ad-creator-clear" id="adCreatorClear" aria-label="清除已选主播"><i class="fa-solid fa-xmark"></i></button>';
             query.value = '';
             hideDrop();
+            syncLandingFields();
         }
 
         function renderDrop(q, forceSuggest) {
@@ -1008,7 +1316,8 @@
                 ? '<div class="ad-creator-empty" style="padding:6px 12px 4px">可选主播（点选或继续输入筛选）</div>'
                 : '') + hits.map(function (c) {
                 return '<button type="button" class="ad-creator-option" data-value="' + esc(c.value) + '">' +
-                    '<strong>' + esc(c.label) + '</strong><span>' + esc(c.sub || '') + '</span></button>';
+                    creatorChipHtml(c) +
+                    '<span class="ad-creator-option-txt"><strong>' + esc(c.label) + '</strong><span>' + esc(c.sub || '') + '</span></span></button>';
             }).join('');
             placeDrop();
         }
@@ -1061,13 +1370,91 @@
         bindCreatorSearch();
     }
 
+    /** 落地下拉按广告位过滤（§5.2）：直播间推广位没有「进入直播间」 */
+    function populateLandingSelect() {
+        var sel = qs('[name="landingType"]');
+        var L = global.FLAdLanding;
+        if (!sel || !L) return;
+        var prev = sel.value || 'creator';
+        /* 多选广告位取交集；勾了直播间广告只剩「打开外部网页」（§5.2） */
+        var opts = L.optionsForSlots ? L.optionsForSlots(currentSlotCodes()) : L.optionsForSlot(currentSlotCode());
+        sel.innerHTML = opts.map(function (o) {
+            return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>';
+        }).join('');
+        var fallback = opts.some(function (o) { return o.value === 'creator'; }) ? 'creator' : (opts[0] ? opts[0].value : '');
+        sel.value = opts.some(function (o) { return o.value === prev; }) ? prev : fallback;
+        enhanceAdSelect(sel);
+        var note = qs('#adLandingLiveRoomNote');
+        if (!note) {
+            var field = sel.closest ? sel.closest('.ad-field') : null;
+            if (field) {
+                note = document.createElement('p');
+                note.id = 'adLandingLiveRoomNote';
+                note.className = 'ad-muted ad-field-help';
+                field.appendChild(note);
+            }
+        }
+        if (note) {
+            var withLive = hasSlotSelected('live_room');
+            note.hidden = !withLive;
+            note.textContent = withLive
+                ? '已选直播间广告：只能打开外部网页。直播间广告展示在其他主播的直播间里，不能用来推广主播或直播间；要推广主播，请只选信息流或首页 Banner。'
+                : '';
+        }
+    }
+
+    function isCreatorLanding(value) {
+        return value === 'creator' || value === 'creator_follow' || value === 'creator_subscribe' || value === 'live';
+    }
+
     function syncLandingFields() {
         var typeEl = qs('[name="landingType"]');
         var creatorField = qs('#adLandingCreatorField') || qs('#adLandingLiveField');
         var urlField = qs('#adLandingUrlField');
-        var isCreator = !typeEl || typeEl.value === 'creator' || typeEl.value === 'live';
+        var value = typeEl ? typeEl.value : 'creator';
+        var isCreator = !typeEl || isCreatorLanding(value);
         if (creatorField) creatorField.hidden = !isCreator;
         if (urlField) urlField.hidden = isCreator;
+        var L = global.FLAdLanding;
+        if (!L) return;
+        /* 落地预览（§11.1） */
+        var preview = qs('#adLandingPreview');
+        var warn = qs('#adLandingWarn');
+        var hidden = qs('#adFCreator') || qs('[name="creator"]');
+        var c = hidden && hidden.value ? L.findCreator(hidden.value) : null;
+        if (preview) {
+            if (isCreator && c) {
+                var where = value === 'live' ? c.name + '的直播间（点击时未开播则进主页）' : c.name + '的主页';
+                var act = value === 'creator_follow' ? '，显示「关注 TA」按钮'
+                    : value === 'creator_subscribe' ? '，自动弹出订阅并显示「订阅 TA」按钮' : '';
+                preview.textContent = '点击后进入：' + where + act;
+                preview.hidden = false;
+            } else {
+                preview.hidden = true;
+            }
+        }
+        if (warn) {
+            var noSub = isCreator && c && value === 'creator_subscribe' && !c.subEnabled;
+            warn.hidden = !noSub;
+            if (noSub) warn.textContent = '该创作者尚未开通订阅，不能选「自动弹出订阅」，请改选「进入创作者主页」';
+        }
+        syncUtmPreview();
+    }
+
+    /** 外链 UTM 预览（§6.5） */
+    function syncUtmPreview() {
+        var box = qs('#adUtmPreview');
+        var L = global.FLAdLanding;
+        if (!box || !L) return;
+        var urlEl = qs('[name="landingUrl"]');
+        var raw = urlEl ? String(urlEl.value || '').trim() : '';
+        var slot = currentSlotCode();
+        var pos = slot === 'home_banner' ? '<投放位置>' : L.placementsOfSlot(slot)[0];
+        box.innerHTML =
+            '<span class="ad-utm-preview-l">观众点击后实际打开：</span>' +
+            '<code class="ad-utm-preview-url">' + esc(L.utmPreview(raw || 'https://example.com/', '<创建后生成>', pos)) + '</code>' +
+            '<span class="ad-utm-preview-note">系统会自动附加来源参数，方便你在自己的统计里看到来自 GOODFANS 的流量，无需手动添加。' +
+            (slot === 'home_banner' ? '投放位置按点击处取 web_banner、h5_chip 或 h5_popup。' : '') + '</span>';
     }
 
     /** 按广告位显隐：含信息流时要标题/文案/LOGO */
@@ -1202,6 +1589,8 @@
     }
 
     function onSlotSelectionChanged() {
+        populateLandingSelect();
+        syncLandingFields();
         populatePackages();
         updateMaterialHint();
         syncCopyField();
@@ -1673,8 +2062,8 @@
 
     function canvasRoleSample(role) {
         var spec = FLAdService.materialRuleFor('home_banner', role);
-        var w = spec.requiredWidth;
-        var h = spec.requiredHeight;
+        var w = spec.sampleSize[0];
+        var h = spec.sampleSize[1];
         var canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
@@ -1917,6 +2306,28 @@
         if (hint) hint.textContent = '结束时间 = 开始 + ' + b.durationDays + ' 天（套餐「' + b.packageName + '」）';
     }
 
+    /** 创建广告：线上流程向导（js/ad-create-wizard.js）；页面没有挂载点时退回旧向导 */
+    function mountCreateWizard() {
+        var mountEl = qs('#adCreateMount');
+        if (!mountEl || !global.FLAdCreateWizard) { initWizard(); return; }
+        var gate = FLAdService.canCreatePaidAd(UID());
+        if (!gate.ok && !location.search.includes('demo=1')) {
+            toast(gate.message);
+            setTimeout(function () { adGo('center'); }, 600);
+            return;
+        }
+        FLAdCreateWizard.mount(mountEl, {
+            end: isH5SettingsAd() || !/\/pages-web\//.test(location.pathname) ? 'h5' : 'web',
+            uid: UID(),
+            onCancel: function () { adGo('center'); },
+            onDone: function (adId) { adGo('detail', { id: adId }); }
+        });
+    }
+
+    /**
+     * 旧创建向导（v1.4–v1.5：多选广告位、共享总池、组合套餐）。
+     * 2026-12-23 起两端改用 js/ad-create-wizard.js（流程照线上），这里只在页面没有 #adCreateMount 时兜底，不再维护。
+     */
     function initWizard() {
         var form = qs('#adCreateForm');
         if (!form) return;
@@ -1928,6 +2339,7 @@
         }
         if (form.getAttribute('data-wizard-bound') === '1') {
             populateSlotSelect();
+            populateLandingSelect();
             populateCreatorSelect();
             syncLandingFields();
             syncCopyField();
@@ -1976,11 +2388,16 @@
                 }
                 if (!requireField('[name="landingType"]', '请选择用户点广告后去哪')) return false;
                 var landingType = (qs('[name="landingType"]') || {}).value || 'creator';
-                if (landingType === 'creator' || landingType === 'live') {
+                if (hasSlotSelected('live_room') && landingType !== 'external') {
+                    markFieldInvalid(qs('[name="landingType"]'));
+                    toast('直播间广告只能跳转外部网页，不能推广主播或直播间');
+                    return false;
+                }
+                if (isCreatorLanding(landingType)) {
                     var creatorSel = qs('#adFCreator') || qs('[name="creator"]');
                     if (!creatorSel || !String(creatorSel.value || '').trim()) {
                         markFieldInvalid(qs('#adCreatorQuery') || qs('#adLandingCreatorField'));
-                        toast('请搜索并选择要引流的主播');
+                        toast('请搜索并选择要推广的主播');
                         return false;
                     }
                 } else {
@@ -2000,6 +2417,11 @@
                     if (!/^https?:\/\//i.test(url)) {
                         markFieldInvalid(urlEl);
                         toast('请填写以 https:// 开头的网页地址');
+                        return false;
+                    }
+                    if (global.FLAdLanding && url.length > FLAdLanding.URL_RAW_MAX) {
+                        markFieldInvalid(urlEl);
+                        toast('网页地址过长，请缩短');
                         return false;
                     }
                 }
@@ -2108,6 +2530,7 @@
             if (field) field.classList.remove('is-invalid');
         });
         populateSlotSelect();
+        populateLandingSelect();
         populateCreatorSelect();
         syncLandingFields();
         syncCopyField();
@@ -2116,6 +2539,8 @@
         if (landingSel) {
             landingSel.addEventListener('change', syncLandingFields);
         }
+        var landingUrlEl = qs('[name="landingUrl"]');
+        if (landingUrlEl) landingUrlEl.addEventListener('input', syncUtmPreview);
         onSlotSelectionChanged();
         updateMaterialHint();
         bindBrandLogoUpload(draft);
@@ -2214,11 +2639,22 @@
                 d.durationDays = b.durationDays;
                 d.packageIds = b.packageIds;
             }
-            d.landingType = f.landingType.value === 'live' ? 'creator' : f.landingType.value;
-            if (d.landingType === 'creator') {
-                var creatorSel = qs('#adFCreator') || qs('[name="creator"]') || qs('#adFLiveRoom') || qs('[name="liveRoom"]');
-                d.landingUrl = creatorSel ? creatorSel.value : '';
+            /* 下拉值 → landingType + landingAction（§5.1）；直播间保持 live，不再改成主页 */
+            var landingValue = f.landingType.value;
+            var lf = global.FLAdLanding ? FLAdLanding.fieldsFromValue(landingValue)
+                : { landingType: landingValue === 'external' ? 'external' : 'creator', landingAction: 'none' };
+            d.landingType = lf.landingType;
+            d.landingAction = lf.landingAction;
+            if (isCreatorLanding(landingValue)) {
+                var creatorSel = qs('#adFCreator') || qs('[name="creator"]');
+                var cid = creatorSel ? String(creatorSel.value || '').trim() : '';
+                var cRow = cid && global.FLAdLanding ? FLAdLanding.findCreator(cid) : null;
+                d.landingCreatorId = cid;
+                d.creator = cRow ? cRow.name : '';
+                d.landingUrl = '';
             } else {
+                d.landingCreatorId = '';
+                d.creator = '';
                 d.landingUrl = f.landingUrl.value;
             }
             syncDraftMaterials(d);
@@ -2273,65 +2709,6 @@
             ad.packageName = order.packageName;
             FLAdStore.upsertAd(ad);
         }
-        /* 待支付/支付失败：用户尚未完成付款（或排期过期需改后再付），不展示退款申请进度 */
-        var ticket = null;
-        if (ad.payStatus !== 'unpaid' && ad.payStatus !== 'failed') {
-            var refunds = FLAdStore.getRefunds ? FLAdStore.getRefunds() : [];
-            ticket = refunds.filter(function (t) {
-                return t.adId === id && t.status === 'pending';
-            })[0];
-            if (!ticket && order) {
-                ticket = refunds.filter(function (t) {
-                    return t.orderId === order.id &&
-                        (t.status === 'pending' || t.status === 'processing' || t.status === 'approved');
-                })[0];
-            }
-            if (!ticket && order && (order.payStatus === 'paid' || order.payStatus === 'partial_refunded')) {
-                ticket = refunds.filter(function (t) {
-                    return t.orderId === order.id;
-                })[0];
-            }
-        }
-        var cover = (ad.materials && ad.materials[0] && ad.materials[0].url) || ad.materialUrl || '';
-        var isVideo = ad.materials && ad.materials[0] && ad.materials[0].kind === 'video';
-        var coverHtml = '';
-        if (ad.slotCode === 'home_banner') {
-            var roleOrder = [
-                { role: 'web_banner', label: 'Web 横幅 2400×300' },
-                { role: 'h5_chip', label: 'H5 图章 168×84' },
-                { role: 'h5_popup', label: 'H5 弹框 840×1120' }
-            ];
-            coverHtml = '<div class="ad-banner-roles">' + roleOrder.map(function (spec) {
-                var mat = null;
-                (ad.materials || []).forEach(function (m, idx) {
-                    var r = m && m.role;
-                    if (!r && idx === 0) r = 'web_banner';
-                    if (r === spec.role) mat = m;
-                });
-                var url = mat && mat.url ? mat.url : '';
-                return '<div class="ad-role-card"><h4>' + esc(spec.label) + '</h4>' +
-                    (url
-                        ? '<div class="ad-role-preview" style="background-image:url(\'' + esc(url).replace(/'/g, '%27') + '\')"></div>'
-                        : '<p>未上传</p>') +
-                    '</div>';
-            }).join('') + '</div>';
-        } else coverHtml = cover
-            ? (isVideo
-                ? '<video class="ad-detail-cover-media" src="' + esc(cover) + '" muted playsinline controls></video>'
-                : '<div class="ad-detail-cover-media" style="background-image:url(\'' + esc(cover).replace(/'/g, '%27') + '\')"></div>')
-            : '<div class="ad-detail-cover-empty"><i class="fa-regular fa-image"></i><span>暂无素材</span></div>';
-        var primary = resolvePrimaryStatus(ad);
-        var statusHtml =
-            '<span class="ad-badge ' + esc(primary.cls) + '">' + esc(primary.label) + '</span>' +
-            (primary.hint ? '<span class="ad-detail-next">' + esc(primary.hint) + '</span>' : '');
-        var schedulePayCheck = (ad.payStatus === 'unpaid' || ad.payStatus === 'failed')
-            ? FLAdService.assertSchedulePayable(ad)
-            : { ok: true };
-        var payStatusLabel = (ad.payStatus === 'unpaid' || ad.payStatus === 'failed')
-            ? '待支付'
-            : (order && order.payStatus === 'refunded' && ad.payStatus !== 'refunded'
-                ? '待支付'
-                : (order ? label(FLAdStore.PAY_STATUS, order.payStatus) : label(FLAdStore.PAY_STATUS, ad.payStatus)));
         /* 与 WEB 共用：按下架/投放态互斥展示提示，避免运营下架误走用户退款文案 */
         function healRemovedMeta(a) {
             if (!a || a.deliveryStatus !== 'removed') return a;
@@ -2354,347 +2731,290 @@
         }
         healRemovedMeta(ad);
 
-        var alertHtml = '';
-        var refundInFlight = primary.key === 'refund_pending' ||
-            !!(ticket && (ticket.status === 'pending' || ticket.status === 'processing'));
-        if (ad.deliveryStatus === 'removed') {
-            var byPlatform = ad.removedBy === 'platform';
-            var bySystem = ad.removedBy === 'system';
-            var feeAct = ad.removedFeeAction;
-            var feeLine = '';
-            if (bySystem) {
-                feeLine = '费用已按未开投规则自动退回，请关注到账通知。';
-            } else if (byPlatform && feeAct === 'refund_remaining') {
-                feeLine = ticket && (ticket.status === 'pending' || ticket.status === 'processing')
-                    ? '平台已按剩余天数生成退款单，请关注退款进度。'
-                    : '平台下架时选择了退剩余天数；可退进度见下方「订单与资金」或通知。';
-            } else if (byPlatform) {
-                feeLine = '平台下架不退剩余费用，冻结已结转为消耗。';
-            } else {
-                feeLine = '如需退款请按剩余天数规则申请（已无可退则无法退款）。';
-            }
-            var canSoftDelete = ad.deliveryStatus === 'removed' || ad.deliveryStatus === 'ended';
-            alertHtml += '<div class="ad-detail-alert is-danger"><i class="fa-solid fa-' +
-                (bySystem ? 'clock' : 'box-archive') + '"></i><div><strong>' +
-                (bySystem ? '系统已自动取消' : (byPlatform ? '已被平台下架' : '已下架')) +
-                '</strong><p>广告已停止对外展示，<strong>不可重新上架</strong>，如需继续投放请新建广告。' +
-                (ad.removedReason ? '原因：' + esc(ad.removedReason) + '。' : '') +
-                feeLine +
-                (canSoftDelete ? '可点下方「删除」从你的列表移除（后台仍留档）。' : '') +
-                '</p></div></div>';
-        } else if (refundInFlight) {
-            /* 退款进度由下方 ticket 卡片展示；勿再提示「请点申请退款」 */
-        } else {
-            if (!schedulePayCheck.ok) {
-                alertHtml += '<div class="ad-detail-alert is-danger"><i class="fa-solid fa-clock"></i><div><strong>排期不可支付</strong><p>' +
-                    esc(schedulePayCheck.message) + '。请点「修改」更新投放开始时间后再支付。</p></div></div>';
-            }
-            if (ad.deliveryStatus === 'delivering' || ad.deliveryStatus === 'active') {
-                alertHtml += '<div class="ad-detail-alert"><i class="fa-solid fa-circle-info"></i><div><strong>投放中</strong><p>如需修改内容或申请退款，请先「暂停」。</p></div></div>';
-            }
-            if (ad.deliveryStatus === 'paused') {
-                alertHtml += '<div class="ad-detail-alert"><i class="fa-solid fa-pause"></i><div><strong>已暂停</strong><p>已停止对外展示；剩余天数已冻结，恢复后结束时间顺延。暂停不会自动退款，可退金额见下方「订单与资金」；需要退款请点「申请退款」。</p></div></div>';
-            }
-            if (ad.auditStatus === 'pending_review' && (ad.payStatus === 'paid' || ad.payStatus === 'partial_refunded')) {
-                alertHtml += '<div class="ad-detail-alert"><i class="fa-solid fa-circle-info"></i><div><strong>待审核</strong><p>已支付、尚未开投。可点下方「申请退款」按未开投规则全额退回（须财务审核）；也可继续等待平台审核。<br>若超过投放开始时间仍未审核，系统将自动取消并全额退款。</p></div></div>';
-            }
-            if (ad.auditStatus === 'rejected' && ad.rejectReason) {
-                alertHtml += '<div class="ad-detail-alert is-danger"><i class="fa-solid fa-circle-exclamation"></i><div><strong>驳回原因</strong><p>' + esc(ad.rejectReason) + '</p></div></div>';
-            }
+        /* ===== 详情状态照线上（Web SettingsAds.vue、H5 AdsCenterView.vue） =====
+         * 审核 aCode：0 未提交 / 1 审核中 / 2 已通过 / 3 已驳回；投放 dCode：0 未排期 / 1 待开始 / 2 投放中 / 3 已暂停 / 4 已结束 / 5 已下架
+         * 原型退款单 pending=待审核、processing=处理中、rejected=退款申请未通过、approved/done=已完成 */
+        var aCode = ad.auditStatus === 'pending_review' ? 1 : ad.auditStatus === 'approved' ? 2 : ad.auditStatus === 'rejected' ? 3 : 0;
+        var dCode = { pending_start: 1, delivering: 2, active: 2, paused: 3, ended: 4, removed: 5 }[ad.deliveryStatus];
+        if (dCode == null || (aCode !== 2 && dCode === 1)) dCode = 0;
+        var RF_STATUS = { pending: '待审核', processing: '处理中', rejected: '退款申请未通过', approved: '已完成', done: '已完成' };
+        var orderRefunds = order ? (FLAdStore.getRefunds ? FLAdStore.getRefunds() : []).filter(function (t) {
+            return t.orderId === order.id;
+        }) : [];
+        var refundLocked = orderRefunds.some(function (t) { return t.status === 'pending' || t.status === 'processing'; });
+        var refundCompleted = ad.endReason === 'REFUNDED' || orderRefunds.some(function (t) { return t.status === 'approved' || t.status === 'done'; });
+        var orderPaid = !!order && ['paid', 'partial_refunded', 'refunded'].indexOf(order.payStatus) >= 0;
+        var statusText = refundCompleted ? '已退款' : aCode === 0 ? '未提交' : aCode === 1 ? '审核中' : aCode === 3 ? '广告审核未通过'
+            : (['未排期', '待开始', '投放中', '已暂停', '已结束', '已下架'][dCode] || '状态未知');
+        var statusKey = refundCompleted ? 'refunded' : (aCode === 2 ? String(dCode) : 'audit-' + aCode);
+        var statusHint = refundCompleted ? '退款已完成，投放已关闭。'
+            : refundLocked ? '退款处理中，暂不可修改广告。处理结果会显示在退款进度中。'
+            : aCode === 3 ? (ad.rejectReason ? '驳回原因：' + ad.rejectReason : '广告未通过审核。')
+            : (dCode === 5 && ad.removedReason) ? ad.removedReason
+            : aCode === 1 ? '广告正在审核，审核通过后将按排期投放。'
+            : dCode === 2 ? '如需申请退款，请先暂停投放。'
+            : dCode === 3 ? '广告已暂停。修改后需重新审核，审核通过后可恢复投放。' : '';
+        var noticeRejected = aCode === 3 && !refundCompleted && !refundLocked;
+        var canRefund = orderPaid && order.payStatus !== 'refunded' && [0, 1, 3].indexOf(dCode) >= 0 &&
+            !orderRefunds.some(function (t) { return t.status !== 'rejected'; });
+        var quote = canRefund && refundQuote && refundQuote.ok ? refundQuote : null;
+        var quoteHint = quote ? '已消耗 ' + quote.consumedDays + ' 天，剩余 ' + quote.remainingDays + ' 天。退款金额以提交时的服务端报价为准。' : '';
+        /* Web editableDetail；H5 canEdit（线上 H5 不看退款状态） */
+        var editableWeb = !refundLocked && !refundCompleted &&
+            ((dCode === 0 && (aCode === 3 || (aCode === 0 && !order))) || (dCode === 3 && orderPaid && (aCode === 2 || aCode === 3)));
+        var editableH5 = (dCode === 0 && (aCode === 0 || aCode === 3)) || (dCode === 3 && (aCode === 2 || aCode === 3));
+        function money(v) { return v == null || v === '' || !isFinite(Number(v)) ? '—' : String(v); }
+        function bj16(v) {
+            if (!v) return '';
+            var d0 = new Date(v);
+            if (isNaN(d0.getTime())) return String(v).slice(0, 16).replace('T', ' ');
+            return d0.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false }).slice(0, 16);
         }
-        if (ticket && ad.deliveryStatus !== 'removed') {
-            var rfMap = { pending: '待财务审核', approved: '已通过', rejected: '已驳回', processing: '退款处理中', done: '已退款' };
-            alertHtml += '<div class="ad-detail-alert"><i class="fa-solid fa-rotate-left"></i><div><strong>退款申请进度</strong><p>' +
-                esc(rfMap[ticket.status] || ticket.status) + ' · ' + ticket.amount + ' USDT' +
-                (ticket.reviewNote ? '<br>财务意见：' + esc(ticket.reviewNote) : '') +
-                (ticket.reason ? '<br>申请理由：' + esc(ticket.reason) : '') +
-                '</p></div></div>';
-        } else if (ticket && ad.deliveryStatus === 'removed' && ad.removedBy === 'platform' && ad.removedFeeAction === 'refund_remaining') {
-            var rfMap2 = { pending: '待财务审核', approved: '已通过', rejected: '已驳回', processing: '退款处理中', done: '已退款' };
-            alertHtml += '<div class="ad-detail-alert"><i class="fa-solid fa-rotate-left"></i><div><strong>平台退款进度</strong><p>' +
-                esc(rfMap2[ticket.status] || ticket.status) + ' · ' + ticket.amount + ' USDT' +
-                (ticket.reviewNote ? '<br>财务意见：' + esc(ticket.reviewNote) : '') +
-                '</p></div></div>';
+        var refundedSum = orderRefunds.filter(function (t) { return t.status === 'approved' || t.status === 'done'; })
+            .reduce(function (sum, t) { return sum + Number(t.amount || 0); }, 0);
+        var funds = [
+            ['实付', order ? (orderPaid ? (order.priceSnapshot != null ? order.priceSnapshot : order.paidAmount) : 0) : null],
+            ['冻结', order ? (order.frozen != null ? order.frozen : 0) : null],
+            ['已退', order ? Math.max(refundedSum, Number(order.refundedAmount || 0)).toFixed(2) : null],
+            ['当前可退', quote ? quote.maxRefundNow.toFixed(2) : null]
+        ];
+        var refundNote = quoteHint || (refundCompleted ? '退款已完成。' : !order ? '暂无可用的退款报价。' : refundLocked ? '请等待退款处理完成。'
+            : dCode === 2 ? '投放中暂不可申请退款，请先暂停投放。' : '当前无可用报价。退款条件及金额以服务端为准。');
+        var payText = !order ? (ad.payStatus === 'unpaid' ? '未支付' : '状态待确认')
+            : ({ paid: '已支付', partial_refunded: '已支付', refunded: '已支付', unpaid: '待支付', failed: '支付失败', closed: '已关闭' }[order.payStatus] || '状态未知');
+        var orderHtml =
+            '<section class="adw-sec"><h3>订单与资金</h3>' +
+            '<dl class="adw-funds">' + funds.map(function (f) {
+                return '<div><dt>' + f[0] + '</dt><dd>' + esc(money(f[1])) + (f[1] != null ? ' <small>USDT</small>' : '') + '</dd></div>';
+            }).join('') + '</dl>' +
+            '<div class="adw-refund-note"><strong>可退说明</strong><p>' + esc(refundNote) + '</p></div>' +
+            '<p class="adw-order-meta">订单号 ' + esc(order ? order.id : '—') + ' · ' + esc(payText) + '</p></section>';
+        var refundRecordsHtml = orderRefunds.length
+            ? '<section class="adw-sec" data-section="refund"><h3>退款进度</h3>' + orderRefunds.map(function (t) {
+                var finished = t.status === 'approved' || t.status === 'done';
+                return '<div class="adw-refund-record"><strong>' + esc(RF_STATUS[t.status] || '状态未知') + '</strong>' +
+                    '<p>' + esc(t.id) + ' · ' + esc(String(t.amount)) + ' USDT</p>' +
+                    (t.reviewNote ? '<p>' + esc(t.reviewNote) + '</p>' : '') +
+                    (finished && t.reviewedAt ? '<p>' + esc(bj16(t.reviewedAt)) + '</p>' : '') +
+                    (finished ? '<a href="transactions.html">查看钱包流水</a>' : '') + '</div>';
+            }).join('') + '</section>'
+            : '';
+
+        /* 详情顶部照线上：
+         * Web（SettingsAds.vue）：状态、标题、品牌、「广告 ID · 广告位」在上，下面按素材逐张列出（带名称，点开看大图）
+         * H5（AdsCenterView.vue）：审核 / 投放两个状态标签、标题、品牌、排期；文案、驳回原因、「广告素材」图集；不展示「投放信息」「订单与资金」，
+         *   这些在「查看订单统计与退款」里看 */
+        var webDetail = !!(global.FLAdLanding && FLAdLanding.isWebContext && FLAdLanding.isWebContext());
+        var detailMats = (ad.materials || []).filter(Boolean);
+        /* 原型老种子只有 materialUrl、没有 materials：按一张素材显示（线上详情总会返回 materials） */
+        if (!detailMats.length && ad.materialUrl) detailMats = [{ url: ad.materialUrl, kind: /\.(mp4|webm)(\?|$)/i.test(ad.materialUrl) ? 'video' : 'image', role: '' }];
+        function detailMaterialCards() {
+            var specs = null;
+            var roleOf = function (m) { return m && m.role; };
+            if (ad.slotCode === 'home_banner' || detailMats.some(function (m) { return /^(web_banner|h5_chip|h5_popup)$/.test(roleOf(m)); })) {
+                specs = [['web_banner', 'Web 横幅'], ['h5_chip', 'H5 图章'], ['h5_popup', 'H5 弹框']];
+            } else if (ad.slotCode === 'live_room' || detailMats.some(function (m) { return /^live_/.test(roleOf(m)); })) {
+                specs = [['live_web', 'Web 横幅'], ['live_entry', 'H5 入口图'], ['live_detail', 'H5 详情图']];
+            }
+            if (specs) {
+                return specs.map(function (sp, i) {
+                    var m = detailMats.filter(function (x) { return x.role === sp[0]; })[0];
+                    if (!m && i === 0) m = detailMats.filter(function (x) { return !x.role; })[0];
+                    return { label: sp[1], role: sp[0], m: m || null };
+                });
+            }
+            var imgN = 0;
+            return detailMats.map(function (m, i) {
+                return { label: m.kind === 'video' ? (webDetail ? '广告视频' : '素材 ' + (i + 1)) : (webDetail ? '广告图片 ' + (++imgN) : '素材 ' + (i + 1)), role: '', m: m };
+            });
         }
-        var refundMetric = (refundQuote && refundQuote.ok) ? refundQuote.maxRefundNow.toFixed(2) : '—';
-        var formulaBlock = '';
-        if (refundQuote && refundQuote.ok) {
-            formulaBlock =
-                '<div class="ad-detail-formula">' +
-                '<strong>可退说明</strong>' +
-                '已消耗 <b>' + refundQuote.consumedDays + '</b> / ' + refundQuote.durationDays + ' 天，剩余 <b>' + refundQuote.remainingDays + '</b> 天。' +
-                (ad.deliveryStatus === 'paused' ? '（暂停期间消耗进度冻结）' : '') +
-                '<br>公式：' + esc(refundQuote.formulaText) +
-                '<br>本次最多可申请 <b>' + refundQuote.maxRefundNow.toFixed(2) + ' USDT</b>' +
-                (ticket && ticket.status === 'pending' ? ' · 已有一笔待审申请 ' + ticket.amount + ' USDT' : '') +
-                '</div>';
-        }
-        var orderHtml = order
-            ? '<div class="ad-detail-section">' +
-                '<div class="ad-detail-section-hd">订单与资金</div>' +
-                '<div class="ad-detail-metrics">' +
-                '<div><span>实付</span><b>' + (order.paidAmount || 0) + ' <small>USDT</small></b></div>' +
-                '<div><span>冻结</span><b>' + (order.frozen || 0) + ' <small>USDT</small></b></div>' +
-                '<div><span>已退</span><b>' + (order.refundedAmount || 0) + ' <small>USDT</small></b></div>' +
-                '<div><span>当前可退</span><b>' + refundMetric + (refundMetric !== '—' ? ' <small>USDT</small>' : '') + '</b></div>' +
+        var cardsList = detailMaterialCards();
+        var headHtml;
+        if (webDetail) {
+            headHtml =
+                '<div class="adw-hero">' +
+                '<div class="adw-hero-main">' +
+                '<span class="adw-status" data-status="' + esc(statusKey) + '">' + esc(statusText) + '</span>' +
+                '<h3 class="adw-title">' + esc(ad.title || ad.name) + '</h3>' +
+                (ad.brandName ? '<p class="adw-brand">' + esc(ad.brandName) + '</p>' : '') +
+                '<p class="adw-meta">广告 ID ' + esc(ad.id) + ' · ' + esc(slotNamesOf(ad)) + '</p>' +
                 '</div>' +
-                formulaBlock +
-                '<div class="ad-detail-kv">' +
-                '<div><span>订单号</span><strong>' + esc(order.id) + '</strong></div>' +
-                '<div><span>支付状态</span><strong>' + esc(payStatusLabel) + '</strong></div>' +
-                ((ad.payStatus === 'unpaid' || ad.payStatus === 'failed') &&
-                    FLAdStore.getOrders(UID()).some(function (o) { return o.adId === id && o.payStatus === 'refunded'; })
-                    ? '<div><span>说明</span><strong>原订单已退回余额，请按新套餐重新支付</strong></div>'
-                    : '') +
-                (refundQuote && refundQuote.ok
-                    ? '<div><span>消耗进度</span><strong>' + refundQuote.consumedDays + ' / ' + refundQuote.durationDays + ' 天</strong></div>' +
-                      '<div><span>剩余天数</span><strong>' + refundQuote.remainingDays + ' 天</strong></div>'
-                    : '') +
-                '</div></div>'
-            : '<div class="ad-detail-section"><div class="ad-detail-section-hd">订单与资金</div><p class="ad-muted" style="margin:0">暂无订单</p></div>';
+                '<section class="adw-materials" aria-label="广告展示素材">' +
+                (cardsList.length ? cardsList.map(function (c) {
+                    var url = c.m && c.m.url;
+                    var isV = c.m && c.m.kind === 'video';
+                    return '<figure class="adw-material"><figcaption>' + esc(c.label) + '</figcaption>' +
+                        (url
+                            ? '<button type="button" class="adw-media-trigger" data-media="' + esc(url) + '" data-kind="' + (isV ? 'video' : 'image') + '" aria-label="预览' + esc(c.label) + '">' +
+                                (isV ? '<video src="' + esc(url) + '" muted playsinline preload="metadata"></video>' : '<img src="' + esc(url) + '" alt="">') +
+                                '<i class="fa-solid ' + (isV ? 'fa-play' : 'fa-magnifying-glass-plus') + '" aria-hidden="true"></i></button>'
+                            : '<p class="ad-muted">详情未返回此素材</p>') +
+                        '</figure>';
+                }).join('') : '<p class="ad-muted">详情未返回广告素材。</p>') +
+                '</section></div>';
+        } else {
+            var auditMap = { none: '草稿', draft: '草稿', pending_review: '待审核', approved: '审核通过', rejected: '已驳回' };
+            var delivMap = { pending_start: '待开始', delivering: '投放中', active: '投放中', paused: '已暂停', ended: '已结束', removed: '已下架' };
+            var aLabel = auditMap[ad.auditStatus] || '—';
+            var dLabel = ['未排期', '待开始', '投放中', '已暂停', '已结束', '已下架'][dCode];
+            /* 照线上 adDateLabel：按北京时间显示「YYYY-MM-DD HH:mm」 */
+            var dt = function (v) {
+                if (!v) return '';
+                var d0 = new Date(v);
+                if (isNaN(d0.getTime())) return String(v).slice(0, 16).replace('T', ' ');
+                return d0.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false }).slice(0, 16);
+            };
+            headHtml =
+                '<header class="adh-heading"><div class="adh-status">' +
+                '<span class="adh-chip"' + (ad.auditStatus === 'pending_review' ? ' data-state="pending"' : '') + '>' + esc(aLabel) + '</span>' +
+                '<span class="adh-chip"' + (dLabel === '投放中' ? ' data-state="active"' : '') + '>' + esc(dLabel) + '</span>' +
+                '</div><h2>' + esc(ad.title || ad.name) + '</h2>' +
+                (ad.brandName ? '<p>' + esc(ad.brandName) + '</p>' : '') +
+                (ad.startAt ? '<p>' + esc(dt(ad.startAt)) + ' — ' + esc(dt(ad.endAt) || '—') + '</p>' : '') +
+                '</header>' +
+                '<p class="adh-landing"><span>落地方式</span>' + esc(landingSummary(ad)) + '</p>' +
+                (ad.copy ? '<p class="adh-copy">' + esc(ad.copy) + '</p>' : '') +
+                (ad.auditStatus === 'rejected' && ad.rejectReason
+                    ? '<div class="adh-rejection"><strong><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> 审核驳回原因</strong><p>' + esc(ad.rejectReason) + '</p></div>' : '') +
+                (cardsList.some(function (c) { return c.m && c.m.url; })
+                    ? '<div class="adh-materials"><h3>广告素材</h3><div class="adh-gallery">' + cardsList.filter(function (c) { return c.m && c.m.url; }).map(function (c) {
+                        var isV = c.m.kind === 'video';
+                        return '<figure' + (c.role === 'web_banner' || c.role === 'live_web' ? ' class="wide"' : '') + '><div class="adh-media">' +
+                            (isV ? '<video src="' + esc(c.m.url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + esc(c.m.url) + '" alt="' + esc(c.label) + '" loading="lazy">') +
+                            '</div><figcaption>' + esc(c.label) + '</figcaption></figure>';
+                    }).join('') + '</div></div>' : '') +
+                sourceLinksHtml(ad, true);
+        }
+
+        var landingShort = (function () {
+            var v = global.FLAdLanding ? FLAdLanding.landingValue(ad) : ad.landingType;
+            return { external: '外部网页', creator: '创作者主页', creator_subscribe: '创作者主页 · 自动弹出订阅', live: '直播间（直播间加热）', product: '数字商品', creator_card: '创作者卡片' }[v] || landingSummary(ad);
+        })();
+        var pkgDays = order && (order.durationDays || order.days);
+        var pkgName = (order && order.packageName) || ad.packageName || '';
+        var pkgText = pkgName ? pkgName + (pkgDays && !new RegExp(pkgDays + '\\s*天').test(pkgName) ? ' · ' + pkgDays + ' 天' : '') : '—';
+        var isFeedAd = (FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) || ad.slotCode === 'feed_video';
+        var webBody = !webDetail ? '' :
+            (statusHint
+                ? '<div class="adw-notice' + (noticeRejected ? ' is-rejected' : '') + '" data-section="review"><i class="fa-solid ' + (noticeRejected ? 'fa-circle-exclamation' : 'fa-circle-info') + '" aria-hidden="true"></i>' +
+                  '<div><strong>' + esc(refundCompleted ? '已退款' : refundLocked ? '退款处理中' : statusText) + '</strong><p>' + esc(statusHint) + '</p></div></div>'
+                : '') +
+            '<div class="adw-sections">' +
+            '<section class="adw-sec" data-section="delivery"><h3>投放信息</h3>' +
+            (dCode === 3 && quote ? '<p class="ad-muted adw-hint">' + esc(quoteHint) + '</p>' : '') +
+            '<dl class="adw-fields">' +
+            '<div><dt>套餐</dt><dd>' + esc(pkgText) + '</dd></div>' +
+            '<div><dt>排期</dt><dd>' + esc(ad.startAt && ad.endAt ? bj16(ad.startAt) + ' 至 ' + bj16(ad.endAt) : '暂无投放排期') + '</dd></div>' +
+            '<div><dt>广告位</dt><dd>' + esc(slotNamesOf(ad)) + '</dd></div>' +
+            '<div><dt>落地方式</dt><dd>' + esc(landingShort) + '</dd></div>' +
+            landingTargetRow(ad) +
+            '<div><dt>对外标题</dt><dd>' + esc(ad.title || ad.name || '—') + '</dd></div>' +
+            (ad.copy ? '<div><dt>信息流文案</dt><dd class="adw-copy">' + esc(ad.copy) + '</dd></div>' : '') +
+            (ad.landingType === 'external' && ad.landingUrl ? '<div><dt>落地地址</dt><dd>' + esc(ad.landingUrl) + '</dd></div>' : '') +
+            '</dl></section>' +
+            sourceLinksHtml(ad, false) +
+            orderHtml + refundRecordsHtml +
+            '</div>';
+        var webActions = !webDetail ? '' :
+            '<p class="form-error adw-op-error" id="adOpError" role="alert" hidden></p>' +
+            '<div id="adDetailStatsAnchor"></div>' +
+            (aCode === 2 && order ? '<button type="button" class="adw-action adw-stats" data-ad-act="stats"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>查看投放数据</button>' : '') +
+            (!refundLocked
+                ? '<footer class="adw-actions" id="adDetailFooter">' +
+                  (editableWeb ? '<button type="button" class="adw-action" data-ad-act="edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>修改</button>' : '') +
+                  (aCode === 0 && !refundCompleted ? '<button type="button" class="adw-action is-primary" data-ad-act="pay"><i class="fa-solid fa-wallet" aria-hidden="true"></i>' + (order ? '查看支付状态' : '选择套餐') + '</button>' : '') +
+                  (editableWeb && aCode === 3 && orderPaid ? '<button type="button" class="adw-action is-primary" data-ad-act="resubmit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>重新提交审核</button>' : '') +
+                  (aCode === 2 && (dCode === 2 || dCode === 3)
+                    ? '<button type="button" class="adw-action ' + (dCode === 2 ? 'adw-pause' : 'adw-resume') + '" data-ad-act="' + (dCode === 2 ? 'pause' : 'resume') + '"><i class="fa-solid ' + (dCode === 2 ? 'fa-pause' : 'fa-play') + '" aria-hidden="true"></i>' + (dCode === 2 ? '暂停投放' : '恢复投放') + '</button>' : '') +
+                  (canRefund ? '<button type="button" class="adw-plain" data-ad-act="refund">申请退款</button>' : '') +
+                  (dCode === 4 || dCode === 5 ? '<button type="button" class="adw-action adw-remove" data-ad-act="delete"><i class="fa-solid fa-trash-can" aria-hidden="true"></i>删除</button>' : '') +
+                  '</footer>'
+                : '');
+        var h5Actions = webDetail ? '' :
+            ((order || editableH5 || dCode === 2 || dCode === 3)
+                ? '<div class="adh-actions">' +
+                  (order ? '<button type="button" class="adh-order" data-ad-act="stats">查看订单统计与退款 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>' : '') +
+                  (editableH5 ? '<button type="button" data-ad-act="edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> 编辑广告</button>' : '') +
+                  (dCode === 2 || dCode === 3
+                    ? '<button type="button"' + (dCode === 2 ? ' class="adh-pause"' : '') + ' data-ad-act="' + (dCode === 2 ? 'pause' : 'resume') + '"><i class="fa-solid ' + (dCode === 2 ? 'fa-pause' : 'fa-play') + '" aria-hidden="true"></i> ' + (dCode === 2 ? '暂停投放' : '恢复投放') + '</button>' : '') +
+                  '</div>'
+                : '') +
+            '<div class="adh-rejection" id="adOpError" role="alert" tabindex="-1" hidden></div>';
 
         root.innerHTML =
-            '<div class="ad-detail">' +
-            '<div class="ad-detail-top">' +
-            '<div class="ad-detail-cover">' + coverHtml + '</div>' +
-            '<div class="ad-detail-main">' +
-            '<div class="ad-detail-badges">' + statusHtml + '</div>' +
-            '<h2 class="ad-detail-name">' + esc(ad.name) + '</h2>' +
-            '<p class="ad-detail-meta">' + esc(ad.id) + ' · v' + esc(String(ad.contentVersion || 1)) + ' · ' + esc(slotNamesOf(ad)) + '</p>' +
-            '</div></div>' +
-            alertHtml +
-            '<div class="ad-detail-section">' +
-            '<div class="ad-detail-section-hd">投放信息</div>' +
-            '<div class="ad-detail-kv">' +
-            '<div><span>套餐</span><strong>' + esc(ad.packageName || (order && order.packageName) || '—') + '</strong></div>' +
-            '<div><span>排期</span><strong>' + esc(fmtDateRange(ad.startAt, ad.endAt)) + '</strong></div>' +
-            '<div><span>广告位</span><strong>' + esc(slotNamesOf(ad)) + '</strong></div>' +
-            '<div><span>有效曝光</span><strong>' +
-            esc(String((ad.stats && ad.stats.effectiveImpressions) || (FLAdService.effectiveImpressionCount && FLAdService.effectiveImpressionCount(ad.id)) || 0)) +
-            ' / ' + esc(String(ad.effectiveImpressions || (order && order.effectiveImpressions) || '—')) + ' 次（共享总池）</strong></div>' +
-            '<div><span>落地</span><strong>' + esc(ad.landingType === 'creator' || ad.landingType === 'live' ? '主播主页' : (ad.landingType === 'external' ? '外部网页' : (ad.landingType || '—'))) + '</strong></div>' +
-            (!(FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) && ad.slotCode !== 'feed_video'
-                ? '<div><span>对外标题</span><strong class="ad-muted">当前广告位不展示标题</strong></div>'
-                : '<div><span>对外标题</span><strong>' + esc(ad.title || '—') + '</strong></div>') +
-            (!(FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) && ad.slotCode !== 'feed_video'
-                ? '<div><span>信息流文案</span><strong class="ad-muted">当前广告位不展示文案</strong></div>'
-                : '<div><span>信息流文案</span><strong>' + esc(ad.copy || '—') + '</strong></div>') +
-            '</div></div>' +
-            orderHtml +
-            '<div class="ad-detail-section ad-edit-panel" id="adEditPanel" hidden>' +
-            '<div class="ad-detail-section-hd">修改广告内容</div>' +
-            '<p class="ad-muted" style="margin:0 0 12px">' +
-            (ad.auditStatus === 'rejected'
-                ? '驳回后可改素材文案；若要换套餐，原订单（未开投）将退回余额并当场扣新套餐款，成功后可再提审。'
-                : '已通过的广告须先暂停再改；修改标题/文案后需重新审核。') +
-            '</p>' +
-            ((FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) || ad.slotCode === 'feed_video'
-                ? '<div class="ad-field" id="adEditBrandLogoField"><label>品牌头像 / LOGO</label>' +
-                  '<p class="ad-muted ad-field-help">信息流顶栏展示；正方形 JPG / PNG / WebP，边长 ≥ 200px</p>' +
-                  '<div class="ad-brand-logo-row" id="adEditBrandLogoRow">' +
-                  '<div class="ad-brand-logo-preview' + (ad.brandLogoUrl ? ' has-logo' : '') + '" id="adEditBrandLogoPreview"' +
-                  (ad.brandLogoUrl ? ' style="background-image:url(\'' + esc(ad.brandLogoUrl).replace(/'/g, '%27') + '\')"' : '') + '>' +
-                  (ad.brandLogoUrl ? '' : '<i class="fa-regular fa-image"></i>') + '</div>' +
-                  '<div class="ad-brand-logo-actions">' +
-                  '<input type="file" id="adEditBrandLogoInput" accept="image/jpeg,image/png,image/webp" hidden>' +
-                  '<button type="button" class="btn btn-secondary btn-sm" id="adEditBrandLogoPick"><i class="fa-solid fa-upload"></i> 更换 LOGO</button>' +
-                  '</div></div></div>'
-                : '') +
-            ((FLAdService.adHasSlot && FLAdService.adHasSlot(ad, 'feed_video')) || ad.slotCode === 'feed_video'
-                ? '<div class="ad-field"><label for="adEditTitle">对外标题</label>' +
-                  '<input id="adEditTitle" type="text" maxlength="80" value="' + esc(ad.title || '') + '" autocomplete="off"></div>' +
-                  '<div class="ad-field"><label for="adEditCopy">文案</label>' +
-                  '<textarea id="adEditCopy" rows="3" maxlength="500" placeholder="信息流文案">' + esc(ad.copy || '') + '</textarea></div>'
-                : '') +
-            (ad.landingType === 'external'
-                ? '<div class="ad-field"><label for="adEditUrl">落地页链接</label>' +
-                  '<input id="adEditUrl" type="url" value="' + esc(ad.landingUrl || '') + '" placeholder="https://" autocomplete="off"></div>'
-                : '') +
-            (ad.auditStatus === 'rejected' || ad.auditStatus === 'draft' || ad.auditStatus === 'none'
-                ? '<div class="ad-field"><label for="adEditPkg">套餐</label><select id="adEditPkg" class="ad-select-native"></select>' +
-                  '<p class="ad-muted ad-field-help">更换套餐会同步广告位与排期，并当场完成新套餐支付</p></div>' +
-                  '<div class="ad-field"><label for="adEditStart">投放开始时间</label>' +
-                  '<input id="adEditStart" type="datetime-local"></div>'
-                : '') +
-            '<div class="ad-step-actions" style="margin-top:8px">' +
-            '<button type="button" class="btn btn-secondary" id="adEditCancel">取消</button>' +
-            '<button type="button" class="btn btn-primary" id="adEditSave">保存</button>' +
-            '</div></div>' +
+            '<div class="ad-detail' + (webDetail ? ' adw-detail' : ' adh-detail') + '">' +
+            headHtml + webBody +
+            editFormHtml(ad, webDetail, { statusHint: aCode === 3 ? statusHint : '', isFeed: isFeedAd, order: order, aCode: aCode, dCode: dCode }) +
+            webActions + h5Actions +
+            (webDetail ? '' : '<div id="adDetailStatsAnchor"></div>') +
             '<div class="ad-detail-section ad-refund-panel" id="adRefundPanel" hidden>' +
-            '<div class="ad-detail-section-hd">申请退款</div>' +
-            '<p class="ad-muted ad-refund-hint" id="adRefundHint">请填写申请理由，提交后由财务审核；暂停不会自动退款。</p>' +
-            '<div class="ad-field"><label for="adRefundReason">申请理由 <span style="color:#f87171">*</span></label>' +
-            '<textarea id="adRefundReason" rows="3" maxlength="200" placeholder="例如：活动取消、素材需更换、暂时不投放…"></textarea></div>' +
+            '<div class="ad-detail-section-hd">退款与进度</div>' +
+            '<p class="ad-muted ad-refund-hint" id="adRefundHint"></p>' +
+            '<p class="ad-muted ad-refund-hint">提交退款申请后，广告的投放和结算会受到限制，退款需审核处理。</p>' +
+            '<div class="ad-field"><label for="adRefundReason">退款原因（4–200 字）</label>' +
+            '<textarea id="adRefundReason" rows="3" minlength="4" maxlength="200"></textarea></div>' +
             '<div class="ad-step-actions">' +
-            '<button type="button" class="btn btn-secondary" id="adRefundCancel">取消</button>' +
-            '<button type="button" class="btn btn-primary" id="adRefundSubmit">提交申请</button>' +
+            '<button type="button" class="btn btn-secondary" id="adRefundCancel">关闭</button>' +
+            '<button type="button" class="btn btn-primary" id="adRefundSubmit">提交退款申请</button>' +
             '</div></div>' +
-            (ad.versions && ad.versions.length
-                ? '<p class="ad-detail-foot">内容变更将重新审核 · 已有 ' + ad.versions.length + ' 个历史版本</p>'
-                : '') +
             '</div>';
 
-        qs('#adBtnStats') && (qs('#adBtnStats').onclick = function () { adGo('stats', { id: id }); });
-        qs('#adBtnPause') && (qs('#adBtnPause').onclick = function () {
-            if (!confirm('暂停后停止展示；剩余投放天数冻结，恢复时结束时间顺延。暂停不自动退款。确认？')) return;
-            var r = FLAdService.pauseAd(id, '用户暂停');
-            toast(r.ok ? '已暂停，剩余天数已冻结' : r.message);
-            if (r.ok) initDetail({ id: id });
+        root.querySelectorAll('[data-ad-copy-link]').forEach(function (btn) {
+            btn.onclick = function () {
+                copyToClipboard(btn.getAttribute('data-ad-copy-link'), function (ok) {
+                    toast(ok ? '链接已复制' : '复制失败，请手动选中链接复制');
+                });
+            };
         });
-        qs('#adBtnResume') && (qs('#adBtnResume').onclick = function () {
-            var r = FLAdService.resumeAd(id);
-            if (r.ok) {
-                var tip = '已恢复投放';
-                if (r.data && r.data.endAt) tip += '，结束时间已顺延至 ' + String(r.data.endAt).slice(0, 16).replace('T', ' ');
-                toast(tip);
-                initDetail({ id: id });
-            } else toast(r.message);
+        /* 照线上 Web：点素材看大图（detail-media-dialog），右上「关闭」 */
+        root.querySelectorAll('.adw-media-trigger').forEach(function (btn) {
+            btn.onclick = function () {
+                var url = btn.getAttribute('data-media');
+                var isV = btn.getAttribute('data-kind') === 'video';
+                var dlg = document.createElement('div');
+                dlg.className = 'adw-media-dialog';
+                dlg.setAttribute('role', 'dialog');
+                dlg.setAttribute('aria-label', '广告素材预览');
+                dlg.innerHTML = '<div class="adw-media-content"><button type="button" class="btn btn-secondary btn-sm" aria-label="关闭素材预览">关闭</button>' +
+                    (isV ? '<video src="' + esc(url) + '" controls autoplay playsinline></video>' : '<img src="' + esc(url) + '" alt="广告素材大图">') + '</div>';
+                var close = function () { dlg.remove(); document.removeEventListener('keydown', onKey); };
+                var onKey = function (e) { if (e.key === 'Escape') close(); };
+                dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+                dlg.querySelector('button').onclick = close;
+                document.addEventListener('keydown', onKey);
+                document.body.appendChild(dlg);
+                dlg.querySelector('button').focus();
+            };
         });
-        var editBrandLogoUrl = ad.brandLogoUrl || '';
-        function syncEditBrandLogoPreview() {
-            var preview = qs('#adEditBrandLogoPreview');
-            if (!preview) return;
-            if (editBrandLogoUrl) {
-                preview.style.backgroundImage = "url('" + String(editBrandLogoUrl).replace(/'/g, '%27') + "')";
-                preview.classList.add('has-logo');
-                preview.innerHTML = '';
-            } else {
-                preview.style.backgroundImage = '';
-                preview.classList.remove('has-logo');
-                preview.innerHTML = '<i class="fa-regular fa-image"></i>';
+        /* 照线上：「查看投放数据」（Web）在详情里展开；H5「查看订单统计与退款」在详情下方展开「统计与退款」 */
+        function openStats() {
+            var box = qs('#adDetailStats');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'adDetailStats';
+                box.className = 'ad-detail-section';
+                var anchor = qs('#adDetailStatsAnchor');
+                if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor);
+                else root.appendChild(box);
             }
+            box.innerHTML = webDetail ? detailStatsHtml(FLAdStore.getAd(id)) : h5ReportingHtml(FLAdStore.getAd(id));
+            if (!webDetail) bindH5Reporting(box, id);
+            try { box.scrollIntoView({ behavior: 'smooth', block: webDetail ? 'nearest' : 'start' }); } catch (eS) { /* ignore */ }
         }
-        qs('#adEditBrandLogoPick') && (qs('#adEditBrandLogoPick').onclick = function () {
-            var input = qs('#adEditBrandLogoInput');
-            if (input) input.click();
-        });
-        qs('#adEditBrandLogoInput') && (qs('#adEditBrandLogoInput').onchange = function () {
-            var input = qs('#adEditBrandLogoInput');
-            var file = input && input.files && input.files[0];
-            if (input) input.value = '';
-            if (!file) return;
-            readBrandLogoFile(file).then(function (item) {
-                editBrandLogoUrl = item.url;
-                syncEditBrandLogoPreview();
-                toast('品牌 LOGO 已更新，保存后生效');
-            }).catch(function (err) {
-                toast((err && err.message) || 'LOGO 上传失败');
-            });
-        });
-        qs('#adBtnEdit') && (qs('#adBtnEdit').onclick = function () {
-            var panel = qs('#adEditPanel');
-            if (!panel) return;
-            panel.hidden = false;
-            editBrandLogoUrl = (FLAdStore.getAd(id) || ad).brandLogoUrl || editBrandLogoUrl;
-            syncEditBrandLogoPreview();
-            var pkgSel = qs('#adEditPkg');
-            if (pkgSel) {
-                var codes = (FLAdService.normalizeSlotCodes && FLAdService.normalizeSlotCodes(ad)) || [ad.slotCode];
-                var daysList = (FLAdService.availablePackageDays && FLAdService.availablePackageDays(codes)) || [];
-                var curPkg = ad.packageId || '';
-                var opts = daysList.map(function (days) {
-                    var r = FLAdService.composePackageBundle(codes, days);
-                    if (!r.ok) return null;
-                    return r.data;
-                }).filter(Boolean);
-                pkgSel.innerHTML = opts.map(function (b) {
-                    return '<option value="' + esc(b.packageId) + '"' + (b.packageId === curPkg ? ' selected' : '') + '>' +
-                        esc(formatPackageOptionLabel(b)) + '</option>';
-                }).join('');
-                enhanceAdSelect(pkgSel);
-            }
-            var startEl = qs('#adEditStart');
-            if (startEl && ad.startAt) {
-                try {
-                    var d = new Date(ad.startAt);
-                    if (!isNaN(d.getTime())) startEl.value = toDatetimeLocalValue(d);
-                } catch (e2) { /* ignore */ }
-            }
-            try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
-            var titleInput = qs('#adEditTitle');
-            var focusEl = titleInput || qs('#adEditUrl') || qs('#adEditPkg');
-            if (focusEl) focusEl.focus();
-        });
-        qs('#adEditCancel') && (qs('#adEditCancel').onclick = function () {
-            var panel = qs('#adEditPanel');
-            if (panel) panel.hidden = true;
-        });
-        qs('#adEditSave') && (qs('#adEditSave').onclick = function () {
-            var live = FLAdStore.getAd(id) || ad;
-            if (FLAdService.healAdPayOrderConsistency) {
-                live = FLAdService.healAdPayOrderConsistency(id) || live;
-            }
-            var titleEl = qs('#adEditTitle');
-            var copyEl = qs('#adEditCopy');
-            var urlEl = qs('#adEditUrl');
-            var pkgEl = qs('#adEditPkg');
-            var startEl = qs('#adEditStart');
-            var title = titleEl ? String(titleEl.value || '').trim() : '';
-            var copy = copyEl ? String(copyEl.value || '').trim() : '';
-            var liveHasFeed = (FLAdService.adHasSlot && FLAdService.adHasSlot(live, 'feed_video')) || live.slotCode === 'feed_video';
-            if (liveHasFeed && !title) { toast('请填写对外标题'); return; }
-            var packageSwapped = false;
-            var canChangePkg = live.auditStatus === 'rejected' || live.auditStatus === 'draft' || live.auditStatus === 'none';
-            if (pkgEl && canChangePkg) {
-                var pkgId = pkgEl.value;
-                var startVal = live.startAt;
-                var startChanged = false;
-                if (startEl && startEl.value) {
-                    var nextStartMs = new Date(startEl.value).getTime();
-                    if (isNaN(nextStartMs)) {
-                        toast('投放开始时间格式无效');
-                        return;
-                    }
-                    var prevStartMs = live.startAt ? new Date(live.startAt).getTime() : NaN;
-                    startChanged = isNaN(prevStartMs) || Math.abs(nextStartMs - prevStartMs) > 60000;
-                    startVal = new Date(startEl.value).toISOString();
-                }
-                if (startChanged && new Date(startEl.value).getTime() <= Date.now()) {
-                    toast('投放开始时间须晚于当前时间');
-                    return;
-                }
-                if (pkgId !== live.packageId || startChanged) {
-                    var pr = FLAdService.changePackageOnRejected(id, pkgId, startVal);
-                    if (!pr.ok) { toast(pr.message || '保存失败'); return; }
-                    packageSwapped = !!(pr.data && pr.data.paid);
-                    live = FLAdStore.getAd(id) || live;
-                }
-            }
-            if (liveHasFeed && !editBrandLogoUrl) { toast('请上传品牌头像 / LOGO'); return; }
-            var patch = {};
-            if (liveHasFeed) {
-                patch.title = title;
-                patch.copy = copy;
-                patch.brandLogoUrl = editBrandLogoUrl;
-            } else {
-                patch.title = '';
-                patch.copy = '';
-                patch.brandLogoUrl = '';
-            }
-            if (urlEl) patch.landingUrl = String(urlEl.value || '').trim();
-            var r = FLAdService.updateAdContent(id, patch);
-            if (!r.ok) { toast(r.message || '保存失败'); return; }
-            if (packageSwapped) {
-                toast('套餐已更换并完成支付，请点击「重新提交审核」');
-            } else if (live.auditStatus === 'rejected') {
-                toast('已保存，请点击「重新提交审核」');
-            } else if (r.data && r.data.reReview && live.payStatus === 'paid') {
-                var sr = FLAdService.submitForReview(id);
-                toast(sr.ok ? '已保存并重新提交审核' : ('已保存，但提交审核失败：' + sr.message));
-            } else {
-                toast('已保存');
-            }
-            initDetail({ id: id });
-        });
-        qs('#adBtnPay') && (qs('#adBtnPay').onclick = function () {
-            toast('创建广告须在支付成功后生成，详情页不再支持补支付');
-        });
-        qs('#adBtnResubmit') && (qs('#adBtnResubmit').onclick = function () {
-            var r = FLAdService.submitForReview(id);
-            toast(r.ok ? '已重新提交审核' : r.message);
-            if (r.ok) initDetail({ id: id });
-        });
-        qs('#adBtnRefund') && (qs('#adBtnRefund').onclick = function () {
+        function showOpError(title, msg) {
+            var el = qs('#adOpError');
+            if (!el) { toast(msg); return; }
+            el.innerHTML = webDetail ? esc(msg) : '<strong>' + esc(title) + '</strong><p>' + esc(msg) + '</p>';
+            el.hidden = false;
+            try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); } catch (eF) { /* ignore */ }
+        }
+        /* 照线上：暂停 / 恢复不弹确认，成功后刷新详情；失败在详情里提示（H5「暂停投放失败」「恢复投放失败」） */
+        function toggleDelivery(pausing) {
+            var r = pausing ? FLAdService.pauseAd(id, '用户暂停') : FLAdService.resumeAd(id);
+            if (r.ok) { initDetail({ id: id }); return; }
+            showOpError(pausing ? '暂停投放失败' : '恢复投放失败', r.message || '请求失败，请重试');
+        }
+        function openRefundPanel() {
             var orderRow = FLAdStore.getOrders(UID()).filter(function (o) { return o.adId === id; })[0];
             if (!orderRow) { toast('无关联订单'); return; }
             var q = FLAdService.syncOrderRefundable(orderRow.id);
@@ -2703,8 +3023,9 @@
             var panel = qs('#adRefundPanel');
             var hint = qs('#adRefundHint');
             if (hint) {
-                hint.innerHTML = '本次最多可退 <b>' + q.maxRefundNow.toFixed(2) + ' USDT</b>。' +
-                    esc(q.formulaText) + '。请填写申请理由后提交，财务审核通过后到账。';
+                /* 照线上 refundEstimateLead/Amount/Tail；预计扣除 = 按有效曝光已结算的金额（§13.5），手续费 0% */
+                hint.innerHTML = '已消耗 ' + q.consumedDays + ' 天，剩余 ' + q.remainingDays + ' 天；预计退回 <b>' + q.maxRefundNow.toFixed(2) + ' USDT</b>' +
+                    '，预计扣除 ' + (q.settledAmount != null ? q.settledAmount.toFixed(2) : '0.00') + ' USDT，手续费比例 ' + Math.round((q.feeRate || 0) * 100) + '%。最终金额以服务端审核及处理结果为准。';
             }
             if (panel) {
                 panel.hidden = false;
@@ -2713,7 +3034,7 @@
             var reasonEl = qs('#adRefundReason');
             if (reasonEl) { reasonEl.value = ''; reasonEl.focus(); }
             panel && (panel._refundOrderId = orderRow.id);
-        });
+        }
         qs('#adRefundCancel') && (qs('#adRefundCancel').onclick = function () {
             var panel = qs('#adRefundPanel');
             if (panel) panel.hidden = true;
@@ -2728,107 +3049,61 @@
             if (!orderId) { toast('无关联订单'); return; }
             var reasonEl = qs('#adRefundReason');
             var reason = reasonEl ? String(reasonEl.value || '').trim() : '';
-            if (!reason || reason.length < 4) { toast('请填写退款申请理由（至少 4 个字）'); return; }
+            if (!reason || reason.length < 4) { toast('请填写退款原因（4–200 字）'); return; }
             var r = FLAdService.requestRefund(orderId, reason);
             toast(r.ok ? '退款申请已提交，等待财务审核' : r.message);
             if (r.ok) initDetail({ id: id });
         });
-        qs('#adBtnRemove') && (qs('#adBtnRemove').onclick = function () {
-            if (!confirm('下架后广告立即停止展示，且不可恢复（暂停可恢复，下架需新建）。确认下架？')) return;
-            var r = FLAdService.removeAd(id, '用户主动下架');
-            toast(r.ok ? '已下架，投放状态已更新' : r.message);
-            if (r.ok) initDetail({ id: id });
+        root.querySelectorAll('[data-ad-act]').forEach(function (btn) {
+            btn.onclick = function () {
+                var act = btn.getAttribute('data-ad-act');
+                if (act === 'stats') openStats();
+                else if (act === 'pause') toggleDelivery(true);
+                else if (act === 'resume') toggleDelivery(false);
+                else if (act === 'edit') toggleEditForm(btn);
+                else if (act === 'refund') openRefundPanel();
+                else if (act === 'pay') toast('原型：广告在支付成功后才生成，支付流程见「创建广告」第 5 步');
+                else if (act === 'resubmit') {
+                    var r = FLAdService.submitForReview(id);
+                    if (r.ok) initDetail({ id: id });
+                    else showOpError('重新提交审核失败', r.message);
+                } else if (act === 'delete') {
+                    if (!confirm('从我的广告列表删除这条广告？订单和投放记录仍会保留。')) return;
+                    var d = FLAdService.deleteAdForUser(id);
+                    if (d.ok) adGo('center');
+                    else showOpError('删除失败', d.message || '删除失败');
+                }
+            };
         });
-        qs('#adBtnDelete') && (qs('#adBtnDelete').onclick = function () {
-            if (!confirm('删除后将从你的广告列表移除。订单、投放与审核记录由平台后台留档，不会物理删除。确认删除？')) return;
-            var r = FLAdService.deleteAdForUser(id);
-            toast(r.ok ? '已从列表删除' : r.message);
-            if (r.ok) adGo('center');
+        bindEditForm(root, id, webDetail, {
+            onSaved: function () { initDetail({ id: id }); },
+            onToggle: function (open) {
+                var footer = qs('#adDetailFooter');
+                if (footer) footer.hidden = !!open;
+                var edBtn = root.querySelector('[data-ad-act="edit"]');
+                if (edBtn && !webDetail) edBtn.innerHTML = open ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i> 收起编辑' : '<i class="fa-solid fa-pen" aria-hidden="true"></i> 编辑广告';
+            }
         });
-        /*
-         * 详情底栏按钮矩阵（以 WEB 为准，H5 共用同一套显隐；以 resolvePrimaryStatus 为准）
-         * 待审核           → 申请退款
-         * 待开始           → 数据、申请退款
-         * 投放中           → 数据、暂停
-         * 已暂停           → 数据、恢复、修改、申请退款
-         * 退款审核中       → 仅「数据」
-         * 审核失败         → 修改、重新提交审核、申请退款
-         * 已结束 / 已下架  → 数据、删除
-         * 用户侧不下架；投放中须先暂停再退款
-         */
+        function toggleEditForm() {
+            var form = qs('#adEditForm');
+            if (!form) return;
+            var open = form.hidden;
+            form.hidden = !open;
+            var footer = qs('#adDetailFooter');
+            if (footer) footer.hidden = open;
+            var edBtn = root.querySelector('[data-ad-act="edit"]');
+            if (edBtn && !webDetail) edBtn.innerHTML = open ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i> 收起编辑' : '<i class="fa-solid fa-pen" aria-hidden="true"></i> 编辑广告';
+            if (open) {
+                try { form.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (eE) { /* ignore */ }
+                var t0 = form.querySelector('#adEditTitle');
+                if (t0) t0.focus({ preventScroll: true });
+            }
+        }
+        /* 旧的页面底部按钮条（原型原有）不再使用：按钮照线上放在详情内容里 */
         var detailView = document.querySelector('.ad-set-view[data-ad-view="detail"]');
         var opsBar = (detailView && (detailView.querySelector('.ad-detail-ops') || detailView.querySelector('.ad-set-actions'))) ||
             qs('.ad-detail-ops') || qs('.ad-set-actions');
-        function detailBtn(btnId) {
-            return (opsBar && opsBar.querySelector('#' + btnId)) || document.getElementById(btnId);
-        }
-        function setDetailBtn(el, on, title) {
-            if (!el) return;
-            el.hidden = !on;
-            if (on) {
-                el.style.removeProperty('display');
-            } else {
-                el.style.display = 'none';
-            }
-            el.setAttribute('aria-hidden', on ? 'false' : 'true');
-            if (title !== undefined) el.title = title || '';
-        }
-
-        var pk = primary.key;
-        var isPaid = ad.payStatus === 'paid' || ad.payStatus === 'partial_refunded';
-        var showStats = pk === 'pending_start' || pk === 'delivering' || pk === 'paused' ||
-            pk === 'refund_pending' || pk === 'ended' || pk === 'removed';
-        var showPause = pk === 'delivering';
-        var showResume = pk === 'paused';
-        var showEdit = pk === 'paused' || pk === 'rejected' || pk === 'none' ||
-            pk === 'unpaid' || pk === 'unpaid_expired';
-        var showResubmit = pk === 'rejected' && isPaid;
-        var showDelete = pk === 'ended' || pk === 'removed';
-        var refundEligible = pk === 'pending_review' || pk === 'pending_start' ||
-            pk === 'paused' || pk === 'rejected';
-        var showRf = false;
-        if (refundEligible && isPaid && order) {
-            var rq = refundQuote;
-            if (!rq || typeof rq.ok === 'undefined') {
-                rq = FLAdService.syncOrderRefundable(order.id);
-            }
-            showRf = !!(rq && rq.ok && rq.maxRefundNow > 0);
-        }
-
-        setDetailBtn(detailBtn('adBtnStats'), showStats);
-        setDetailBtn(detailBtn('adBtnPause'), showPause, '');
-        setDetailBtn(detailBtn('adBtnResume'), showResume, '');
-        setDetailBtn(
-            detailBtn('adBtnEdit'),
-            showEdit,
-            pk === 'delivering' ? '投放中不可修改，请先暂停' : (pk === 'refund_pending' ? '退款审核中不可修改' : '')
-        );
-        setDetailBtn(detailBtn('adBtnPay'), false);
-        setDetailBtn(detailBtn('adBtnResubmit'), showResubmit);
-        /* 用户侧不下架：下架仅运营后台 */
-        setDetailBtn(detailBtn('adBtnRemove'), false);
-        setDetailBtn(
-            detailBtn('adBtnDelete'),
-            showDelete,
-            '仅从你的列表移除；后台订单与投放记录留档'
-        );
-        var refundBtn = detailBtn('adBtnRefund');
-        setDetailBtn(refundBtn, showRf);
-        if (refundBtn && showRf) {
-            refundBtn.textContent = '申请退款';
-            var rfPrimary = pk === 'pending_review' || pk === 'rejected';
-            refundBtn.classList.toggle('btn-primary', rfPrimary);
-            refundBtn.classList.toggle('btn-secondary', !rfPrimary);
-        }
-
-        if (opsBar) {
-            var anyVisible = Array.prototype.some.call(opsBar.querySelectorAll('.btn'), function (b) {
-                return !b.hidden;
-            });
-            opsBar.hidden = !anyVisible;
-            if (anyVisible) opsBar.style.removeProperty('display');
-            else opsBar.style.display = 'none';
-        }
+        if (opsBar) { opsBar.hidden = true; opsBar.style.display = 'none'; }
     }
 
     function resolveNoticeAdId(n) {
@@ -2956,6 +3231,150 @@
         });
     }
 
+    /** 落地展示：5 个新文案 + 主播 / 网页（§11.3） */
+    /** 详情「投放信息」：站内落地显示推广的创作者 / 商品（外链显示落地地址），2026-12-24 */
+    function landingTargetRow(ad) {
+        var L = global.FLAdLanding;
+        if (!L || !ad || ad.landingType === 'external') return '';
+        if (ad.landingType === 'product') {
+            var p = L.findProduct ? L.findProduct(ad.landingProductId) : null;
+            var pc = L.creatorOfAd(ad);
+            var txt = (p ? '《' + p.title + '》' : (ad.landingProductId || '—')) + (pc ? ' · ' + pc.name : '');
+            return '<div><dt>推广商品</dt><dd>' + esc(txt) + '</dd></div>';
+        }
+        var c = L.creatorOfAd(ad);
+        return c ? '<div><dt>推广创作者</dt><dd>' + esc(c.name + ' · @' + c.handle) + '</dd></div>' : '';
+    }
+
+    function landingSummary(ad) {
+        var L = global.FLAdLanding;
+        if (!L) return ad.landingType || '—';
+        var label = L.landingLabel(ad);
+        if (ad.landingType === 'product') {
+            var p = L.findProduct ? L.findProduct(ad.landingProductId) : null;
+            var pc = L.creatorOfAd(ad);
+            return label + (p ? '《' + p.title + '》' : (ad.landingProductId ? ' ' + ad.landingProductId : '')) + (pc ? ' · ' + pc.name : '');
+        }
+        if (L.isInAppLanding(ad)) {
+            var c = L.creatorOfAd(ad);
+            return label + (c ? ' · ' + c.name : '');
+        }
+        if (ad.landingType === 'external' && ad.landingUrl) return label + ' · ' + ad.landingUrl;
+        return label;
+    }
+
+    /**
+     * 详情内「投放数据」（照线上 detail-stats：有效曝光人数、目标有效曝光人数、已结算消耗），
+     * 下面按落地加 v1.6 的列（§13.3、§13.4）。
+     */
+    function detailStatsHtml(ad) {
+        if (!ad) return '';
+        var s = ad.stats || {};
+        var used = Math.max(Number(s.effectiveImpressions) || 0, (FLAdService.effectiveImpressionCount && FLAdService.effectiveImpressionCount(ad.id)) || 0);
+        var quota = ad.effectiveImpressions || 0;
+        var ord = ad.orderId ? (FLAdStore.load().orders || []).filter(function (o) { return o.id === ad.orderId; })[0] : null;
+        if (!ord) ord = (FLAdStore.load().orders || []).filter(function (o) { return o.adId === ad.id; })[0];
+        if (!quota && ord) quota = ord.effectiveImpressions || 0;
+        var q = null;
+        try { if (ord) q = FLAdService.computeRefundQuote(ord, ad); } catch (eq) { q = null; }
+        var settled = q && q.ok ? q.settledAmount : null;
+        var L = global.FLAdLanding;
+        var lv = L ? L.landingValue(ad) : (ad.landingType || 'external');
+        var clicks = Number(s.clicks) || 0;
+        var rows = [
+            ['有效曝光人数', used],
+            ['目标有效曝光人数', quota || '—'],
+            ['已结算消耗', settled == null ? '待结算' : settled.toFixed(2) + ' USDT']
+        ];
+        var extra = [['点击', clicks], ['点击率', used ? Math.min(100, clicks / used * 100).toFixed(2) + '%' : '—']];
+        if (lv === 'product') {
+            var amt = Number(s.purchaseAmount) || 0;
+            extra = extra.concat([['半屏打开', s.landings || clicks], ['购买', s.purchases || 0], ['成交金额', amt.toFixed(2) + ' USDT'],
+                ['回报率', settled ? (amt / settled * 100).toFixed(0) + '%' : '—']]);
+        } else if (lv === 'creator_card') {
+            extra = extra.concat([['卡片打开', clicks], ['关注', s.follows || 0], ['订阅', s.subscribes || 0], ['进入主页', s.cardHomes || 0]]);
+        } else if (lv === 'live') {
+            extra = extra.concat([['进房', s.landings || 0], ['关注', s.follows || 0], ['订阅', s.subscribes || 0]]);
+        } else if (lv === 'external') {
+            extra = extra.concat([['外链打开', clicks]]);
+        } else {
+            extra = extra.concat([['落地到达', s.landings || 0], ['关注', s.follows || 0], ['订阅', s.subscribes || 0]]);
+        }
+        function kv(list) {
+            return list.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><strong>' + esc(String(r[1])) + '</strong></div>'; }).join('');
+        }
+        var foot = lv === 'external' ? '站外效果请在你自己的统计里按 utm_campaign 查看。'
+            : lv === 'product' ? '回报率 = 成交金额 ÷ 已结算消耗；成交金额按归因到这条广告的订单计，平台抽成不在这里展示。' : '';
+        return '<div class="ad-detail-section-hd">投放数据</div>' +
+            (ord ? '<p class="ad-detail-order-meta">订单号 ' + esc(ord.id) + '</p>' : '') +
+            '<div class="ad-detail-kv">' + kv(rows) + '</div>' +
+            '<div class="ad-detail-section-hd ad-detail-sub-hd">按落地<span class="ad-proto-tag">v1.6 新增</span></div>' +
+            '<div class="ad-detail-kv">' + kv(extra) + '</div>' +
+            '<p class="ad-muted ad-detail-stats-note">有效曝光：同一观众在本广告位露出 50% 以上、持续 1 秒以上才算，全周期只计 1 次。' + foot + '数据为原型模拟。</p>';
+    }
+
+    /** 照线上 H5 AdReporting：统计与退款（订单统计、试算提前退款、退款记录） */
+    function h5ReportingHtml(ad) {
+        if (!ad) return '';
+        var ord = (FLAdStore.load().orders || []).filter(function (o) { return o.adId === ad.id; })[0];
+        var s = ad.stats || {};
+        var used = Math.max(Number(s.effectiveImpressions) || 0, (FLAdService.effectiveImpressionCount && FLAdService.effectiveImpressionCount(ad.id)) || 0);
+        var quota = ad.effectiveImpressions || (ord && ord.effectiveImpressions) || 0;
+        var q = null;
+        try { if (ord) q = FLAdService.computeRefundQuote(ord, ad); } catch (eq) { q = null; }
+        var tickets = FLAdStore.load().refunds || [];
+        var mine = tickets.filter(function (t) { return ord && t.orderId === ord.id; });
+        var rfMap = { pending: '待审核', approved: '已通过', rejected: '已驳回', processing: '处理中', done: '已退款' };
+        var landing = detailStatsHtml(ad);
+        var landingPart = landing.slice(landing.indexOf('<div class="ad-detail-section-hd ad-detail-sub-hd">'));
+        return '<div class="ad-detail-section-hd">统计与退款</div>' +
+            (ord ? '<div class="ad-h5-report-order"><strong>' + esc(ad.title || ad.name) + '</strong><small>' + esc(ord.id) + '</small></div>' : '') +
+            '<div class="ad-detail-kv">' +
+            '<div><span>有效曝光人数</span><strong>' + used + ' / ' + (quota || '—') + '</strong></div>' +
+            '<div><span>订单已结算</span><strong>' + (q && q.ok ? q.settledAmount.toFixed(2) : '—') + ' USDT</strong></div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-h5-quote style="margin-top:10px"><i class="fa-solid fa-calculator"></i> 试算提前退款</button>' +
+            '<div data-h5-quote-box hidden></div>' +
+            landingPart +
+            '<div class="ad-detail-section-hd ad-detail-sub-hd">退款记录</div>' +
+            (mine.length
+                ? mine.map(function (t) { return '<p class="ad-detail-order-meta">' + esc(t.orderId) + ' · <b>' + t.amount + ' USDT</b> · ' + esc(rfMap[t.status] || t.status) + (t.reviewNote ? ' · 原因 · ' + esc(t.reviewNote) : '') + '</p>'; }).join('')
+                : '<p class="ad-detail-order-meta">暂无退款记录</p>');
+    }
+
+    function bindH5Reporting(box, id) {
+        var btn = box.querySelector('[data-h5-quote]');
+        var qb = box.querySelector('[data-h5-quote-box]');
+        if (!btn || !qb) return;
+        btn.onclick = function () {
+            var ad = FLAdStore.getAd(id);
+            var ord = (FLAdStore.load().orders || []).filter(function (o) { return o.adId === id; })[0];
+            if (!ord) { toast('无关联订单'); return; }
+            if (ad.deliveryStatus === 'delivering' || ad.deliveryStatus === 'active') {
+                qb.hidden = false;
+                qb.innerHTML = '<div class="ad-detail-alert is-danger" style="margin-top:10px"><i class="fa-solid fa-circle-exclamation"></i><div><strong>退款试算失败</strong><p>投放中的广告请先暂停投放，再申请退款。</p></div></div>';
+                return;
+            }
+            var q = FLAdService.syncOrderRefundable(ord.id);
+            if (!q.ok) { qb.hidden = false; qb.innerHTML = '<div class="ad-detail-alert is-danger" style="margin-top:10px"><i class="fa-solid fa-circle-exclamation"></i><div><strong>退款试算失败</strong><p>' + esc(q.message) + '</p></div></div>'; return; }
+            btn.innerHTML = '<i class="fa-solid fa-calculator"></i> 重新试算退款';
+            qb.hidden = false;
+            qb.innerHTML = '<div class="ad-h5-refund-form">' +
+                '<p>预计退款 ' + q.maxRefundNow.toFixed(2) + ' USDT · 预计扣除 ' + q.settledAmount.toFixed(2) + ' USDT</p>' +
+                '<p>已用 / 剩余天数 ' + q.consumedDays + ' / ' + q.remainingDays + ' · 手续费 ' + Math.round((q.feeRate || 0) * 100) + '%</p>' +
+                '<label>退款原因<textarea data-h5-reason rows="3" minlength="4" maxlength="200" placeholder="请输入退款原因（至少 4 个字）"></textarea></label>' +
+                '<button type="button" class="btn btn-primary" data-h5-submit disabled>确认申请退款</button></div>';
+            var ta = qb.querySelector('[data-h5-reason]');
+            var sb = qb.querySelector('[data-h5-submit]');
+            ta.oninput = function () { sb.disabled = String(ta.value || '').trim().length < 4; };
+            sb.onclick = function () {
+                var r = FLAdService.requestRefund(ord.id, String(ta.value || '').trim());
+                toast(r.ok ? '退款申请已提交，等待审核' : r.message);
+                if (r.ok) initDetail({ id: id });
+            };
+        };
+    }
+
     function initStats(params) {
         params = params || {};
         var id = params.id || new URLSearchParams(location.search).get('id');
@@ -2967,18 +3386,67 @@
         var quota = ad.effectiveImpressions || 0;
         if (note) {
             note.textContent = '有效曝光 ' + used + ' / ' + (quota || '—') +
-                '（共享总池；同用户同位多次计 1，跨位各计 1）。转化数据为原型模拟。';
+                '（同一观众在本广告位露出 50% 以上、持续 1 秒以上才算，全周期只计 1 次）。数据为原型模拟。';
         }
-        ['stDImp', 'stDClk', 'stDCtr', 'stDSpend', 'stDConv'].forEach(function (elId, i) {
+        var s = ad.stats || {};
+        /* v1.6 §13.3：点击率 = 点击 ÷ 有效曝光；消耗 = 按有效曝光已结算的金额 */
+        var effUsed = Math.max(used, Number(s.effectiveImpressions) || 0);
+        var denom = effUsed || s.impressions || 0;
+        var ctr = denom ? (Math.min(100, s.clicks / denom * 100)).toFixed(2) + '%' : '0%';
+        var quote = null;
+        try {
+            var ord = ad.orderId && (FLAdStore.load().orders || []).filter(function (o) { return o.id === ad.orderId; })[0];
+            if (ord) quote = FLAdService.computeRefundQuote(ord, ad);
+        } catch (eq) { quote = null; }
+        var settled = quote && quote.ok ? quote.settledAmount : (ad.source === 'platform' ? 0 : (ad.priceUsdt || s.spend || 0));
+        var vals = { stDImp: quota ? (String(effUsed) + ' / ' + String(quota)) : (s.impressions || 0), stDClk: s.clicks || 0, stDCtr: ctr,
+            stDSpend: ad.source === 'platform' ? '平台自营' : (Number(settled).toFixed(2) + ' USDT') };
+        Object.keys(vals).forEach(function (elId) {
             var el = qs('#' + elId);
-            if (!el) return;
-            var s = ad.stats || {};
-            var ctr = s.impressions ? (s.clicks / s.impressions * 100).toFixed(2) + '%' : '0%';
-            var impLabel = quota
-                ? (String(used) + '/' + String(quota))
-                : (s.impressions || 0);
-            el.textContent = [impLabel, s.clicks, ctr, ad.priceUsdt || s.spend, s.conversions][i];
+            if (el) el.textContent = String(vals[elId]);
         });
+        var impEl = qs('#stDImp');
+        var impLbl = impEl && impEl.parentNode && impEl.parentNode.querySelector('.l, .ad-stat-label');
+        if (impLbl) impLbl.textContent = quota ? '有效曝光（已用 / 套餐）' : '曝光';
+        /* §13.4：按落地显示相关的列，不合并成一个「转化」数 */
+        var L = global.FLAdLanding;
+        var lv = L ? L.landingValue(ad) : (ad.landingType || 'external');
+        var cards;
+        if (lv === 'product') {
+            var amt = Number(s.purchaseAmount) || 0;
+            cards = [['半屏打开', s.clicks || 0], ['购买', s.purchases || 0], ['成交金额', amt.toFixed(2) + ' USDT'],
+                ['回报率', settled > 0 ? (amt / settled * 100).toFixed(0) + '%' : '—']];
+        } else if (lv === 'creator_card') {
+            cards = [['卡片打开', s.clicks || 0], ['关注', s.follows || 0], ['订阅', s.subscribes || 0], ['进入主页', s.cardHomes || 0]];
+        } else if (lv === 'live') {
+            cards = [['进房', s.landings || 0], ['关注', s.follows || 0], ['订阅', s.subscribes || 0]];
+        } else if (lv === 'external') {
+            cards = [['外链打开', s.clicks || 0]];
+        } else {
+            cards = [['落地到达', s.landings || 0], ['关注', s.follows || 0], ['订阅', s.subscribes || 0]];
+        }
+        var tplVal = qs('#stDClk');
+        var tpl = tplVal && tplVal.parentNode;
+        if (tpl && tpl.parentNode) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-ad-stat-inapp]'), function (el) { el.parentNode.removeChild(el); });
+            cards.forEach(function (c) {
+                var node = tpl.cloneNode(true);
+                node.setAttribute('data-ad-stat-inapp', '1');
+                var v = node.querySelector('#stDClk');
+                v.removeAttribute('id');
+                v.textContent = String(c[1]);
+                var lb = node.querySelector('.l, .ad-stat-label');
+                if (lb) lb.textContent = c[0];
+                tpl.parentNode.appendChild(node);
+            });
+        }
+        var extNote = qs('#adStatsExtNote');
+        if (extNote) {
+            extNote.hidden = lv !== 'external' && lv !== 'product';
+            extNote.textContent = lv === 'product'
+                ? '回报率 = 成交金额 ÷ 已结算广告费。成交金额按归因到这条广告的订单计，平台抽成不在这里展示。'
+                : '站外效果请在你自己的统计里按 utm_campaign 查看';
+        }
     }
 
     function bootView(view, params) {
@@ -2987,7 +3455,7 @@
         if (view === 'center') { renderCenter(); bindFilters(); }
         else if (view === 'apply') initApply();
         else if (view === 'wallet') initWallet();
-        else if (view === 'create') initWizard();
+        else if (view === 'create') mountCreateWizard();
         else if (view === 'detail') initDetail(params);
         else if (view === 'stats') initStats(params);
         else if (view === 'notices') initNotices();

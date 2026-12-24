@@ -355,6 +355,10 @@
                 closeSheet();
                 toast(state.mode === 'resubscribe' ? '重新订阅成功' : '订阅成功，专属内容已解锁');
                 if (typeof opts.onSubscribed === 'function') opts.onSubscribed(state);
+                /* 订阅成功：供广告归因等监听（docs/ad-source-landing-spec.md §12） */
+                try {
+                    global.dispatchEvent(new CustomEvent('fl-h5-subscribed', { detail: { slug: state.slug, name: state.name, price: state.planPrice } }));
+                } catch (eEvt) { /* ignore */ }
                 document.querySelectorAll('[data-creator-slug="' + state.slug + '"]').forEach(function (el) {
                     syncSubscribeCta(el);
                 });

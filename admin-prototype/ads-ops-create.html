@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/admin-shell.css">
   <link rel="stylesheet" href="css/admin-modals.css">
-  <link rel="stylesheet" href="css/ads-admin.css">
+  <link rel="stylesheet" href="css/ads-admin.css?v=20261223">
   <link rel="stylesheet" href="css/ads-admin-hifi.css">
 </head>
 <body data-admin-page="ads-ops-create">
@@ -32,7 +32,7 @@
       <h1 class="admin-page-title">运营广告创建</h1>
       <p class="admin-page-desc">
         <span class="ant-tag ant-tag-blue">平台运营投放</span>
-        填写字段与用户端创编一致；平台广告展示优先级固定最高，无需填写。直播间推广仅平台可投。
+        填写字段与用户端创编一致；平台广告展示优先级固定最高，无需填写。直播间推广用户和平台都能投。
       </p>
 
       <form id="adOpsForm" autocomplete="off">
@@ -64,13 +64,19 @@
               </div>
               <div class="ant-col ant-col-12">
                 <div class="ant-form-item">
-                  <label class="ad-ops-label" for="opsSlot">投放位置</label>
-                  <select class="ant-input" id="opsSlot" name="slotCode" style="width:100%">
+                  <span class="ad-ops-label">投放位置（可多选） <span class="ad-ops-req">*</span></span>
+                  <div class="ad-ops-slot-multi" id="opsSlotMulti" role="group" aria-label="投放位置">
+                    <label><input type="checkbox" value="home_banner" checked> 首页 Banner</label>
+                    <label><input type="checkbox" value="feed_video"> 短视频信息流</label>
+                    <label><input type="checkbox" value="live_room"> 直播间内推广</label>
+                  </div>
+                  <!-- 当前编辑素材的广告位（页签）；保存时按勾选的广告位拆成多条，挂同一批次（方案 v1.6 §11.4） -->
+                  <select id="opsSlot" name="slotCode" hidden data-admin-control="skip">
                     <option value="home_banner">首页 Banner</option>
                     <option value="feed_video">短视频信息流</option>
-                    <option value="live_room">直播间推广</option>
+                    <option value="live_room">直播间内推广</option>
                   </select>
-                  <div class="ad-ops-hint">平台广告在同广告位内始终最优先展示</div>
+                  <div class="ad-ops-hint" id="opsSlotMultiHint">选几个广告位就生成几条广告，名称自动加广告位后缀，挂在同一批次下；每条单独计频控、排序、配额和统计。平台广告在同广告位内始终最优先展示。</div>
                 </div>
               </div>
             </div>
@@ -114,6 +120,7 @@
                 <div class="ad-ops-upload-preview" id="opsMaterialPreview" hidden></div>
               </div>
               <button type="button" class="ant-btn ant-btn-sm" id="opsMaterialAdd" hidden style="margin-top:8px"><i class="fa-solid fa-plus"></i> 继续添加图片</button>
+              <button type="button" class="ant-btn ant-btn-sm" id="opsMatDemo" style="margin-top:8px">原型演示：填入示例素材</button>
               <div id="opsBannerMaterial" hidden>
                 <label class="ad-ops-label" for="opsMaterialEnd">广告素材</label>
                 <div class="ad-ops-hint" style="margin-bottom:8px">投放位置选首页 Banner 后，在这里选择素材端。选 H5 时按图章、弹框的尺寸各提供一张。</div>
@@ -162,24 +169,24 @@
               <div class="ant-col ant-col-12">
                 <div class="ant-form-item">
                   <label class="ad-ops-label" for="opsLandingType">用户点广告后去哪</label>
-                  <select class="ant-input" id="opsLandingType" name="landingType" style="width:100%">
-                    <option value="creator">进入主播主页</option>
-                    <option value="external">打开外部网页</option>
-                  </select>
-                  <div class="ad-ops-hint">决定观众点击广告后跳到哪里。去主页后，观众可自行进入该主播的直播间。</div>
+                  <select class="ant-input" id="opsLandingType" name="landingType" style="width:100%"></select>
+                  <div class="ad-ops-hint" id="opsLandingHint">决定观众点击广告后到哪里。只列所选各广告位都允许的落地。</div>
                 </div>
               </div>
               <div class="ant-col ant-col-12" id="opsLandingCreatorField">
                 <div class="ant-form-item">
-                  <label class="ad-ops-label" for="opsCreator">选择主播</label>
-                  <select class="ant-input" id="opsCreator" name="creator" style="width:100%">
-                    <option value="">请选择主播</option>
-                    <option value="me">当前运营账号（示意）</option>
-                    <option value="echodj">EchoDJ · 旗下艺人 · 音乐</option>
-                    <option value="mira">Mira 织梦 · 旗下艺人 · 生活</option>
-                    <option value="kaito">Kaito 海斗 · 旗下艺人 · 游戏</option>
-                  </select>
-                  <div class="ad-ops-hint">广告只绑定主播主页，不指定具体直播场次。</div>
+                  <label class="ad-ops-label" for="opsCreatorUid">主播用户 UID</label>
+                  <input class="ant-input" id="opsCreatorUid" name="creatorUid" placeholder="请输入主播用户 UID" autocomplete="off" style="width:100%">
+                  <div class="ad-ops-hint">可填任意主播；保存时校验该 UID 是主播。示例：C880101（NovaPlay）、C880103（Lens 旅记）。</div>
+                  <div class="ad-ops-hint ad-ops-creator-check" id="opsCreatorCheck" hidden></div>
+                </div>
+              </div>
+              <div class="ant-col ant-col-12" id="opsLandingProductField" hidden>
+                <div class="ant-form-item">
+                  <label class="ad-ops-label" for="opsProductId">商品 ID</label>
+                  <input class="ant-input" id="opsProductId" name="productId" placeholder="例如：da_t01_img_01" autocomplete="off" style="width:100%">
+                  <div class="ad-ops-hint">在创作者橱窗管理或后台数字商品管理里复制商品 ID。保存时校验商品存在且已上架。示例：da_t01_img_01（外滩夜色）、da_t01_vid_02（苏州河骑行）。</div>
+                  <div class="ad-ops-product-preview" id="opsProductPreview" hidden></div>
                 </div>
               </div>
               <div class="ant-col ant-col-12" id="opsLandingUrlField" hidden>
@@ -187,6 +194,7 @@
                   <label class="ad-ops-label" for="opsLandingUrl">网页地址</label>
                   <input class="ant-input" id="opsLandingUrl" name="landingUrl" placeholder="https://example.com" style="width:100%">
                   <div class="ad-ops-hint">请填写以 https:// 开头的完整网址。</div>
+                  <div class="ad-ops-hint ad-ops-utm" id="opsUtmPreview"></div>
                 </div>
               </div>
               <div class="ant-col ant-col-12">
@@ -226,12 +234,14 @@
     </main>
   </div>
 </div>
-<script src="../js/ad-system-store.js?v=20261202h5"></script>
-<script src="../js/ad-system-api.js?v=20261202h5"></script>
+<script src="../js/ad-system-store.js?v=20261223"></script>
+<script src="../js-web/digital-assets-store.js"></script>
+<script src="../js/ad-landing-core.js?v=20261223"></script>
+<script src="../js/ad-system-api.js?v=20261223"></script>
 <script src="js/admin-nav.js?v=20261104c"></script>
 <script src="js/admin-modal.js"></script>
 <script src="js/ad-admin-layout.js"></script>
 <script src="js/ad-admin-actions.js"></script>
-<script src="js/ad-admin-pages.js?v=20261202h5"></script>
+<script src="js/ad-admin-pages.js?v=20261223"></script>
 </body>
 </html>

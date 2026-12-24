@@ -96,8 +96,15 @@
         wrap.appendChild(dots);
         var idx = 0;
         var rotateMs = deliveryRules('home_banner').rotateMs || 5000;
+        /* 鼠标悬停、键盘聚焦时暂停轮播：避免点下去的瞬间换成下一张，落到别的广告 */
+        var paused = false;
+        wrap.addEventListener('mouseenter', function () { paused = true; });
+        wrap.addEventListener('mouseleave', function () { paused = false; });
+        wrap.addEventListener('focusin', function () { paused = true; });
+        wrap.addEventListener('focusout', function () { paused = false; });
         clearBannerTimer();
         bannerTimer = setInterval(function () {
+            if (paused) return;
             var els = wrap.querySelectorAll('.ad-home-banner');
             var dotEls = wrap.querySelectorAll('.ad-home-banner-dot');
             if (els.length < 2) return;
@@ -110,15 +117,28 @@
         }, rotateMs);
     }
 
-    function ctaLabel() {
-        return '查看详情';
+    /** 按钮文案按落地变化（docs/ad-source-landing-spec.md §5.5） */
+    function ctaLabel(ad) {
+        return window.FLAdLanding ? FLAdLanding.ctaLabel(ad) : '查看详情';
+    }
+
+    function ctaIcon(ad) {
+        var v = window.FLAdLanding ? FLAdLanding.landingValue(ad) : 'external';
+        if (v === 'creator') return 'fa-user';
+        if (v === 'creator_follow') return 'fa-user-plus';
+        if (v === 'creator_subscribe') return 'fa-crown';
+        if (v === 'live') return 'fa-tower-broadcast';
+        if (v === 'product') return 'fa-bag-shopping';
+        return 'fa-arrow-up-right-from-square';
     }
 
     function ctaGlassHtml(ad) {
         var tipId = 'devAdCtaTip_' + (ad.id || 'x');
         var tip =
-            '落地为外部网页时：点击「查看详情」唤起系统浏览器打开链接（原型用 Toast 模拟）。' +
-            '落地为主播主页时进入站内主页。按钮文案统一为「查看详情」，不区分「查看主页」。';
+            '按钮文案随落地变化：外部网页「查看详情」、进入主播主页「查看主页」、' +
+            '自动弹出订阅「订阅 TA」、进入直播间「进入直播间」、数字商品「查看商品」（素材下方加商品条：标题 + 实时价格，点击弹商品半屏）。头部、底部两个按钮同一文案。' +
+            '点击只跳转落地页，不在信息流里直接关注或订阅。外链点击时追加 utm_source=goodfans、utm_medium=ad、' +
+            'utm_campaign=广告 ID、utm_content=feed_video；站内落地追加 gf_src、gf_sid、gf_pos、gf_act、gf_dt（下发凭证）。';
         return (
             '<span class="dev-glass-wrap dev-glass-wrap--feed dev-glass-wrap--pop-below ad-cta-glass">' +
             '<span class="dev-glass-sphere" tabindex="0" aria-describedby="' + tipId + '">' +
@@ -128,7 +148,9 @@
         );
     }
 
+    /** 照线上：信息流头部显示广告填写的「品牌名称」，没填再用广告主资料 */
     function advertiserBrand(ad) {
+        if (ad && ad.brandName) return ad.brandName;
         try {
             var data = FLAdStore.load();
             var adv = (data.advertisers || []).filter(function (a) {
@@ -155,9 +177,13 @@
         );
     }
 
-    function openLanding(ad) {
+    /** source：'feed' → feed_video；'web_banner' → Web 首页横幅 */
+    function openLanding(ad, source) {
         if (window.FLAdService && FLAdService.openAdLanding) {
-            var res = FLAdService.openAdLanding(ad);
+            var res = FLAdService.openAdLanding(ad, {
+                source: source || '',
+                placement: source === 'feed' ? 'feed_video' : (source === 'web_banner' ? 'web_banner' : '')
+            });
             if (res && res.ok === false) toast(res.message || '无法打开链接');
             else if (res && res.data && res.data.message) toast(res.data.message);
             return;
@@ -206,6 +232,8 @@
                 list = [];
             }
         }
+        /* 原型演示：首页 Banner、信息流的条数已在 rankAdsForDelivery 里按「每种落地都看得到」放宽，这里不再截到 maxPerSession */
+        if (slot === 'feed_video' || slot === 'home_banner') return list;
         return list.slice(0, max);
     }
 
@@ -259,14 +287,14 @@
             return (
                 '<div class="post-media-wrap"><div class="post-media post-media--center grid-2">' +
                 images.map(function (m) {
-                    return '<img class="feed-img-zoom" src="' + esc(m.url) + '" alt="">';
+                    return '<img class="ad-feed-img" src="' + esc(m.url) + '" alt="' + esc(ad.title || '') + '">';
                 }).join('') +
                 '</div></div>'
             );
         }
         return (
             '<div class="post-media-wrap"><div class="post-media post-media--center">' +
-            '<img class="feed-img-zoom" src="' + esc(images[0].url) + '" alt="' + esc(ad.title || '') + '">' +
+            '<img class="ad-feed-img" src="' + esc(images[0].url) + '" alt="' + esc(ad.title || '') + '">' +
             '</div></div>'
         );
     }
@@ -274,7 +302,7 @@
     function buildFeedAdSlide(ad) {
         var brand = advertiserBrand(ad);
         var copy = String(ad.copy || '').trim();
-        var cta = ctaLabel();
+        var cta = ctaLabel(ad);
         var slide = document.createElement('div');
         slide.className = 'feed-stack-slide feed-stack-slide--ad';
         slide.id = 'flAdWebFeedSlide-' + ad.id;
@@ -291,28 +319,28 @@
             advertiserAvatarHtml(ad, brand) +
             '<div class="pi-info">' +
             '<div class="name">' + esc(brand) + ' <span class="ad-label">广告</span></div>' +
-            '<div class="pi-meta-row"><div class="meta ad-feed-meta-line">赞助内容</div>' +
-            ctaGlassHtml(ad) +
-            '</div></div>' +
-            '<div class="pi-actions ad-feed-cta-wrap">' +
-            '<button type="button" class="follow-btn ad-cta" data-ad-cta="1">' + esc(cta) + '</button>' +
-            '</div></div>' +
+            /* 照线上 Web（HomeDeliveredAd 信息流）：顶栏只有头像、品牌名、「广告」；按钮只在底部 */
+            '<div class="pi-meta-row">' + ctaGlassHtml(ad) + '</div></div>' +
+            '</div>' +
             '<div class="post-card-body ad-feed-body">' +
             textHtml +
             buildMediaHtml(ad) +
+            (window.FLAdLanding && FLAdLanding.productBarHtml ? FLAdLanding.productBarHtml(ad) : '') +
             '</div>' +
             '<div class="post-actions ad-feed-foot">' +
-            '<button type="button" class="a-btn ad-cta" data-ad-cta="1"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>' + esc(cta) + '</span></button>' +
+            '<button type="button" class="a-btn ad-cta" data-ad-cta="1"><i class="fa-solid ' + ctaIcon(ad) + '"></i><span>' + esc(cta) + '</span></button>' +
             '<button type="button" class="a-btn" data-ad-hide="1"><i class="fa-regular fa-eye-slash"></i><span>不感兴趣</span></button>' +
             '<button type="button" class="a-btn" data-ad-report="1"><i class="fa-regular fa-flag"></i><span>举报</span></button>' +
             '</div>' +
             '</article>';
 
-        slide.querySelectorAll('[data-ad-cta]').forEach(function (btn) {
+        /* 2026-12-24：点广告图片与点底部按钮效果相同，打开落地（主播主页、订阅、直播间、商品、外链都一样）；
+           广告图片不再走贴文的「点图放大」。视频仍是点击播放 / 暂停 */
+        slide.querySelectorAll('[data-ad-cta], [data-ad-product], .ad-feed-img').forEach(function (btn) {
             btn.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                openLanding(ad);
+                openLanding(ad, 'feed');
             });
         });
         var hide = slide.querySelector('[data-ad-hide]');
@@ -371,12 +399,13 @@
             slide.setAttribute('data-ad-id', ad.id);
             slide.setAttribute('data-mat-idx', String(i));
             slide.setAttribute('aria-label', '广告 ' + (ad.title || '品牌推广'));
+            /* 落地「进入直播间」（直播间加热）的横幅在「广告」旁标 LIVE（2026-12-24 定） */
             slide.innerHTML =
-                '<span class="tag">广告</span>' +
+                '<span class="ad-home-banner-tags"><span class="tag">广告</span>' + (ad.landingType === 'live' ? '<span class="ad-live-badge" aria-label="直播中">LIVE</span>' : '') + '</span>' +
                 '<div class="ad-home-banner-inner ad-home-banner-inner--full">' +
                 '<div class="ad-home-banner-art" role="img" aria-label="' + esc(ad.title || '品牌推广') + '" style="background-image:url(\'' + esc(item.url) + '\')"></div>' +
                 '</div>';
-            slide.addEventListener('click', function () { openLanding(ad); });
+            slide.addEventListener('click', function () { openLanding(ad, 'web_banner'); });
             wrap.appendChild(slide);
             if (i === 0) recordImpressionOnce(ad.id, 'home_banner');
         });

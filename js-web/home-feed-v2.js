@@ -385,11 +385,28 @@
             go(1);
         });
 
+        /* 一次滚动手势只翻一页（2026-12-24 调整）：触控板一次滑动后会连发约 1 秒、逐渐变小的惯性事件，
+           原来「事件不停就一直锁住」会把惯性期间的下一次滑动整个吞掉，表现为很难划动。现在：
+           - 距上次翻页不足 400ms（翻页动画 0.38s）不翻；
+           - 之后，事件间隔超过 150ms（新的一次手势）、力度比上一个事件明显变大（惯性中又滑了一下），
+             或是鼠标滚轮（每格力度相同且较大）时翻页；逐渐变小的惯性事件不翻。 */
+        var lastWheelGo = 0;
+        var lastWheelAt = 0;
+        var lastWheelAbs = 0;
         viewport.addEventListener('wheel', function (e) {
             if (activeStack !== cfg.id) return;
             if (!cfg.panel || !cfg.panel.classList.contains('active')) return;
-            if (Math.abs(e.deltaY) < 8) return;
             e.preventDefault();
+            var now = Date.now();
+            var abs = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : 1);
+            var gap = now - lastWheelAt;
+            var prevAbs = lastWheelAbs;
+            lastWheelAt = now;
+            lastWheelAbs = abs;
+            if (abs < 8 || now - lastWheelGo < 400) return;
+            var newGesture = gap > 150 || abs > prevAbs * 1.3 + 4 || (abs >= 100 && abs === prevAbs);
+            if (!newGesture) return;
+            lastWheelGo = now;
             go(e.deltaY > 0 ? 1 : -1);
         }, { passive: false });
 

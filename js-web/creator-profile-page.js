@@ -703,14 +703,31 @@
             });
         }
 
+        /* 关注：与 H5 共用 gf_creator_follow_v1（主播 handle → true）；切换后派发 fl-creator-follow 供广告归因 */
         var btnFollow = document.getElementById('cpBtnFollow');
         if (btnFollow) {
-            btnFollow.addEventListener('click', function () {
-                var followed = btnFollow.classList.toggle('is-followed');
+            var followHandle = global.__flCpHandle || 'lunamoon';
+            var readFollow = function () {
+                try { return JSON.parse(localStorage.getItem('gf_creator_follow_v1') || '{}') || {}; } catch (e) { return {}; }
+            };
+            var paintFollow = function (followed) {
+                btnFollow.classList.toggle('is-followed', followed);
                 var icon = btnFollow.querySelector('i');
                 var label = btnFollow.querySelector('span');
                 if (icon) icon.className = followed ? 'fa-solid fa-bell' : 'fa-regular fa-bell';
                 if (label) label.textContent = followed ? '已关注' : '关注';
+            };
+            paintFollow(!!readFollow()[followHandle]);
+            btnFollow.addEventListener('click', function () {
+                var map = readFollow();
+                var followed = !map[followHandle];
+                if (followed) map[followHandle] = true;
+                else delete map[followHandle];
+                try { localStorage.setItem('gf_creator_follow_v1', JSON.stringify(map)); } catch (e) { /* ignore */ }
+                paintFollow(followed);
+                try {
+                    global.dispatchEvent(new CustomEvent('fl-creator-follow', { detail: { handle: followHandle, on: followed } }));
+                } catch (e2) { /* ignore */ }
             });
         }
 

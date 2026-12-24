@@ -44,6 +44,20 @@
         return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || ''));
     }
 
+    /** 信息流按钮按落地变文案（docs/ad-source-landing-spec.md §5.5） */
+    function feedCtaLabel(ad) {
+        return window.FLAdLanding ? FLAdLanding.ctaLabel(ad) : '查看详情';
+    }
+    function feedCtaIcon(ad) {
+        var v = window.FLAdLanding ? FLAdLanding.landingValue(ad) : 'external';
+        if (v === 'creator') return 'fa-user';
+        if (v === 'creator_follow') return 'fa-user-plus';
+        if (v === 'creator_subscribe') return 'fa-crown';
+        if (v === 'live') return 'fa-tower-broadcast';
+        if (v === 'product') return 'fa-bag-shopping';
+        return 'fa-arrow-up-right-from-square';
+    }
+
     function coverOf(ad) {
         var mats = ad.materials || [];
         var i;
@@ -152,6 +166,8 @@
                 list = [];
             }
         }
+        /* 原型演示：首页 Banner、信息流的条数已在 rankAdsForDelivery 里按「每种落地都看得到」放宽，这里不再截到 maxPerSession */
+        if (slot === 'feed_video' || slot === 'home_banner') return list;
         return list.slice(0, max);
     }
 
@@ -258,7 +274,7 @@
                 '</div>';
             el.onclick = function () {
                 if (window.FLAdService && FLAdService.openAdLanding) {
-                    var res = FLAdService.openAdLanding(ad);
+                    var res = FLAdService.openAdLanding(ad, { source: 'banner' });
                     if (res && res.ok === false) toast(res.message || '无法打开链接');
                     else if (res && res.data && res.data.message) toast(res.data.message);
                     return;
@@ -329,26 +345,19 @@
             page.id = 'flAdFeedCard-' + feedAd.id;
             page.setAttribute('data-ad-id', feedAd.id);
             var feedCover = coverOf(feedAd);
-            var feedCopy = String(feedAd.copy || feedAd.title || '').replace(/</g, '&lt;');
+            var escH = function (v) { return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+            /* 照线上 H5（HomeAdBanner feed-ad）：整屏素材黑底等比显示，左上「广告」、右上 ×，底部深色卡片放标题和文案，整张可点；
+             * 没有右侧「不感兴趣 / 举报」和底部按钮。v1.6：数字商品广告在卡片里加商品条 */
             page.innerHTML =
-                '<div class="feed-video" style="background:url(\'' + feedCover.replace(/'/g, '%27') + '\') center/cover;height:100%">' +
-                '<div class="gradient-overlay-bottom"></div>' +
-                '</div>' +
+                '<div class="feed-video ad-feed-media16" style="background:#080808 url(\'' + feedCover.replace(/'/g, '%27') + '\') center/contain no-repeat;height:100%"></div>' +
                 '<span class="ad-label ad-label--feed">广告</span>' +
-                '<div class="action-bar ad-feed-actions">' +
-                '<button type="button" class="action" data-ad-hide="1" aria-label="不感兴趣">' +
-                '<i class="fa-solid fa-thumbs-down"></i><span class="count">不感兴趣</span>' +
-                '</button>' +
-                '<button type="button" class="action" data-ad-report="1" aria-label="举报">' +
-                '<i class="fa-solid fa-triangle-exclamation"></i><span class="count">举报</span>' +
-                '</button>' +
+                '<button type="button" class="ad-feed-x16" data-ad-hide="1" aria-label="关闭广告">×</button>' +
+                '<div class="ad-feed-caption16">' +
+                '<strong>' + escH(feedAd.title) + '</strong>' +
+                (feedAd.copy ? '<p>' + escH(feedAd.copy) + '</p>' : '') +
+                (window.FLAdLanding && FLAdLanding.productBarHtml ? FLAdLanding.productBarHtml(feedAd) : '') +
                 '</div>' +
-                '<div class="feed-info ad-feed-info">' +
-                '<div class="ad-feed-copy">' + feedCopy + '</div>' +
-                '<button type="button" class="ad-cta" data-ad-cta="1">' +
-                '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> 查看详情' +
-                '</button>' +
-                '</div>';
+                '<button type="button" class="ad-cta" data-ad-cta="1" hidden aria-label="' + feedCtaLabel(feedAd) + '"></button>';
 
             var livePages = track.querySelectorAll('.feed-page:not(.ad-feed-card)');
             var insertAt = interval * (i + 1) - 1;
@@ -357,10 +366,24 @@
             else track.appendChild(page);
 
             recordImpressionOnce(feedAd.id, 'feed_video');
+            /* 点按钮与点图片效果相同（docs/ad-source-landing-spec.md §5.5） */
+            var feedArt = page.querySelector('.feed-video');
+            if (feedArt) {
+                feedArt.style.cursor = 'pointer';
+                feedArt.onclick = function (e) {
+                    e.stopPropagation();
+                    page.querySelector('[data-ad-cta]').click();
+                };
+            }
+            var prodBar = page.querySelector('[data-ad-product]');
+            if (prodBar) prodBar.onclick = function (e) {
+                e.stopPropagation();
+                page.querySelector('[data-ad-cta]').click();
+            };
             page.querySelector('[data-ad-cta]').onclick = function (e) {
                 e.stopPropagation();
                 if (window.FLAdService && FLAdService.openAdLanding) {
-                    var res = FLAdService.openAdLanding(feedAd);
+                    var res = FLAdService.openAdLanding(feedAd, { source: 'feed', placement: 'feed_video' });
                     if (res && res.ok === false) toast(res.message || '无法打开链接');
                     else if (res && res.data && res.data.message) toast(res.data.message);
                     return;
@@ -378,11 +401,12 @@
                 e.stopPropagation();
                 page.remove();
                 relayoutFeedPages();
-                toast('将减少此类广告（原型）');
             };
-            page.querySelector('[data-ad-report]').onclick = function (e) {
+            var cap = page.querySelector('.ad-feed-caption16');
+            if (cap) cap.onclick = function (e) {
+                if (e.target.closest('[data-ad-product]')) return;
                 e.stopPropagation();
-                openAdReport(feedAd);
+                page.querySelector('[data-ad-cta]').click();
             };
         });
         relayoutFeedPages();

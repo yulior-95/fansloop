@@ -886,7 +886,8 @@
             });
             return;
         }
-        if (!buyerCanAccessOwnedProduct(Orders, id)) {
+        /* 原型：广告商品半屏「已购买」示意开关进来的（adDemo=owned），按已购展示（线上没有） */
+        if (!buyerCanAccessOwnedProduct(Orders, id) && param('adDemo') !== 'owned') {
             renderDaPageEmpty(root, {
                 layout: layout,
                 message: '未找到购买权益，可能已退款或账号不一致',
