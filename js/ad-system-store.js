@@ -85,12 +85,12 @@
             enabled: true, userAllowed: true
         },
         {
-            code: 'live_room', name: '直播间推广', page: '直播间', types: ['品牌曝光', '直播引流'],
+            code: 'live_room', name: '直播间内广告', page: '直播间（主播自己的直播间：我的直播间推广；平台：直播间内推广）', types: ['品牌曝光', '直播引流'],
             spec: '仅 1 张图（禁视频）；标准出图 1440×160（9:1，不符报错；小屏等比缩小）',
             intervalMin: 15, maxPerSession: 4, dailyCap: 4, fallbackMode: 'none',
             interval: '每 15 分钟可展示 1 次',
             cap: '单场次最多 4 次 · 每日最多 4 次', fallback: '不展示推广',
-            enabled: true, userAllowed: false
+            enabled: true, userAllowed: true
         }
     ];
 
@@ -161,6 +161,8 @@
     var DEMO_NOTICE_CATALOG_VERSION = 1;
     /** Banner/直播间素材规范文案（单图、禁视频、推荐尺寸） */
     var DEMO_SLOT_SPEC_VERSION = 6;
+    /** 广告落地类型与来源参数（docs/ad-source-landing-spec.md）：直播间推广对用户开放、5 种落地样例 */
+    var DEMO_LANDING_SOURCE_VERSION = 8;
     /** 首页 Banner 演示素材补上 H5 图章 / 弹框角色图 */
     var DEMO_H5_BANNER_MATERIAL_VERSION = 6;
 
@@ -193,7 +195,7 @@
             var audit = audits[i % audits.length];
             var slot = slots[i % slots.length];
             var pkg = pkgBySlot[slot];
-            /* 直播间推广仅平台运营可投 */
+            /* 种子数据：直播间推广样例挂在平台下（线上用户和平台都能投） */
             var source = (slot === 'live_room' || i % 5 === 0) ? 'platform' : 'user';
             var uid = source === 'platform' ? 'PLATFORM' : (i % 3 === 0 ? 'U220011' : i % 3 === 1 ? 'U330022' : DEMO_UID);
             /* 用户广告须支付成功后才存在，种子数据不再造 unpaid */
@@ -739,7 +741,7 @@
                     startAt: '2026-11-01T00:00:00+08:00',
                     endAt: '2026-12-31T23:59:00+08:00',
                     audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
-                    budgetTotal: 349,
+                    budgetTotal: 25,
                     budgetDaily: 50,
                     billing: 'package',
                     payStatus: 'paid',
@@ -854,7 +856,7 @@
                     startAt: '2026-12-10T00:00:00+08:00',
                     endAt: '2026-12-24T23:59:00+08:00',
                     audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
-                    budgetTotal: 349,
+                    budgetTotal: 25,
                     budgetDaily: 25,
                     billing: 'fixed',
                     payStatus: 'paid',
@@ -1406,7 +1408,7 @@
                 try { localStorage.removeItem(LEGACY_KEY); } catch (e2) {}
                 var s = seed();
                 save(s);
-                return applyH5BannerMaterialMigration(applyTest01AdSeedMigration(s));
+                return applyDemoAdvParam(applyLiveDemoMigration(applyBatchDemoMigration(applyLandingSourceMigration(applyH5BannerMaterialMigration(applyTest01AdSeedMigration(s))))));
             }
             var data = JSON.parse(raw);
             if (!data.ads || !data.slots) return seed();
@@ -1424,10 +1426,47 @@
             data = applyAccountScopeMigration(data);
             data = applySlotSpecMigration(data);
             data = applyNoticeCatalogMigration(data);
-            return applyH5BannerMaterialMigration(applyTest01AdSeedMigration(data));
+            return applyDemoAdvParam(applyLiveDemoMigration(applyBatchDemoMigration(applyLandingSourceMigration(applyH5BannerMaterialMigration(applyTest01AdSeedMigration(data))))));
         } catch (e) {
             return seed();
         }
+    }
+
+    /**
+     * 原型验收参数（线上没有）：地址带 ?adAdv=approved 时，把当前登录账号直接设为「已通过」的广告主，
+     * 不用走申请、后台审核；?adAdv=none 清除资质，回到申请流程。写入后从地址栏去掉该参数，每次打开页面只处理一次。
+     */
+    var demoAdvParamDone = false;
+    function applyDemoAdvParam(data) {
+        if (demoAdvParamDone || !data) return data;
+        demoAdvParamDone = true;
+        var v = '';
+        try { v = new URLSearchParams(global.location.search).get('adAdv') || ''; } catch (e) { v = ''; }
+        if (v !== 'approved' && v !== 'none') return data;
+        var uid = currentAdUid();
+        data.advertisers = (data.advertisers || []).filter(function (a) { return a.uid !== uid; });
+        if (v === 'approved') {
+            data.advertisers.push({
+                uid: uid,
+                accountStatus: 'approved',
+                applyAt: '2026-11-01T10:00:00+08:00',
+                companyName: uid === DEMO_UID ? '星海互动传媒' : '演示广告主',
+                contact: 'ads@xinghai.demo',
+                rejectReason: '',
+                violationCount: 0,
+                totalRecharge: 5000,
+                totalSpend: 897.6,
+                reviewedAt: '2026-11-02T12:00:00+08:00'
+            });
+        }
+        save(data);
+        try {
+            var sp = new URLSearchParams(global.location.search);
+            sp.delete('adAdv');
+            var qs = sp.toString();
+            global.history.replaceState(global.history.state, '', global.location.pathname + (qs ? '?' + qs : '') + global.location.hash);
+        } catch (e2) { /* ignore */ }
+        return data;
     }
 
     function save(data) {
@@ -1441,6 +1480,7 @@
     }
 
     function resetDemo() {
+        try { localStorage.removeItem('fl_ad_proto_created_v1'); } catch (e) { /* ignore */ }
         save(seed());
         return load();
     }
@@ -1500,8 +1540,8 @@
                 (ad.deliveryStatus === 'delivering' || ad.deliveryStatus === 'active' || ad.deliveryStatus === 'paused')) {
                 ad.deliveryStatus = 'pending_start';
             }
-            /* 直播间推广仅平台运营 */
-            if (ad.slotCode === 'live_room' && ad.source !== 'platform') {
+            /* 历史迁移：早期原型直播间推广仅平台运营（已按线上开放给用户，见 applyLandingSourceMigration） */
+            if (ad.slotCode === 'live_room' && ad.source !== 'platform' && !ad.hostCreatorId && ad.id !== 'AD-T01-LIVE') {
                 ad.source = 'platform';
                 ad.advertiserUid = 'PLATFORM';
                 ad.payStatus = ad.payStatus === 'paid' ? 'none' : (ad.payStatus || 'none');
@@ -1824,7 +1864,7 @@
                     startAt: '2026-12-08T00:00:00+08:00',
                     endAt: '2026-12-22T23:59:00+08:00',
                     audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
-                    budgetTotal: 349,
+                    budgetTotal: 25,
                     billing: 'fixed',
                     payStatus: 'paid',
                     auditStatus: 'pending_review',
@@ -2184,6 +2224,640 @@
         return data;
     }
 
+    /**
+     * 落地类型样例（docs/ad-source-landing-spec.md §5、§13）：
+     * - 直播间推广位对用户开放（线上用户和平台都能投）
+     * - AD20261110002 信息流「今晚 21:00 开播」改为「进入直播间」· 夜雨听弦（在播）
+     * - 新增 AD20261215001 信息流「主播主页 · 自动弹出订阅」· NovaPlay（本账号，带订单）
+     * - 新增 AD20261215002 首页 Banner「主播主页 · 引导关注」· Lens 旅记（平台）
+     * - v2 新增 AD20261215003 信息流「主播主页 · 引导关注」· EchoDJ（平台）
+     * - v3 首页 Banner：Lens 换成画有「关注 TA」的素材；新增 AD20261215004「自动弹出订阅」· Kaito 海斗、AD20261215005「进入直播间」· 山野食光（平台）
+     * - v4 直播间推广位只能落地外部网页：AD-T01-LIVE 直播间品牌条从「咖啡店主主页」改回外链
+     * - AD-T01-LIVE 直播间推广改为「进入主播主页」· 咖啡店主
+     * stats 补 landings / follows / subscribes / byPos
+     */
+    function applyLandingSourceMigration(data) {
+        if (!data || (data.demoLandingSourceVersion || 0) >= DEMO_LANDING_SOURCE_VERSION) return data;
+        (data.slots || []).forEach(function (s) {
+            if (s && s.code === 'live_room') {
+                s.userAllowed = true;
+                if (s.spec && s.spec.indexOf('仅平台') >= 0) s.spec = s.spec.replace(/（?仅平台运营）?/g, '');
+            }
+        });
+        var byId = {};
+        (data.ads || []).forEach(function (a) { if (a) byId[a.id] = a; });
+        function emptyPos() { return { clicks: 0, landings: 0, follows: 0, subscribes: 0 }; }
+        function ensureStats(ad, extra) {
+            ad.stats = ad.stats || { impressions: 0, clicks: 0, spend: 0, conversions: 0 };
+            if (ad.stats.landings == null) ad.stats.landings = 0;
+            if (ad.stats.follows == null) ad.stats.follows = 0;
+            if (ad.stats.subscribes == null) ad.stats.subscribes = 0;
+            if (!ad.stats.byPos) ad.stats.byPos = {};
+            if (extra) Object.keys(extra).forEach(function (k) { ad.stats[k] = extra[k]; });
+        }
+
+        var jazz = byId.AD20261110002;
+        if (jazz) {
+            jazz.landingType = 'live';
+            jazz.landingAction = 'none';
+            jazz.landingCreatorId = 'C880102';
+            jazz.creator = '夜雨听弦';
+            jazz.landingUrl = '';
+            jazz.copy = '爵士夜场彩排直击 · 点进直播间一起听';
+            ensureStats(jazz, {
+                landings: 388, follows: 36, subscribes: 9,
+                byPos: { feed_video: { clicks: 520, landings: 388, follows: 36, subscribes: 9 } }
+            });
+        }
+
+        /* v4：直播间推广位只能落地外部网页（§5.2，2026-12-16 定），直播间品牌条改回外链 */
+        var liveAd = byId['AD-T01-LIVE'];
+        if (liveAd) {
+            liveAd.landingType = 'external';
+            liveAd.landingAction = 'none';
+            liveAd.landingCreatorId = '';
+            liveAd.creator = '';
+            liveAd.landingUrl = 'https://goodfans.io/campaign/t01-live';
+            ensureStats(liveAd);
+        }
+
+        var serum = byId.AD20261109001;
+        if (serum) ensureStats(serum);
+
+        data.ads = data.ads || [];
+        data.orders = data.orders || [];
+        if (!byId.AD20261215001) {
+            data.ads.unshift({
+                id: 'AD20261215001',
+                name: 'NovaPlay 订阅推广',
+                source: 'user',
+                advertiserUid: DEMO_UID,
+                type: '直播引流',
+                slotCode: 'feed_video',
+                title: 'NovaPlay · 周五开黑上分',
+                copy: '订阅后解锁开黑车队专属直播与回放',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
+                materialUrl: 'https://picsum.photos/seed/ad-novaplay-feed/720/1280',
+                materialType: 'image',
+                materials: [{ type: 'image', kind: 'image', url: 'https://picsum.photos/seed/ad-novaplay-feed/720/1280', width: 720, height: 1280 }],
+                landingType: 'creator',
+                landingAction: 'subscribe',
+                landingCreatorId: 'C880101',
+                creator: 'NovaPlay',
+                landingUrl: '',
+                startAt: '2026-12-01T00:00:00+08:00',
+                endAt: '2027-01-31T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 25,
+                budgetDaily: 50,
+                billing: 'package',
+                payStatus: 'paid',
+                auditStatus: 'approved',
+                deliveryStatus: 'delivering',
+                orderId: 'ORD20261215001',
+                packageId: 'PKG-FEED-14',
+                packageName: '信息流·14天·有效曝光次数300次',
+                priceUsdt: 25,
+                effectiveImpressions: 300,
+                contentTags: ['直播', '创作者', '游戏'],
+                contentVersion: 1,
+                versions: [],
+                rejectReason: '',
+                priority: 9,
+                stats: {
+                    impressions: 4210, clicks: 263, spend: 0, conversions: 0,
+                    landings: 231, follows: 0, subscribes: 17,
+                    byPos: { feed_video: { clicks: 263, landings: 231, follows: 0, subscribes: 17 } }
+                },
+                createdAt: '2026-12-01T10:00:00+08:00',
+                auditLog: [{ at: '2026-12-01T12:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '自动弹出订阅样例；已核对未冒充主播' }]
+            });
+            if (!data.orders.some(function (o) { return o && o.id === 'ORD20261215001'; })) {
+                data.orders.unshift({ id: 'ORD20261215001', adId: 'AD20261215001', uid: DEMO_UID, packageId: 'PKG-FEED-14', packageName: '信息流·14天·有效曝光次数300次', slotCode: 'feed_video', priceSnapshot: 25, durationDays: 14, payStatus: 'paid', paidAmount: 25, refundedAmount: 0, refundableAmount: 25, paidAt: '2026-12-01T10:05:00+08:00', frozen: 25 });
+            }
+        }
+        if (!byId.AD20261215002) {
+            data.ads.unshift({
+                id: 'AD20261215002',
+                name: 'Lens 旅记 · 关注引导',
+                source: 'platform',
+                advertiserUid: 'PLATFORM',
+                type: '品牌曝光',
+                slotCode: 'home_banner',
+                title: 'Lens 旅记 · 京都街拍',
+                copy: '',
+                materialUrl: 'https://picsum.photos/seed/ad-lens-banner/2400/300',
+                materialType: 'image',
+                materials: [
+                    { type: 'image', role: 'web_banner', url: 'https://picsum.photos/seed/ad-lens-banner/2400/300', width: 2400, height: 300 },
+                    { type: 'image', role: 'h5_chip', url: 'https://picsum.photos/seed/ad-lens-chip/168/84', width: 168, height: 84 },
+                    { type: 'image', role: 'h5_popup', url: 'https://picsum.photos/seed/ad-lens-pop/840/1120', width: 840, height: 1120 }
+                ],
+                landingType: 'creator',
+                landingAction: 'follow',
+                landingCreatorId: 'C880103',
+                creator: 'Lens 旅记',
+                landingUrl: '',
+                startAt: '2026-12-01T00:00:00+08:00',
+                endAt: '2027-01-31T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 0,
+                budgetDaily: 0,
+                billing: 'ops',
+                payStatus: 'none',
+                auditStatus: 'approved',
+                deliveryStatus: 'delivering',
+                contentVersion: 1,
+                versions: [],
+                rejectReason: '',
+                priority: 9,
+                stats: {
+                    impressions: 6120, clicks: 214, spend: 0, conversions: 0,
+                    landings: 188, follows: 41, subscribes: 3,
+                    byPos: {
+                        web_banner: { clicks: 96, landings: 84, follows: 17, subscribes: 1 },
+                        h5_chip: { clicks: 52, landings: 45, follows: 9, subscribes: 0 },
+                        h5_popup: { clicks: 66, landings: 59, follows: 15, subscribes: 2 }
+                    }
+                },
+                createdAt: '2026-12-01T09:00:00+08:00',
+                auditLog: [{ at: '2026-12-01T09:30:00+08:00', by: '运营·Mia', action: '审核通过', note: '引导关注样例（平台自营）' }]
+            });
+        }
+        /* v2：信息流也放一条「引导关注」，和「自动弹出订阅」「进入直播间」并排可验 */
+        if (!byId.AD20261215003) {
+            data.ads.unshift({
+                id: 'AD20261215003',
+                name: 'EchoDJ · 关注引导',
+                source: 'platform',
+                advertiserUid: 'PLATFORM',
+                type: '品牌曝光',
+                slotCode: 'feed_video',
+                title: 'EchoDJ · 周末电音现场',
+                copy: '关注 EchoDJ，开播第一时间提醒你',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200',
+                materialUrl: 'https://picsum.photos/seed/ad-echodj-feed/720/1280',
+                materialType: 'image',
+                materials: [{ type: 'image', kind: 'image', url: 'https://picsum.photos/seed/ad-echodj-feed/720/1280', width: 720, height: 1280 }],
+                landingType: 'creator',
+                landingAction: 'follow',
+                landingCreatorId: 'C880110',
+                creator: 'EchoDJ',
+                landingUrl: '',
+                contentTags: ['直播', '创作者', '音乐'],
+                startAt: '2026-12-01T00:00:00+08:00',
+                endAt: '2027-01-31T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 0,
+                budgetDaily: 0,
+                billing: 'ops',
+                payStatus: 'none',
+                auditStatus: 'approved',
+                deliveryStatus: 'delivering',
+                contentVersion: 1,
+                versions: [],
+                rejectReason: '',
+                priority: 9,
+                stats: {
+                    impressions: 4280, clicks: 236, spend: 0, conversions: 0,
+                    landings: 201, follows: 58, subscribes: 2,
+                    byPos: { feed_video: { clicks: 236, landings: 201, follows: 58, subscribes: 2 } }
+                },
+                createdAt: '2026-12-01T10:00:00+08:00',
+                auditLog: [{ at: '2026-12-01T10:30:00+08:00', by: '运营·Mia', action: '审核通过', note: '信息流引导关注样例（平台自营）' }]
+            });
+        }
+
+        /* v3：首页 Banner 位三种站内落地都有样例。Banner 只有图片，引导文字、按钮画在素材里 */
+        function bannerMats(key) {
+            var base = '../assets/ads/';
+            return [
+                { type: 'image', role: 'web_banner', url: base + 'ad-banner-' + key + '.svg', width: 2400, height: 300 },
+                { type: 'image', role: 'h5_chip', url: base + 'ad-chip-' + key + '.svg', width: 168, height: 84 },
+                { type: 'image', role: 'h5_popup', url: base + 'ad-popup-' + key + '.svg', width: 840, height: 1120 }
+            ];
+        }
+        function bannerAd(o) {
+            return {
+                id: o.id, name: o.name, source: 'platform', advertiserUid: 'PLATFORM', type: o.type,
+                slotCode: 'home_banner', title: o.title, copy: '',
+                materialUrl: '../assets/ads/ad-banner-' + o.key + '.svg', materialType: 'image', materials: bannerMats(o.key),
+                landingType: o.landingType, landingAction: o.landingAction, landingCreatorId: o.creatorId, creator: o.creator,
+                landingUrl: '', startAt: '2026-12-01T00:00:00+08:00', endAt: '2027-01-31T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 0, budgetDaily: 0, billing: 'ops', payStatus: 'none', auditStatus: 'approved', deliveryStatus: 'delivering',
+                contentVersion: 1, versions: [], rejectReason: '', priority: 9, stats: o.stats,
+                createdAt: '2026-12-02T09:00:00+08:00',
+                auditLog: [{ at: '2026-12-02T09:30:00+08:00', by: '运营·Mia', action: '审核通过', note: o.note }]
+            };
+        }
+        var lensAd = data.ads.filter(function (a) { return a && a.id === 'AD20261215002'; })[0];
+        if (lensAd && String(lensAd.materialUrl || '').indexOf('follow-lens') < 0 && String(lensAd.materialUrl || '').indexOf('profile-lens') < 0) {
+            lensAd.materials = bannerMats('profile-lens');
+            lensAd.materialUrl = lensAd.materials[0].url;
+        }
+        if (!byId.AD20261215004) {
+            data.ads.unshift(bannerAd({
+                id: 'AD20261215004', key: 'subscribe-kaito', name: 'Kaito 海斗 · 订阅推广', type: '品牌曝光',
+                title: 'Kaito 海斗 · 会员专属开黑', landingType: 'creator', landingAction: 'subscribe',
+                creatorId: 'C880112', creator: 'Kaito 海斗', note: '首页 Banner 自动弹出订阅样例（平台自营）',
+                stats: {
+                    impressions: 5360, clicks: 188, spend: 0, conversions: 0, landings: 162, follows: 6, subscribes: 21,
+                    byPos: {
+                        web_banner: { clicks: 82, landings: 71, follows: 3, subscribes: 9 },
+                        h5_chip: { clicks: 46, landings: 40, follows: 1, subscribes: 5 },
+                        h5_popup: { clicks: 60, landings: 51, follows: 2, subscribes: 7 }
+                    }
+                }
+            }));
+        }
+        if (!byId.AD20261215005) {
+            data.ads.unshift(bannerAd({
+                id: 'AD20261215005', key: 'live-shanye', name: '山野食光 · 直播引流', type: '直播引流',
+                title: '山野食光 · 露营篝火晚餐', landingType: 'live', landingAction: 'none',
+                creatorId: 'C880104', creator: '山野食光', note: '首页 Banner 进入直播间样例（平台自营）',
+                stats: {
+                    impressions: 7020, clicks: 305, spend: 0, conversions: 0, landings: 271, follows: 33, subscribes: 4,
+                    byPos: {
+                        web_banner: { clicks: 128, landings: 115, follows: 14, subscribes: 2 },
+                        h5_chip: { clicks: 77, landings: 68, follows: 8, subscribes: 1 },
+                        h5_popup: { clicks: 100, landings: 88, follows: 11, subscribes: 1 }
+                    }
+                }
+            }));
+        }
+        applyLandingV16Demo(data, bannerAd);
+        data.demoLandingSourceVersion = DEMO_LANDING_SOURCE_VERSION;
+        save(data);
+        return data;
+    }
+
+    /**
+     * v5（方案 v1.6，2026-12-23）：
+     * - 去掉「引导关注」：Lens 旅记 Banner → 进入主播主页；EchoDJ 信息流 → 进入主播主页
+     * - 数字商品广告：首页 Banner、信息流各一条（Test01 的商品）
+     * - 我的直播间推广：AD-T01-LIVE 挂在 Test01 本人直播间（外部网页）；新增夜雨听弦自己的直播间广告（创作者卡片）
+     * - 平台直播间内推广一条（只跳外部网页）；其它投放中的直播间广告暂停，避免干扰演示
+     */
+    function applyLandingV16Demo(data, bannerAd) {
+        var byId = {};
+        (data.ads || []).forEach(function (a) { if (a) byId[a.id] = a; });
+        var A = '../assets/ads/';
+        function liveMats(key) {
+            return [
+                { type: 'image', role: 'live_web', url: A + 'ad-live-web-' + key + '.svg', width: 1440, height: 160 },
+                { type: 'image', role: 'live_entry', url: A + 'ad-live-entry-' + key + '.svg', width: 640, height: 800 },
+                { type: 'image', role: 'live_detail', url: A + 'ad-live-detail-' + key + '.svg', width: 750, height: 1500 }
+            ];
+        }
+        function stats(o) {
+            return Object.assign({ impressions: 0, clicks: 0, spend: 0, conversions: 0, landings: 0, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: {} }, o || {});
+        }
+        var lens = byId.AD20261215002;
+        if (lens) {
+            lens.name = 'Lens 旅记 · 主页推广';
+            lens.landingAction = 'none';
+            lens.materials = [
+                { type: 'image', role: 'web_banner', url: A + 'ad-banner-profile-lens.svg', width: 2400, height: 300 },
+                { type: 'image', role: 'h5_chip', url: A + 'ad-chip-profile-lens.svg', width: 168, height: 84 },
+                { type: 'image', role: 'h5_popup', url: A + 'ad-popup-profile-lens.svg', width: 840, height: 1120 }
+            ];
+            lens.materialUrl = lens.materials[0].url;
+            lens.auditLog = [{ at: '2026-12-01T09:30:00+08:00', by: '运营·Mia', action: '审核通过', note: '进入主播主页样例（平台自营）' }];
+        }
+        var echo = byId.AD20261215003;
+        if (echo) {
+            echo.name = 'EchoDJ · 主页推广';
+            echo.landingAction = 'none';
+            echo.copy = 'EchoDJ 周末电音现场 · 主页收录全部混音作品';
+            echo.auditLog = [{ at: '2026-12-01T10:30:00+08:00', by: '运营·Mia', action: '审核通过', note: '信息流进入主播主页样例（平台自营）' }];
+        }
+        var t01 = byId['AD-T01-LIVE'];
+        if (t01) {
+            t01.name = '【投放中】我的直播间推广 · 外滩夜拍报名';
+            t01.title = 'Test01 · 外滩夜拍报名';
+            t01.brandName = 'Test01';
+            t01.brandLogoUrl = 'https://images.unsplash.com/photo-1544723795-3fb6469f5b39?w=200';
+            t01.hostCreatorId = 'C880113';
+            t01.source = 'user';
+            t01.advertiserUid = TEST01_AUTH_UID;
+            t01.payStatus = 'paid';
+            t01.landingType = 'external';
+            t01.landingAction = 'none';
+            t01.landingUrl = 'https://goodfans.io/campaign/t01-live';
+            t01.materials = liveMats('test01');
+            t01.materialUrl = t01.materials[0].url;
+            t01.effectiveImpressions = t01.effectiveImpressions || 200;
+        }
+        var list = data.ads;
+        var T01 = TEST01_AUTH_UID;
+        if (!byId.AD20261223L01) {
+            list.unshift({
+                id: 'AD20261223L01', name: '夜雨听弦 · 我的直播间推广', title: '夜雨听弦 · 深夜电台', brandName: '夜雨听弦',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200',
+                source: 'user', advertiserUid: 'U_YEYU_DEMO', type: '直播引流', slotCode: 'live_room', slotCodes: ['live_room'],
+                hostCreatorId: 'C880102', copy: '',
+                materials: liveMats('yeyu'), materialUrl: A + 'ad-live-web-yeyu.svg', materialType: 'image',
+                landingType: 'creator', landingAction: 'none', landingCreatorId: 'C880102', creator: '夜雨听弦', landingUrl: '',
+                startAt: '2026-12-20T00:00:00+08:00', endAt: '2027-01-20T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 49, billing: 'package', payStatus: 'paid', auditStatus: 'approved', deliveryStatus: 'delivering',
+                orderId: 'ORD20261223L01', packageId: 'PKG-LIVE-7', packageName: '直播间·7天·有效曝光次数200次', priceUsdt: 49, effectiveImpressions: 200,
+                contentVersion: 1, versions: [], rejectReason: '', priority: 9,
+                stats: stats({ impressions: 860, clicks: 74, landings: 0, follows: 19, subscribes: 6, byPos: { live_room: { clicks: 74, landings: 0, follows: 19, subscribes: 6 } } }),
+                createdAt: '2026-12-20T10:00:00+08:00',
+                auditLog: [{ at: '2026-12-20T11:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '主播本人直播间 · 创作者卡片' }]
+            });
+            data.orders.unshift({ id: 'ORD20261223L01', adId: 'AD20261223L01', uid: 'U_YEYU_DEMO', packageId: 'PKG-LIVE-7', packageName: '直播间·7天·有效曝光次数200次', slotCode: 'live_room', priceSnapshot: 49, durationDays: 7, payStatus: 'paid', paidAmount: 49, refundedAmount: 0, refundableAmount: 49, paidAt: '2026-12-20T10:05:00+08:00', frozen: 49 });
+        }
+        if (!byId.AD20261223P01) {
+            list.unshift({
+                id: 'AD20261223P01', name: '新年直播季 · 直播间内推广', title: '新年直播季 · 打赏翻倍', brandName: 'GOODFANS',
+                brandLogoUrl: '', source: 'platform', advertiserUid: 'PLATFORM', type: '品牌曝光', slotCode: 'live_room', slotCodes: ['live_room'],
+                copy: '', materials: liveMats('platform'), materialUrl: A + 'ad-live-web-platform.svg', materialType: 'image',
+                landingType: 'external', landingAction: 'none', landingUrl: 'https://goodfans.io/events/new-year-live',
+                startAt: '2026-12-20T00:00:00+08:00', endAt: '2027-01-05T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 0, billing: 'ops', payStatus: 'none', auditStatus: 'approved', deliveryStatus: 'delivering',
+                contentVersion: 1, versions: [], rejectReason: '', priority: 10,
+                stats: stats({ impressions: 12400, clicks: 530, landings: 498 }),
+                createdAt: '2026-12-20T09:00:00+08:00',
+                auditLog: [{ at: '2026-12-20T09:30:00+08:00', by: '运营·Mia', action: '审核通过', note: '平台直播间内推广（只跳外部网页）' }]
+            });
+        }
+        if (!byId.AD20261223D01) {
+            var d1 = bannerAd({
+                id: 'AD20261223D01', key: 'product-bund', name: '外滩花絮 · 数字商品推广', type: '品牌曝光',
+                title: '外滩花絮 · 图视作品包', landingType: 'product', landingAction: 'none',
+                creatorId: 'C880113', creator: 'Test01', note: '首页 Banner 数字商品样例',
+                stats: stats({ impressions: 3880, clicks: 162, landings: 0, purchases: 14, purchaseAmount: 49,
+                    byPos: { web_banner: { clicks: 70, purchases: 6 }, h5_chip: { clicks: 38, purchases: 3 }, h5_popup: { clicks: 54, purchases: 5 } } })
+            });
+            Object.assign(d1, { source: 'user', advertiserUid: T01, landingProductId: 'da_t01_bundle_06', brandName: 'Test01',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1544723795-3fb6469f5b39?w=200',
+                billing: 'package', payStatus: 'paid', orderId: 'ORD20261223D01', packageId: 'PKG-BANNER-7', packageName: '首页Banner·7天·有效曝光次数500次', priceUsdt: 39, effectiveImpressions: 500,
+                startAt: '2026-12-18T00:00:00+08:00', endAt: '2027-01-18T23:59:00+08:00' });
+            list.unshift(d1);
+            data.orders.unshift({ id: 'ORD20261223D01', adId: 'AD20261223D01', uid: T01, packageId: 'PKG-BANNER-7', packageName: '首页Banner·7天·有效曝光次数500次', slotCode: 'home_banner', priceSnapshot: 39, durationDays: 7, payStatus: 'paid', paidAmount: 39, refundedAmount: 0, refundableAmount: 39, paidAt: '2026-12-18T10:05:00+08:00', frozen: 39 });
+        }
+        if (!byId.AD20261223D02) {
+            list.unshift({
+                id: 'AD20261223D02', name: '外滩夜色 · 数字商品推广', title: '外滩夜色 · 城市夜景合集', brandName: 'Test01',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1544723795-3fb6469f5b39?w=200',
+                source: 'user', advertiserUid: T01, type: '品牌曝光', slotCode: 'feed_video', slotCodes: ['feed_video'],
+                copy: '黄浦江沿岸夜景图片合集，限量发售',
+                materials: [{ type: 'image', kind: 'image', url: 'https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?w=720&h=1280&fit=crop', width: 720, height: 1280 }],
+                materialUrl: 'https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?w=720&h=1280&fit=crop', materialType: 'image',
+                landingType: 'product', landingAction: 'none', landingProductId: 'da_t01_img_01', landingCreatorId: 'C880113', creator: 'Test01', landingUrl: '',
+                contentTags: ['创作者', '摄影', '旅行'],
+                startAt: '2026-12-18T00:00:00+08:00', endAt: '2027-01-18T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 25, billing: 'package', payStatus: 'paid', auditStatus: 'approved', deliveryStatus: 'delivering',
+                orderId: 'ORD20261223D02', packageId: 'PKG-FEED-14', packageName: '信息流·14天·有效曝光次数300次', priceUsdt: 25, effectiveImpressions: 300,
+                contentVersion: 1, versions: [], rejectReason: '', priority: 9,
+                stats: stats({ impressions: 2960, clicks: 141, purchases: 9, purchaseAmount: 49.5, byPos: { feed_video: { clicks: 141, purchases: 9 } } }),
+                createdAt: '2026-12-18T10:00:00+08:00',
+                auditLog: [{ at: '2026-12-18T11:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '信息流数字商品样例；商品已上架' }]
+            });
+            data.orders.unshift({ id: 'ORD20261223D02', adId: 'AD20261223D02', uid: T01, packageId: 'PKG-FEED-14', packageName: '信息流·14天·有效曝光次数300次', slotCode: 'feed_video', priceSnapshot: 25, durationDays: 14, payStatus: 'paid', paidAmount: 25, refundedAmount: 0, refundableAmount: 25, paidAt: '2026-12-18T10:05:00+08:00', frozen: 25 });
+        }
+        var keep = { 'AD-T01-LIVE': 1, AD20261223L01: 1, AD20261223P01: 1 };
+        list.forEach(function (ad) {
+            if (!ad || ad.slotCode !== 'live_room' || keep[ad.id]) return;
+            if (ad.deliveryStatus === 'delivering' || ad.deliveryStatus === 'active') {
+                ad.deliveryStatus = 'paused';
+                ad.pausedAt = ad.pausedAt || '2026-12-20T16:00:00+08:00';
+                ad.pauseReason = ad.pauseReason || '原型演示：直播间只留 v1.6 样例';
+            }
+        });
+        /* 数据页演示：样例广告的已用有效曝光（§13.2），让已结算金额、回报率有合理数值 */
+        var effSeed = { AD20261223D01: 260, AD20261223D02: 180, AD20261223L01: 120, 'AD-T01-LIVE': 90 };
+        list.forEach(function (ad) {
+            if (!ad || effSeed[ad.id] == null) return;
+            ad.stats = ad.stats || {};
+            ad.stats.effectiveImpressions = Math.max(Number(ad.stats.effectiveImpressions) || 0, effSeed[ad.id]);
+        });
+    }
+
+    /**
+     * 后台批量广告演示（方案 v1.6 §11.4，2026-12-24 补）：平台多选广告位按位拆成多条、同一 batchId。
+     * - BATCH20261224NYE：元旦跨年夜，三个广告位都待审核 → 广告审核页「批次」行、整批审核
+     * - BATCH20261220WIN：冬日点亮计划，首页 Banner 投放中、信息流已暂停 → 广告列表整批暂停 / 恢复
+     */
+    /* 直播间演示（2026-12-24）：两端默认直播间都能看到全部落地——
+       Web 默认夜雨听弦：创作者卡片（已有 L01）+ 外部网页（L02）；H5 默认 Luna：创作者卡片（推荐 Mira，L03）+ 外部网页（L04）；
+       再加平台直播间内推广 P01 */
+    /* v3（2026-12-24 晚）：
+       - Luna 是原型当前账号（U102938）对应的主播，Luna 直播间的两条就是当前账号的「我的直播间推广」，广告主改回 U102938；
+       - 当前账号补「数字商品」「进入主播主页」各 1 条投放中（我的广告里各落地都有示意）；
+       - 首页 Banner 数字商品样例 AD20261223D01 改推未购买的「外滩花絮 · 图视作品包」，和信息流 D02（已购买）形成两种状态 */
+    var DEMO_LIVE_VERSION = 6; /* v4：U01、U02 换成对题的素材图并补有效曝光人数；v5：信息流 D02 改推两端演示观众都已购的「外滩夜色」；v6：U01 改为已暂停 */
+    function applyLiveDemoV3(data) {
+        var MINE = { AD20261224L03: 1, AD20261224L04: 1 };
+        (data.ads || []).forEach(function (a) {
+            if (!a) return;
+            if (MINE[a.id]) a.advertiserUid = DEMO_UID;
+            if (a.id === 'AD20261223D02' && a.landingProductId === 'da_t01_vid_02') {
+                a.landingProductId = 'da_t01_img_01';
+                a.title = '外滩夜色 · 城市夜景合集';
+                a.name = '外滩夜色 · 数字商品推广';
+                a.copy = '黄浦江沿岸夜景图片合集，限量发售';
+                a.materials = [{ type: 'image', kind: 'image', url: 'https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?w=720&h=1280&fit=crop', width: 720, height: 1280 }];
+                a.materialUrl = 'https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?w=720&h=1280&fit=crop';
+            }
+            if (a.id === 'AD20261223D01' && a.landingProductId === 'da_t01_img_01') {
+                a.landingProductId = 'da_t01_bundle_06';
+                a.title = '外滩花絮 · 图视作品包';
+                a.name = '外滩花絮 · 数字商品推广';
+            }
+        });
+        (data.orders || []).forEach(function (o) { if (o && MINE[o.adId]) o.uid = DEMO_UID; });
+        var have = {};
+        (data.ads || []).forEach(function (a) { if (a) have[a.id] = true; });
+        function feed(o) {
+            return Object.assign({
+                source: 'user', advertiserUid: DEMO_UID, type: '品牌曝光', slotCode: 'feed_video', slotCodes: ['feed_video'], materialType: 'image',
+                brandName: 'Luna', brandLogoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
+                landingAction: 'none', landingUrl: '', contentTags: ['创作者', '摄影'],
+                startAt: '2026-12-20T00:00:00+08:00', endAt: '2027-01-03T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 25, billing: 'package', payStatus: 'paid', auditStatus: 'approved', deliveryStatus: 'delivering',
+                packageId: 'PKG-FEED-14', packageName: '信息流·14天·有效曝光次数300次', priceUsdt: 25, effectiveImpressions: 300,
+                contentVersion: 1, versions: [], rejectReason: '', priority: 5
+            }, o);
+        }
+        var add = [
+            feed({ id: 'AD20261224U01', name: '富士山日出 · 数字商品推广', title: '富士山日出 · 4K 写真合集', copy: '河口湖畔等来的那一刻，4K 原图限量发售',
+                materials: [{ type: 'image', kind: 'image', url: 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=720&h=1280&fit=crop', width: 720, height: 1280 }],
+                materialUrl: 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=720&h=1280&fit=crop',
+                landingType: 'product', landingProductId: 'da_seed_img_01', landingCreatorId: 'C880109', creator: 'Luna', orderId: 'ORD20261224U01',
+                /* 已暂停：不和信息流里的「已购买」示意 D02 抢同一种落地的位置 */
+                deliveryStatus: 'paused', pausedAt: '2026-12-23T20:00:00+08:00',
+                stats: { impressions: 1860, effectiveImpressions: 172, clicks: 96, spend: 0, conversions: 0, landings: 0, follows: 0, subscribes: 0, purchases: 6, purchaseAmount: 59.4, productOpens: 92, byPos: { feed_video: { clicks: 96, purchases: 6 } } },
+                createdAt: '2026-12-20T09:00:00+08:00', paidAt: '2026-12-20T09:05:00+08:00',
+                auditLog: [{ at: '2026-12-20T10:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '推广自己的数字商品' }] }),
+            feed({ id: 'AD20261224U02', name: 'Luna · 主页推广', title: 'Luna · 京都街拍新作', copy: '这周更新了一组京都街拍，来主页看看',
+                materials: [{ type: 'image', kind: 'image', url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=720&h=1280&fit=crop', width: 720, height: 1280 }],
+                materialUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=720&h=1280&fit=crop',
+                landingType: 'creator', landingCreatorId: 'C880109', creator: 'Luna', orderId: 'ORD20261224U02',
+                stats: { impressions: 2140, effectiveImpressions: 196, clicks: 118, spend: 0, conversions: 0, landings: 109, follows: 21, subscribes: 4, purchases: 0, purchaseAmount: 0, byPos: { feed_video: { clicks: 118, landings: 109, follows: 21, subscribes: 4 } } },
+                createdAt: '2026-12-20T11:00:00+08:00', paidAt: '2026-12-20T11:05:00+08:00',
+                auditLog: [{ at: '2026-12-20T12:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '推广自己的主页' }] })
+        ];
+        var fresh = {};
+        add.forEach(function (r) { fresh[r.id] = r; });
+        data.ads.forEach(function (a) {
+            var r = a && fresh[a.id];
+            if (!r) return;
+            if (String(a.materialUrl || '').indexOf('picsum.photos/seed/ad-luna-') >= 0) { a.materials = r.materials; a.materialUrl = r.materialUrl; }
+            if (a.stats && a.stats.effectiveImpressions == null) a.stats.effectiveImpressions = r.stats.effectiveImpressions;
+            if (a.id === 'AD20261224U01' && a.deliveryStatus === 'delivering' && !a.pausedAt) { a.deliveryStatus = 'paused'; a.pausedAt = r.pausedAt; }
+        });
+        add.forEach(function (r) {
+            if (have[r.id]) return;
+            data.ads.unshift(r);
+            data.orders.unshift({ id: r.orderId, adId: r.id, uid: DEMO_UID, packageId: r.packageId, packageName: r.packageName, slotCode: 'feed_video', priceSnapshot: 25, durationDays: 14, payStatus: 'paid', paidAmount: 25, refundedAmount: 0, refundableAmount: 25, paidAt: r.paidAt, frozen: 25 });
+        });
+    }
+    function applyLiveDemoMigration(data) {
+        if (!data || (data.demoLiveVersion || 0) >= DEMO_LIVE_VERSION) return data;
+        data.ads = data.ads || [];
+        data.orders = data.orders || [];
+        if ((data.demoLiveVersion || 0) >= 1) {
+            applyLiveDemoV3(data);
+            data.demoLiveVersion = DEMO_LIVE_VERSION;
+            save(data);
+            return data;
+        }
+        var A = '../assets/ads/';
+        var have = {};
+        (data.ads || []).forEach(function (a) { if (a) have[a.id] = true; });
+        function mats(key) {
+            return [
+                { type: 'image', role: 'live_web', url: A + 'ad-live-web-' + key + '.svg', width: 1440, height: 160 },
+                { type: 'image', role: 'live_entry', url: A + 'ad-live-entry-' + key + '.svg', width: 640, height: 800 },
+                { type: 'image', role: 'live_detail', url: A + 'ad-live-detail-' + key + '.svg', width: 750, height: 1500 }
+            ];
+        }
+        function row(o) {
+            return Object.assign({
+                source: 'user', type: '直播引流', slotCode: 'live_room', slotCodes: ['live_room'], copy: '', materialType: 'image',
+                landingAction: 'none', landingCreatorId: '', landingUrl: '',
+                startAt: '2026-12-20T00:00:00+08:00', endAt: '2027-01-20T23:59:00+08:00',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                billing: 'package', payStatus: 'paid', auditStatus: 'approved', deliveryStatus: 'delivering',
+                packageId: 'PKG-LIVE-7', packageName: '直播间·7天·有效曝光次数200次', priceUsdt: 49, budgetTotal: 49, effectiveImpressions: 200,
+                contentVersion: 1, versions: [], rejectReason: '', priority: 9,
+                stats: { impressions: 0, clicks: 0, spend: 0, conversions: 0, landings: 0, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: {} }
+            }, o);
+        }
+        function order(id, adId, uid, at) {
+            return { id: id, adId: adId, uid: uid, packageId: 'PKG-LIVE-7', packageName: '直播间·7天·有效曝光次数200次', slotCode: 'live_room', priceSnapshot: 49, durationDays: 7, payStatus: 'paid', paidAmount: 49, refundedAmount: 0, refundableAmount: 49, paidAt: at, frozen: 49 };
+        }
+        var rows = [
+            row({ id: 'AD20261224L02', name: '夜雨听弦 · 我的直播间推广（黑胶预售）', title: '《雨夜十二章》黑胶预售', brandName: '夜雨听弦',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200', advertiserUid: 'U_YEYU_DEMO', hostCreatorId: 'C880102',
+                materials: mats('yeyu-album'), materialUrl: A + 'ad-live-web-yeyu-album.svg',
+                landingType: 'external', landingUrl: 'https://goodfans.io/campaign/yeyu-vinyl', orderId: 'ORD20261224L02',
+                stats: { impressions: 620, clicks: 41, spend: 0, conversions: 0, landings: 38, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: { live_room: { clicks: 41, landings: 38 } } },
+                createdAt: '2026-12-21T10:00:00+08:00', paidAt: '2026-12-21T10:05:00+08:00',
+                auditLog: [{ at: '2026-12-21T11:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '主播本人直播间 · 外部网页' }] }),
+            row({ id: 'AD20261224L03', name: 'Luna · 我的直播间推广（推荐 Mira）', title: 'Mira 织梦 · 手作直播', brandName: 'Luna',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200', advertiserUid: DEMO_UID, hostCreatorId: 'C880109',
+                materials: mats('luna-card'), materialUrl: A + 'ad-live-web-luna-card.svg',
+                landingType: 'creator', landingCreatorId: 'C880111', creator: 'Mira 织梦', orderId: 'ORD20261224L03',
+                stats: { impressions: 540, clicks: 52, spend: 0, conversions: 0, landings: 0, follows: 14, subscribes: 3, purchases: 0, purchaseAmount: 0, byPos: { live_room: { clicks: 52, follows: 14, subscribes: 3 } } },
+                createdAt: '2026-12-21T12:00:00+08:00', paidAt: '2026-12-21T12:05:00+08:00',
+                auditLog: [{ at: '2026-12-21T13:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '主播直播间 · 创作者卡片（推荐其他主播）' }] }),
+            row({ id: 'AD20261224L04', name: 'Luna · 我的直播间推广（周边上新）', title: '月光系列摄影周边', brandName: 'Luna',
+                brandLogoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200', advertiserUid: DEMO_UID, hostCreatorId: 'C880109',
+                materials: mats('luna-merch'), materialUrl: A + 'ad-live-web-luna-merch.svg',
+                landingType: 'external', landingUrl: 'https://goodfans.io/campaign/luna-moonlight', orderId: 'ORD20261224L04',
+                stats: { impressions: 480, clicks: 33, spend: 0, conversions: 0, landings: 30, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: { live_room: { clicks: 33, landings: 30 } } },
+                createdAt: '2026-12-21T14:00:00+08:00', paidAt: '2026-12-21T14:05:00+08:00',
+                auditLog: [{ at: '2026-12-21T15:00:00+08:00', by: '审核·Ken', action: '审核通过', note: '主播本人直播间 · 外部网页' }] })
+        ];
+        data.ads = data.ads || [];
+        data.orders = data.orders || [];
+        rows.forEach(function (r) {
+            if (have[r.id]) return;
+            data.ads.unshift(r);
+            data.orders.unshift(order(r.orderId, r.id, r.advertiserUid, r.paidAt));
+        });
+        applyLiveDemoV3(data);
+        data.demoLiveVersion = DEMO_LIVE_VERSION;
+        save(data);
+        return data;
+    }
+
+    /* v2（2026-12-24）：冬日点亮计划整批默认暂停，不占首页 Banner 轮播位（轮播最多 5 条，平台广告优先，会挤掉数字商品等演示广告） */
+    var DEMO_BATCH_VERSION = 2;
+    function applyBatchDemoMigration(data) {
+        if (!data || (data.demoBatchVersion || 0) >= DEMO_BATCH_VERSION) return data;
+        if ((data.demoBatchVersion || 0) === 1) {
+            (data.ads || []).forEach(function (a) {
+                if (a && a.id === 'AD20261220B01' && a.deliveryStatus === 'delivering') {
+                    a.deliveryStatus = 'paused'; a.pausedAt = '2026-12-22T09:00:00+08:00'; a.pauseReason = '运营暂停';
+                }
+            });
+            data.demoBatchVersion = DEMO_BATCH_VERSION;
+            save(data);
+            return data;
+        }
+        var A = '../assets/ads/';
+        var have = {};
+        (data.ads || []).forEach(function (a) { if (a) have[a.id] = true; });
+        function base(o) {
+            return Object.assign({
+                source: 'platform', advertiserUid: 'PLATFORM', type: '品牌曝光', brandName: 'GOODFANS',
+                brandLogoUrl: A + 'ad-chip-' + o.key + '.svg', contentTags: ['平台活动'],
+                landingType: 'external', landingAction: 'none', landingCreatorId: '', landingProductId: '',
+                audience: { regions: ['全部'], langs: ['zh-CN'], minAge: 18 },
+                budgetTotal: 0, budgetDaily: 0, billing: 'ops', payStatus: 'none', priority: 99,
+                contentVersion: 1, versions: [], rejectReason: '', slotCodes: [o.slotCode],
+                stats: { impressions: 0, clicks: 0, spend: 0, conversions: 0, landings: 0, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: {} }
+            }, o);
+        }
+        function bannerSet(key) {
+            return [
+                { type: 'image', kind: 'image', role: 'web_banner', clientType: 1, url: A + 'ad-banner-' + key + '.svg', width: 2400, height: 300 },
+                { type: 'image', kind: 'image', role: 'h5_chip', clientType: 2, url: A + 'ad-chip-' + key + '.svg', width: 336, height: 168 },
+                { type: 'image', kind: 'image', role: 'h5_popup', clientType: 2, url: A + 'ad-popup-' + key + '.svg', width: 840, height: 1120 }
+            ];
+        }
+        var rows = [];
+        var nye = { batchId: 'BATCH20261224NYE', key: 'nye', title: '元旦跨年夜 · 一起倒数', landingUrl: 'https://goodfans.io/events/new-year-eve',
+            startAt: '2026-12-31T20:00:00+08:00', endAt: '2027-01-01T23:59:00+08:00', auditStatus: 'pending_review', deliveryStatus: 'pending_start',
+            createdAt: '2026-12-24T10:20:00+08:00', submittedAt: '2026-12-24T10:20:00+08:00',
+            auditLog: [{ at: '2026-12-24T10:20:00+08:00', by: '运营·Mia', action: '提交审核', note: '新建平台广告 · 多选 3 个广告位' }] };
+        rows.push(base(Object.assign({}, nye, { id: 'AD20261224B01', slotCode: 'home_banner', name: '元旦跨年夜 · 一起倒数 · 首页 Banner',
+            materials: bannerSet('nye'), materialUrl: A + 'ad-banner-nye.svg', materialType: 'image', copy: '' })));
+        rows.push(base(Object.assign({}, nye, { id: 'AD20261224B02', slotCode: 'feed_video', name: '元旦跨年夜 · 一起倒数 · 短视频信息流',
+            copy: '12 月 31 日 20:00 起，跨年直播、限定福利，一起倒数迎接 2027。',
+            materials: [{ type: 'image', kind: 'image', role: '', clientType: 0, url: A + 'ad-feed-nye.svg', width: 720, height: 1280 }], materialUrl: A + 'ad-feed-nye.svg', materialType: 'image' })));
+        rows.push(base(Object.assign({}, nye, { id: 'AD20261224B03', slotCode: 'live_room', name: '元旦跨年夜 · 一起倒数 · 直播间内推广', copy: '',
+            materials: [
+                { type: 'image', kind: 'image', role: 'live_web', clientType: 1, url: A + 'ad-live-web-nye.svg', width: 1440, height: 160 },
+                { type: 'image', kind: 'image', role: 'live_entry', clientType: 2, url: A + 'ad-live-entry-nye.svg', width: 640, height: 800 },
+                { type: 'image', kind: 'image', role: 'live_detail', clientType: 2, url: A + 'ad-live-detail-nye.svg', width: 750, height: 1500 }
+            ], materialUrl: A + 'ad-live-web-nye.svg', materialType: 'image' })));
+        var win = { batchId: 'BATCH20261220WIN', key: 'winter', title: '冬日点亮计划', landingUrl: 'https://goodfans.io/events/winter-light',
+            startAt: '2026-12-20T00:00:00+08:00', endAt: '2027-01-20T23:59:00+08:00', auditStatus: 'approved',
+            createdAt: '2026-12-19T15:00:00+08:00', submittedAt: '2026-12-19T15:00:00+08:00', auditedAt: '2026-12-19T16:10:00+08:00',
+            auditLog: [{ at: '2026-12-19T16:10:00+08:00', by: '审核·Ken', action: '审核通过', note: '批次整批通过' }] };
+        rows.push(base(Object.assign({}, win, { id: 'AD20261220B01', slotCode: 'home_banner', name: '冬日点亮计划 · 首页 Banner', deliveryStatus: 'paused', pausedAt: '2026-12-22T09:00:00+08:00', pauseReason: '运营暂停', copy: '',
+            materials: bannerSet('winter'), materialUrl: A + 'ad-banner-winter.svg', materialType: 'image', actualStartAt: '2026-12-20T00:00:00+08:00',
+            stats: { impressions: 4210, clicks: 156, spend: 0, conversions: 0, landings: 141, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: {} } })));
+        rows.push(base(Object.assign({}, win, { id: 'AD20261220B02', slotCode: 'feed_video', name: '冬日点亮计划 · 短视频信息流', deliveryStatus: 'paused',
+            pausedAt: '2026-12-22T09:00:00+08:00', pauseReason: '运营暂停', copy: '连续开播 7 天，解锁冬日限定徽章。',
+            materials: [{ type: 'image', kind: 'image', role: '', clientType: 0, url: A + 'ad-feed-winter.svg', width: 720, height: 1280 }], materialUrl: A + 'ad-feed-winter.svg', materialType: 'image', actualStartAt: '2026-12-20T00:00:00+08:00',
+            stats: { impressions: 2380, clicks: 97, spend: 0, conversions: 0, landings: 88, follows: 0, subscribes: 0, purchases: 0, purchaseAmount: 0, byPos: {} } })));
+        rows.forEach(function (r) { delete r.key; if (!have[r.id]) data.ads.unshift(r); });
+        data.demoBatchVersion = DEMO_BATCH_VERSION;
+        save(data);
+        return data;
+    }
+
     function applyTest01AdSeedMigration(data) {
         if (!data || (data.demoTest01AdSeedVersion || 0) >= DEMO_TEST01_AD_SEED_VERSION) return data;
         var pack = test01AdTemplates();
@@ -2297,7 +2971,9 @@
         if (filter.q) {
             var q = filter.q.toLowerCase();
             list = list.filter(function (a) {
-                return a.id.toLowerCase().indexOf(q) >= 0 || a.name.toLowerCase().indexOf(q) >= 0 || String(a.advertiserUid).toLowerCase().indexOf(q) >= 0;
+                /* 也可按批次 ID 筛（后台多选批量创建，v1.6 §11.4） */
+                return a.id.toLowerCase().indexOf(q) >= 0 || a.name.toLowerCase().indexOf(q) >= 0 || String(a.advertiserUid).toLowerCase().indexOf(q) >= 0 ||
+                    String(a.batchId || '').toLowerCase().indexOf(q) >= 0;
             });
         }
         return list.sort(function (a, b) {
@@ -2341,8 +3017,23 @@
 
     function nextAdId() {
         var n = load().ads.length + 1;
-        return 'AD' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + String(100 + n).slice(-3);
+        var id = 'AD' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + String(100 + n).slice(-3);
+        markProtoCreated(id);
+        return id;
     }
+
+    /* 原型：记下在原型里新建的广告 ID。种子演示广告不受每日次数上限（见 FLAdService.underFreqCap），新建的照常受限 */
+    var PROTO_CREATED_KEY = 'fl_ad_proto_created_v1';
+    function protoCreatedIds() {
+        try { return JSON.parse(localStorage.getItem(PROTO_CREATED_KEY) || '[]') || []; } catch (e) { return []; }
+    }
+    function markProtoCreated(id) {
+        try {
+            var list = protoCreatedIds();
+            if (list.indexOf(id) < 0) { list.push(id); localStorage.setItem(PROTO_CREATED_KEY, JSON.stringify(list)); }
+        } catch (e) { /* ignore */ }
+    }
+    function isProtoCreated(id) { return protoCreatedIds().indexOf(String(id)) >= 0; }
 
     function getDeliveringAds(slotCode) {
         return getAds().filter(function (a) {
@@ -2441,6 +3132,7 @@
         getAd: getAd,
         upsertAd: upsertAd,
         nextAdId: nextAdId,
+        isProtoCreated: isProtoCreated,
         getDeliveringAds: getDeliveringAds,
         accountSummary: accountSummary,
         adminOverview: adminOverview,

@@ -638,6 +638,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/digital-h5.css">
 <link rel="stylesheet" href="../css/h5-share-sheets.css">
+<link rel="stylesheet" href="../css/ad-landing-assist.css?v=20261215">
 </head>
 <body class="page-creator-profile-h5">
 
@@ -920,6 +921,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
 <script src="../js-web/content-prefs-store.js?v=20261214"></script>
 <script src="../js-web/content-rating-view.js?v=2"></script>
 <script src="../js/creator-profile-h5.js?v=3"></script>
+<script src="../js/ad-landing-core.js?v=20261215"></script>
 <script>
 (function () {
     var params = new URLSearchParams(location.search);
@@ -965,6 +967,13 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
         if (nameEl) nameEl.textContent = subRec.name;
         if (avatarEl) avatarEl.src = subRec.av;
         document.title = subRec.name + ' · 创作者详情';
+    }
+    // 广告落地的演示主播目录（js/ad-landing-core.js）：没有订阅数据时按目录显示昵称、头像
+    var adCreator = window.FLAdLanding ? FLAdLanding.findCreator(slug) : null;
+    if (adCreator && !subRec) {
+        if (nameEl) nameEl.textContent = adCreator.name;
+        if (avatarEl) avatarEl.src = adCreator.av;
+        document.title = adCreator.name + ' · 创作者详情';
     }
     var creatorDisplayName = (nameEl && nameEl.textContent) || display || withAt;
     var creatorAvatar = (avatarEl && avatarEl.src) || '';
@@ -1250,6 +1259,7 @@ body.page-creator-profile-h5 .nav-bar.nav-bar--hero {
     }
 })();
 </script>
+<script src="../js/ad-landing-assist.js?v=20261215"></script>
 <script src="../js-web/content-taxonomy-store.js?v=6"></script>
 <script src="../js-web/creator-taxonomy-store.js?v=2"></script>
 <script src="../js-web/discover-taxonomy.js?v=23"></script>

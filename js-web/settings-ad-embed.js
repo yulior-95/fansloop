@@ -5,7 +5,7 @@
     var scriptsLoaded = false;
     var scriptsLoading = null;
     var openFlag = false;
-    var AD_STAGE_REV = 55;
+    var AD_STAGE_REV = 56;
 
     function bindAdGoButtons(root) {
         (root || document).querySelectorAll('[data-ad-go]').forEach(function (btn) {
@@ -68,92 +68,11 @@
         '<div class="ad-filter"><button type="button" class="on" data-ad-filter="">全部</button><button type="button" data-ad-filter="pending_review">审核中</button><button type="button" data-ad-filter="pending_start">待开始</button><button type="button" data-ad-filter="active">投放中</button><button type="button" data-ad-filter="paused">已暂停</button><button type="button" data-ad-filter="ended">已结束</button><button type="button" data-ad-filter="rejected">已驳回</button></div>' +
         '<div id="adListMount"></div></div></div></div></section>' +
         '<section class="ad-set-view" data-ad-view="create"><div class="set-card ad-set-card"><div class="ssh"><div class="ic-circle"><i class="fa-solid fa-bullhorn"></i></div><div><h3>创建广告</h3></div></div><div class="body">' +
-        '<div class="ad-wizard-steps"><span data-step="1" class="on">1 目标</span><span data-step="2">2 基础</span><span data-step="3">3 素材</span><span data-step="4">4 套餐</span><span data-step="5">5 支付</span></div>' +
-        '<form id="adCreateForm" class="ad-form">' +
-        '<section class="ad-step-panel on" data-step="1">' +
-        '<div class="ad-field" id="adSlotField">' +
-        '<label>投放位置 <span class="ad-muted" style="font-weight:400">可多选</span></label>' +
-        '<div class="ad-slot-checks" id="adFSlotChecks" role="group" aria-label="投放位置"></div>' +
-        '<input type="hidden" id="adFSlot" name="slotCode" value="">' +
-        '<p class="ad-muted ad-field-help">多选时价与有效曝光按位加总，共用一个曝光总池；跨位触达分别计次。</p>' +
-        '</div>' +
-        '<div class="ad-field ad-slot-style-preview" id="adSlotStylePreview">' +
-        '<label>展示样式预览</label>' +
-        '<p class="ad-muted ad-field-help">该广告位在 WEB / H5 首页的大致形态（示意，非实时素材）。</p>' +
-        '<div class="ad-slot-style-grid">' +
-        '<div class="ad-slot-style-card"><div class="ad-slot-style-title">H5 · 手机首页</div><div class="ad-slot-style-frame ad-slot-style-frame--h5" id="adSlotPreviewH5"></div></div>' +
-        '<div class="ad-slot-style-card"><div class="ad-slot-style-title">WEB · 桌面首页</div><div class="ad-slot-style-frame ad-slot-style-frame--web" id="adSlotPreviewWeb"></div></div>' +
-        '</div></div>' +
-        '<div class="ad-field"><label for="adFLanding">用户点广告后去哪</label>' +
-        '<select id="adFLanding" name="landingType" class="ad-select-native">' +
-        '<option value="creator">进入主播主页</option>' +
-        '<option value="external">打开外部网页</option>' +
-        '</select>' +
-        '<p class="ad-muted ad-field-help">决定观众点击广告后跳到哪里。去主页后，观众可自行进入该主播的直播间。</p></div>' +
-        '<div class="ad-field" id="adLandingCreatorField">' +
-        '<label for="adCreatorQuery">搜索并选择主播</label>' +
-        '<div class="ad-creator-search" id="adCreatorSearch">' +
-        '<div class="ad-creator-picked" id="adCreatorPicked" hidden></div>' +
-        '<div class="ad-creator-input-wrap">' +
-        '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>' +
-        '<input type="search" id="adCreatorQuery" placeholder="输入主播昵称搜索…" autocomplete="off" enterkeyhint="search">' +
-        '</div>' +
-        '<input type="hidden" id="adFCreator" name="creator" value="">' +
-        '<div class="ad-creator-drop" id="adCreatorDrop" hidden role="listbox"></div>' +
-        '</div>' +
-        '<p class="ad-muted ad-field-help">搜索自己或旗下艺人后点选。广告只绑定主播主页，不指定具体直播场次。</p></div>' +
-        '<div class="ad-field" id="adLandingUrlField" hidden>' +
-        '<label for="adFUrl">网页地址</label>' +
-        '<input id="adFUrl" name="landingUrl" placeholder="https://example.com" autocomplete="off">' +
-        '<p class="ad-muted ad-field-help">请填写以 https:// 开头的完整网址。</p></div>' +
-        '<div class="ad-step-actions"><button type="button" class="btn btn-primary" data-next>下一步</button></div></section>' +
-        '<section class="ad-step-panel" data-step="2">' +
-        '<div class="ad-field"><label for="adFName">广告名称</label><input id="adFName" name="name" required placeholder="例如：春季品牌推广" autocomplete="off"></div>' +
-        '<div class="ad-field"><label for="adFType">类型</label><select id="adFType" name="type" class="ad-select-native"><option value="品牌曝光">品牌曝光</option><option value="直播引流">直播引流</option></select></div>' +
-        '<div class="ad-field" id="adTitleField"><label for="adFTitle">标题</label><input id="adFTitle" name="title" placeholder="例如：升级 Creator Pro" autocomplete="off"></div>' +
-        '<div class="ad-step-actions"><button type="button" class="btn btn-secondary" data-prev>上一步</button><button type="button" class="btn btn-primary" data-next>下一步</button></div></section>' +
-        '<section class="ad-step-panel" data-step="3">' +
-        '<div class="ad-field" id="adCopyField" hidden>' +
-        '<label for="adFCopy">信息流文案</label>' +
-        '<textarea id="adFCopy" name="copy" rows="3" placeholder="会展示在信息流图文 / 视频贴的文案位置"></textarea>' +
-        '<p class="ad-muted ad-field-help">仅短视频信息流需要；首页 Banner 不展示这段文案。</p></div>' +
-        '<div class="ad-field" id="adBrandLogoField" hidden><label>品牌头像 / LOGO</label>' +
-        '<p class="ad-muted ad-field-help" style="margin:0 0 8px">展示在信息流广告顶栏，建议正方形 JPG / PNG / WebP，边长 ≥ 200px。</p>' +
-        '<div class="ad-brand-logo-row" id="adBrandLogoRow">' +
-        '<div class="ad-brand-logo-preview" id="adBrandLogoPreview" aria-hidden="true"><i class="fa-regular fa-image"></i></div>' +
-        '<div class="ad-brand-logo-actions">' +
-        '<input type="file" id="adBrandLogoInput" accept="image/jpeg,image/png,image/webp" hidden>' +
-        '<button type="button" class="btn btn-secondary btn-sm" id="adBrandLogoPick"><i class="fa-solid fa-upload"></i> 上传 LOGO</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" id="adBrandLogoClear" hidden>移除</button>' +
-        '<p class="ad-muted" id="adBrandLogoHint" style="font-size:12px;margin:8px 0 0">未上传时不可进入下一步</p>' +
-        '</div></div></div>' +
-        '<div class="ad-field"><label>广告展示内容</label>' +
-        '<p class="ad-muted ad-field-help" id="adMaterialFieldHelp" style="margin:0 0 8px">观众实际看到的画面。图片可一次选多张；视频只能上传 1 个，且不可与图片混用。</p>' +
-        '<div class="ad-upload-zone" id="adMaterialZone" role="button" tabindex="0" aria-label="上传广告展示内容">' +
-        '<input type="file" id="adMaterialInput" class="ad-upload-input" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple hidden>' +
-        '<div class="ad-upload-placeholder" id="adMaterialPlaceholder">' +
-        '<span class="ad-upload-ic"><i class="fa-solid fa-cloud-arrow-up"></i></span>' +
-        '<h4>点击上传展示内容</h4>' +
-        '<p id="adMaterialHint">先选投放位置后，这里会显示对应格式要求</p>' +
-        '<span class="ad-upload-formats" id="adMaterialFormats">图片可多选 · 视频仅 1 个</span>' +
-        '</div>' +
-        '<div class="ad-upload-preview" id="adMaterialPreview" hidden></div>' +
-        '<button type="button" class="btn btn-secondary btn-sm ad-upload-change" id="adMaterialChange" hidden><i class="fa-solid fa-plus"></i> 继续添加图片</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm ad-upload-demo" id="adMaterialDemo"><i class="fa-solid fa-flask"></i> 使用示例素材</button>' +
-        '</div></div>' +
-        '<div class="ad-step-actions"><button type="button" class="btn btn-secondary" data-prev>上一步</button><button type="button" class="btn btn-primary" data-next>下一步</button></div></section>' +
-        '<section class="ad-step-panel" data-step="4">' +
-        '<div class="ad-field"><label for="adFPkg">套餐档位</label><select id="adFPkg" name="packageId" class="ad-select-native"></select></div>' +
-        '<div id="adPackageBreakdown" class="ad-package-breakdown" hidden></div>' +
-        '<p class="ad-muted" id="adPackageMeta"></p>' +
-        '<div class="ad-field"><label for="adFStart">投放开始时间</label><input id="adFStart" type="datetime-local" name="startAt"></div>' +
-        '<div class="ad-field"><label for="adFEnd">投放结束时间</label><input id="adFEnd" type="datetime-local" name="endAt" readonly title="由套餐天数自动计算"></div>' +
-        '<p class="ad-muted" id="adScheduleHint">选择套餐后，结束时间 = 开始时间 + 套餐天数</p>' +
-        '<div class="ad-step-actions"><button type="button" class="btn btn-secondary" data-prev>上一步</button><button type="button" class="btn btn-primary" data-next>下一步</button></div></section>' +
-        '<section class="ad-step-panel" data-step="5"><div id="adPayConfirmBox"></div><p class="ad-muted" id="adPayResultLine"></p><div class="ad-step-actions"><button type="button" class="btn btn-secondary" data-ad-go="wallet">去充值</button><button type="button" class="btn btn-secondary" data-prev>上一步</button><button type="button" class="btn btn-primary" id="adMockPay">确认支付</button></div></section>' +
-        '</form></div></div></section>' +
-        '<section class="ad-set-view" data-ad-view="detail"><div class="set-card ad-set-card"><div class="ssh"><button type="button" class="ad-ssh-back" data-ad-go="center" aria-label="返回" title="返回"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><div><h3>广告详情</h3></div></div><div class="body"><div id="adDetailRoot"></div>' +
-        '<div class="ad-set-actions"><button type="button" class="btn btn-secondary" id="adBtnStats" hidden>数据</button><button type="button" class="btn btn-secondary" id="adBtnPause" hidden>暂停</button><button type="button" class="btn btn-secondary" id="adBtnResume" hidden>恢复</button><button type="button" class="btn btn-secondary" id="adBtnEdit" hidden>修改</button><button type="button" class="btn btn-primary" id="adBtnPay" hidden>去支付</button><button type="button" class="btn btn-primary" id="adBtnResubmit" hidden>重新提交审核</button><button type="button" class="btn btn-secondary" id="adBtnRefund" hidden>申请退款</button><button type="button" class="btn btn-secondary" id="adBtnRemove" hidden>下架</button><button type="button" class="btn btn-secondary" id="adBtnDelete" hidden title="仅从列表移除；后台留档">删除</button></div></div></div></section>' +
+        /* 创建广告向导：js/ad-create-wizard.js 渲染（流程照线上 Web SettingsAds.vue，按方案 v1.6 调整） */
+        '<div id="adCreateMount"></div>' +
+        '</div></div></section>' +
+        '<section class="ad-set-view" data-ad-view="detail"><div class="set-card ad-set-card"><div class="ssh ad-ssh-detail"><button type="button" class="ad-ssh-back is-text" data-ad-go="center"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>返回我的广告</button><h3>广告详情</h3></div><div class="body"><div id="adDetailRoot"></div>' +
+        '<div class="ad-set-actions"><button type="button" class="btn btn-secondary" id="adBtnStats" hidden>查看投放数据</button><button type="button" class="btn btn-secondary" id="adBtnPause" hidden>暂停投放</button><button type="button" class="btn btn-secondary" id="adBtnResume" hidden>恢复投放</button><button type="button" class="btn btn-secondary" id="adBtnEdit" hidden>修改</button><button type="button" class="btn btn-primary" id="adBtnPay" hidden>去支付</button><button type="button" class="btn btn-primary" id="adBtnResubmit" hidden>重新提交审核</button><button type="button" class="btn btn-secondary" id="adBtnRefund" hidden>申请退款</button><button type="button" class="btn btn-secondary" id="adBtnRemove" hidden>下架</button><button type="button" class="btn btn-secondary" id="adBtnDelete" hidden title="仅从列表移除；后台留档">删除</button></div></div></div></section>' +
         '<section class="ad-set-view" data-ad-view="notices"><div class="set-card ad-set-card"><div class="ssh"><div class="ic-circle"><i class="fa-solid fa-bell"></i></div><div><h3>广告通知</h3></div><button type="button" class="btn btn-secondary ad-notice-read-all" id="adNoticeReadAll" hidden>全部已读</button></div><div class="body" id="adNoticeList"></div></div></section>' +
         '<section class="ad-set-view" data-ad-view="stats"><div class="set-card ad-set-card"><div class="ssh"><div class="ic-circle"><i class="fa-solid fa-chart-line"></i></div><div><h3>投放数据</h3></div></div><div class="body"><p id="adStatsNote" class="ad-muted"></p>' +
         '<div class="ad-web-grid ad-web-grid--stats">' +
@@ -161,8 +80,10 @@
         '<div class="ad-stat"><span class="ad-stat-label">点击</span><span class="ad-stat-value" id="stDClk">—</span></div>' +
         '<div class="ad-stat"><span class="ad-stat-label">CTR</span><span class="ad-stat-value" id="stDCtr">—</span></div>' +
         '<div class="ad-stat"><span class="ad-stat-label">消耗</span><span class="ad-stat-value" id="stDSpend">—</span></div>' +
-        '<div class="ad-stat"><span class="ad-stat-label">转化</span><span class="ad-stat-value" id="stDConv">—</span></div>' +
-        '</div></div></div></section>' +
+        '<div class="ad-stat" data-ad-stat-inapp><span class="ad-stat-label">落地到达</span><span class="ad-stat-value" id="stDLand">—</span></div>' +
+        '<div class="ad-stat" data-ad-stat-inapp><span class="ad-stat-label">关注</span><span class="ad-stat-value" id="stDFollow">—</span></div>' +
+        '<div class="ad-stat" data-ad-stat-inapp><span class="ad-stat-label">订阅</span><span class="ad-stat-value" id="stDSub">—</span></div>' +
+        '</div><p id="adStatsExtNote" class="ad-stats-ext-note" hidden>站外效果请在你自己的统计里按 utm_campaign 查看</p></div></div></section>' +
         '<section class="ad-set-view" data-ad-view="wallet"><div class="set-card ad-set-card"><div class="ssh"><div class="ic-circle"><i class="fa-solid fa-wallet"></i></div><div><h3>广告账户</h3></div></div><div class="body">' +
         '<div class="ad-web-grid ad-web-grid--wallet">' +
         '<div class="ad-stat"><span class="ad-stat-label">账户余额</span><span class="ad-stat-value" id="wTotal">—</span></div>' +
@@ -216,7 +137,7 @@
         if (!document.querySelector('link[href*="ad-system.css"]')) {
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = scriptBase() + 'css/ad-system.css?v=20261216slotui2';
+            link.href = scriptBase() + 'css/ad-system.css?v=20261223';
             document.head.appendChild(link);
         }
         if (!document.querySelector('link[href*="dev-glass-note"]')) {
@@ -246,8 +167,11 @@
         if (scriptsLoaded) return Promise.resolve();
         if (scriptsLoading) return scriptsLoading;
         var base = scriptBase();
-        scriptsLoading = loadScript(base + 'js/ad-system-store.js?v=20261212mslot1')
-            .then(function () { return loadScript(base + 'js/ad-system-api.js?v=20261212mslot1'); })
+        scriptsLoading = loadScript(base + 'js/ad-system-store.js?v=20261216lp')
+            .then(function () { return global.DigitalAssetsStore ? null : loadScript(base + 'js-web/digital-assets-store.js'); })
+            .then(function () { return loadScript(base + 'js/ad-landing-core.js?v=20261223'); })
+            .then(function () { return loadScript(base + 'js/ad-system-api.js?v=20261223'); })
+            .then(function () { return loadScript(base + 'js/ad-create-wizard.js?v=20261223'); })
             .then(function () { return loadScript(base + 'js/ad-center-promo-markup.js?v=20261125pkg'); })
             .then(function () { return loadScript(base + 'js/ad-advertiser-terms.js'); })
             .then(function () { return loadScript(base + 'js/ad-advertiser-apply-markup.js'); })
@@ -258,7 +182,7 @@
                     return loadScript(base + 'js-web/dev-glass-viewport.js');
                 }
             })
-            .then(function () { return loadScript(base + 'js/ad-system-user.js?v=20261216slotui1'); })
+            .then(function () { return loadScript(base + 'js/ad-system-user.js?v=20261223'); })
             .then(function () { return loadScript(base + 'js/ad-settings-shell.js'); })
             .then(function () {
                 if (!global.FLAdStore || !global.FLAdService || !global.FLAdUser) {

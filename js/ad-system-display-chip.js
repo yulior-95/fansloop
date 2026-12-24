@@ -94,6 +94,9 @@
         } catch (e) { /* ignore */ }
     }
 
+    /** 落地「进入直播间」（直播间加热）的 Banner 标 LIVE（2026-12-24 定；未开播不下发，所以标出来的都在播） */
+    var LIVE_BADGE = '<span class="fl-ad-live-badge" aria-label="直播中">LIVE</span>';
+    function isLiveLanding(ad) { return !!ad && ad.landingType === 'live'; }
     function roleUrl(ad, role) {
         try {
             if (window.FLAdService && FLAdService.materialUrlByRole) return FLAdService.materialUrlByRole(ad, role) || '';
@@ -235,7 +238,7 @@
                 '<button type="button" class="fl-ad-pop-x" aria-label="关闭广告">' +
                 '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="fl-ad-pop-ring" cx="18" cy="18" r="16"></circle></svg>' +
                 '<span>&times;</span></button>' +
-                '<span class="fl-ad-pop-tag">广告</span>' +
+                '<span class="fl-ad-pop-tags"><span class="fl-ad-pop-tag">广告</span><span class="fl-ad-live-badge is-pop" hidden aria-label="直播中">LIVE</span></span>' +
                 '<div class="fl-ad-pop-art"></div>';
             document.body.appendChild(popEl);
             popEl.querySelector('.fl-ad-pop-x').addEventListener('click', function (e) {
@@ -267,7 +270,7 @@
         track.style.transition = 'none';
         track.innerHTML = queue.map(function (ad) {
             var url = roleUrl(ad, 'h5_chip');
-            return '<div class="fl-ad-chip-slide" style="background-image:url(\'' + String(url).replace(/'/g, '%27') + '\')"></div>';
+            return '<div class="fl-ad-chip-slide" style="background-image:url(\'' + String(url).replace(/'/g, '%27') + '\')">' + (isLiveLanding(ad) ? LIVE_BADGE : '') + '</div>';
         }).join('');
         var slideMs = rules().chipSlideMs || 300;
         track.style.transform = 'translateX(' + (-index * 56) + 'px)';
@@ -317,6 +320,7 @@
                 var prevClone = document.createElement('div');
                 prevClone.className = 'fl-ad-chip-slide';
                 prevClone.style.backgroundImage = "url('" + String(lastUrl).replace(/'/g, '%27') + "')";
+                if (isLiveLanding(queue[queue.length - 1])) prevClone.innerHTML = LIVE_BADGE;
                 track.insertBefore(prevClone, track.firstChild);
                 track.style.transition = 'none';
                 track.style.transform = 'translateX(-56px)';
@@ -342,6 +346,7 @@
             var clone = document.createElement('div');
             clone.className = 'fl-ad-chip-slide';
             clone.style.backgroundImage = "url('" + String(firstUrl).replace(/'/g, '%27') + "')";
+            if (isLiveLanding(queue[0])) clone.innerHTML = LIVE_BADGE;
             track.appendChild(clone);
             track.style.transform = 'translateX(' + (-queue.length * 56) + 'px)';
             setTimeout(function () {
@@ -493,7 +498,7 @@
         });
         var res = null;
         try {
-            if (window.FLAdService && FLAdService.openAdLanding) res = FLAdService.openAdLanding(ad, { source: source });
+            if (window.FLAdService && FLAdService.openAdLanding) res = FLAdService.openAdLanding(ad, { source: source, placement: source === 'popup' ? 'h5_popup' : 'h5_chip' });
         } catch (e) { res = null; }
         if (res && res.ok === false) {
             opening = false;
@@ -589,6 +594,7 @@
         popEl._ad = ad;
         popEl._shownAt = Date.now();
         popEl.querySelector('.fl-ad-pop-art').style.backgroundImage = "url('" + String(url).replace(/'/g, '%27') + "')";
+        popEl.querySelector('.fl-ad-live-badge').hidden = !isLiveLanding(ad);
         var ring = popEl.querySelector('.fl-ad-pop-ring');
         if (ring && !reducedMotion()) {
             ring.style.animation = 'none';

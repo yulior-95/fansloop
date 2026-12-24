@@ -9,7 +9,8 @@
     var IDEM = {};
     var MS_DAY = 86400000;
     /** 开投后按剩余天数退款时的手续费率（原型默认 5%） */
-    var REFUND_SERVICE_FEE_RATE = 0.05;
+    /* v1.6 §13.5：沿用线上，退款手续费 0%（比例是否可配置待决 #17）；原方案 5% 已作废 */
+    var REFUND_SERVICE_FEE_RATE = 0;
 
     function toMs(iso) {
         if (!iso) return null;
@@ -57,8 +58,25 @@
         }
 
         var remaining = Math.max(0, dur - consumed);
-        var gross = remaining <= 0 ? 0 : paid * (remaining / dur) * (1 - feeRate);
-        gross = Math.round(gross * 100) / 100;
+        /* v1.6 §13.5 沿用线上：按有效曝光结算。单价 = 实付 ÷ 套餐有效曝光次数；已结算 = 单价 × 已用次数（不超过实付）；
+         * 退款 = 实付 − 已结算 − 手续费（0%）。天数只做展示，不参与计算。 */
+        var quota = Number(order.effectiveImpressions) || packageEffectiveQuota(ad);
+        var used = Math.max(Number(ad.stats && ad.stats.effectiveImpressions) || 0, effectiveImpressionCount(ad.id));
+        if (quota) used = Math.min(used, quota);
+        var settled;
+        var formula;
+        if (quota) {
+            var unit = paid / quota;
+            settled = Math.min(paid, Math.round(unit * used * 100) / 100);
+            formula = '实付 ' + paid + ' − 已结算 ' + settled + '（单价 ' + paid + '÷' + quota + ' × 已用有效曝光 ' + used + ' 次）− 手续费 ' + Math.round(feeRate * 100) + '%';
+        } else {
+            /* 老订单没有次数：按天数兜底 */
+            settled = Math.round(paid * (consumed / dur) * 100) / 100;
+            formula = '实付 ' + paid + ' − 已结算 ' + settled + '（该订单没有有效曝光次数，按已用 ' + consumed + '/' + dur + ' 天兜底）';
+        }
+        if (ds === 'pending_start') { settled = 0; used = 0; formula = '尚未开始投放，实付 ' + paid + ' 全额可退'; }
+        var fee = Math.round((paid - settled) * feeRate * 100) / 100;
+        var gross = Math.round(Math.max(0, paid - settled - fee) * 100) / 100;
         var maxNow = Math.round(Math.max(0, gross - refunded) * 100) / 100;
 
         return {
@@ -67,13 +85,15 @@
             consumedDays: consumed,
             remainingDays: remaining,
             feeRate: feeRate,
+            feeAmount: fee,
             paidAmount: paid,
             refundedAmount: refunded,
+            effectiveQuota: quota,
+            effectiveUsed: used,
+            settledAmount: settled,
             grossRefundable: gross,
             maxRefundNow: maxNow,
-            formulaText: remaining <= 0
-                ? '套餐天数已消耗完毕，无可退金额'
-                : '实付 ' + paid + ' × (' + remaining + '÷' + dur + ') × (1-' + Math.round(feeRate * 100) + '%)'
+            formulaText: gross <= 0 ? '有效曝光已用完，无可退金额' : formula
         };
     }
 
@@ -224,73 +244,53 @@
     var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
     var VIDEO_MIMES = ['video/mp4', 'video/webm'];
 
+    var MB = 1024 * 1024;
+    /**
+     * 素材规格（沿用线上 2026-12-23 创编：固定宽高比 + 推荐尺寸 + 大小上限，不要求精确像素）。
+     * 线上来源：Web SettingsAds.vue、H5 AdCreateForm.vue。
+     */
     var MATERIAL_RULES = {
         feed_video: {
             allowVideo: true,
             maxImages: 6,
-            maxImageBytes: 2 * 1024 * 1024,
-            maxVideoBytes: 20 * 1024 * 1024,
-            ratios: [[9, 16], [1, 1]],
-            hint: '信息流：可上传最多 6 张 9:16 / 1:1 图（每张 ≤2MB），或 1 段 MP4/WebM 视频（≤20MB）。图片与视频不可混用。'
+            maxImageBytes: 12 * MB,
+            maxVideoBytes: 20 * MB,
+            ratio: [9, 16],
+            sampleSize: [720, 1280],
+            aspectLabel: '9:16',
+            recommendedSize: '720 × 1280、1080 × 1920 px',
+            formatsLabel: 'JPG / PNG / WebP，或 MP4 / WebM',
+            hint: '最多 6 张图片（每张 ≤ 12 MB），或 1 个 MP4 / WebM 视频（≤ 20 MB），图片与视频不可混用。固定 9:16，推荐 720 × 1280、1080 × 1920 px。'
         },
         home_banner: {
             allowVideo: false,
             maxImages: 3,
-            maxImageBytes: 500 * 1024,
+            maxImageBytes: 6 * MB,
             maxVideoBytes: 0,
-            exactSize: true,
-            requiredWidth: 2400,
-            requiredHeight: 300,
-            recommendedSize: '2400×300 + 168×84 + 840×1120',
-            aspectLabel: '8:1 / 2:1 / 3:4',
-            webSize: '2400×300（Web 横幅，沿用）',
-            h5Size: '图章 168×84 · 弹框 840×1120',
             formatsLabel: 'JPG / PNG / WebP',
-            hint: '首页 Banner 须同时上传三套图：Web 横幅 2400×300（≤500KB）、H5 图章 168×84（≤50KB）、H5 弹框 840×1120（≤300KB）。JPG/PNG/WebP，不可视频，尺寸不符报错。不新建广告位。',
+            hint: '首页 Banner 需同时上传 Web 横幅、H5 图章和 H5 弹框三张图。',
             roles: {
-                web_banner: {
-                    label: 'Web 横幅',
-                    requiredWidth: 2400,
-                    requiredHeight: 300,
-                    maxImageBytes: 500 * 1024,
-                    aspectLabel: '8:1',
-                    exactSize: true
-                },
-                h5_chip: {
-                    label: 'H5 图章',
-                    requiredWidth: 168,
-                    requiredHeight: 84,
-                    maxImageBytes: 50 * 1024,
-                    aspectLabel: '2:1',
-                    exactSize: true
-                },
-                h5_popup: {
-                    label: 'H5 弹框',
-                    requiredWidth: 840,
-                    requiredHeight: 1120,
-                    maxImageBytes: 300 * 1024,
-                    aspectLabel: '3:4',
-                    exactSize: true
-                }
+                web_banner: { sampleSize: [1600, 200], label: 'Web 横幅', ratio: [8, 1], aspectLabel: '8:1', recommendedSize: '1600 × 200、2400 × 300 px', maxImageBytes: 4 * MB },
+                h5_chip: { sampleSize: [336, 168], label: 'H5 图章', ratio: [2, 1], aspectLabel: '2:1', recommendedSize: '168 × 84、336 × 168 px', maxImageBytes: 2 * MB },
+                h5_popup: { sampleSize: [600, 800], label: 'H5 弹框', ratio: [3, 4], aspectLabel: '3:4', recommendedSize: '600 × 800、840 × 1120 px', maxImageBytes: 6 * MB }
             }
         },
         live_room: {
             allowVideo: false,
-            maxImages: 1,
-            maxImageBytes: 500 * 1024,
+            maxImages: 3,
+            maxImageBytes: 12 * MB,
             maxVideoBytes: 0,
-            /* 标准出图 1440×160（9:1）；小屏等比缩小不糊、不裁剪；像素不符即报错 */
-            exactSize: true,
-            requiredWidth: 1440,
-            requiredHeight: 160,
-            recommendedSize: '1440×160',
-            aspectLabel: '9:1',
-            webSize: '1440×160（标准出图；WEB/H5 等比缩小，不裁剪）',
-            h5Size: '同 1440×160，按屏宽等比缩小',
             formatsLabel: 'JPG / PNG / WebP',
-            hint: '直播间推广仅 1 张图，不可视频（仅平台运营）。JPG/PNG/WebP，≤500KB。须精确上传 1440×160（宽高比 9:1），其它尺寸将报错。展示时按屏宽等比缩小，WEB/H5 同一张图、不裁剪；不展示标题/LOGO。'
+            hint: '每项上传 1 张 JPG、PNG 或 WebP 图片，每张不超过 12 MB。',
+            roles: {
+                live_web: { sampleSize: [1440, 160], label: 'Web 横幅', ratio: [9, 1], aspectLabel: '9:1', recommendedSize: '900 × 100、1440 × 160 px', maxImageBytes: 12 * MB },
+                live_entry: { sampleSize: [640, 800], label: 'H5 入口图', ratio: [4, 5], aspectLabel: '4:5', recommendedSize: '320 × 400、640 × 800 px', maxImageBytes: 12 * MB },
+                live_detail: { sampleSize: [750, 1500], label: 'H5 详情图', ratio: [1, 2], aspectLabel: '1:2', recommendedSize: '500 × 1000、750 × 1500 px', maxImageBytes: 12 * MB }
+            }
         }
     };
+    /** 品牌头像 / LOGO：所有广告位必传（线上），固定 1:1、边长 ≥ 200 px */
+    var BRAND_LOGO_RULE = { ratio: [1, 1], minSide: 200, maxImageBytes: 12 * MB };
 
     /**
      * 投放密度与排序（防随意/过度投放）
@@ -317,10 +317,11 @@
             popupSkipSearch: true,
             chipSlideMs: 300
         },
+        /* v1.6 §5.4：沿用线上——单次会话上限 5（后台广告位配置），每 15 秒切换（Web LiveWatch、H5 HomeAdBanner） */
         live_room: {
             minContentBetween: 0,
-            maxPerSession: 1,
-            rotateMs: 0,
+            maxPerSession: 5,
+            rotateMs: 15000,
             fairWeight: true
         }
     };
@@ -343,7 +344,7 @@
         var rule = MATERIAL_RULES[slotCode];
         if (!rule) return null;
         if (!rule.roles) return rule;
-        var key = role || (slotCode === 'home_banner' ? 'web_banner' : '');
+        var key = role || (slotCode === 'home_banner' ? 'web_banner' : (slotCode === 'live_room' ? 'live_web' : ''));
         if (key && rule.roles[key]) {
             return Object.assign({}, rule, rule.roles[key], { role: key, maxImages: 1, allowVideo: false });
         }
@@ -394,20 +395,11 @@
             var who = rule.label ? (rule.label + '：') : '';
             return fail(who + (isVideo ? '视频过大，需 ≤' : '图片过大，需 ≤') + sizeHint);
         }
-        if (isImage && rule.exactSize && rule.requiredWidth && rule.requiredHeight) {
-            if (!meta.width || !meta.height) {
-                return fail('无法读取图片尺寸，请重新选择文件');
-            }
-            if (meta.width !== rule.requiredWidth || meta.height !== rule.requiredHeight) {
-                var roleLabel = rule.label ? (rule.label + '须为 ') : '';
-                return fail(
-                    '请上传精确尺寸 ' + roleLabel + rule.requiredWidth + '×' + rule.requiredHeight +
-                    ' 的图片（当前 ' + meta.width + '×' + meta.height + '）'
-                );
-            }
-        } else if (meta.width && meta.height && rule.ratios && rule.ratios.length) {
-            if (!aspectMatch(meta.width, meta.height, rule.ratios)) {
-                return fail('尺寸比例不符合要求（' + rule.hint + '）');
+        /* 上传时一定读得到宽高；种子老素材没有宽高时不拦（只在上传、提审时按比例校验） */
+        if (rule.ratio && meta.width && meta.height) {
+            /* 线上：宽高比须严格等于固定比例（width × r1 === height × r0） */
+            if (meta.width * rule.ratio[1] !== meta.height * rule.ratio[0]) {
+                return fail((rule.label || '素材') + '宽高比须为 ' + rule.aspectLabel + '，实际尺寸为 ' + meta.width + ' × ' + meta.height + ' px。');
             }
         }
         return ok({ hint: rule.hint, kind: isVideo ? 'video' : 'image' });
@@ -426,6 +418,44 @@
             } catch (e) { return fail('链接格式无效'); }
         }
         return ok();
+    }
+
+    /**
+     * 落地校验（docs/ad-source-landing-spec.md §11.2）：
+     * 外部网页校验链接；主播类、直播间要有落地主播；直播间推广位只能落地外部网页（含多选广告位）。
+     * 老广告没有 landingCreatorId 时仍按 landingUrl 处理。
+     */
+    var LIVE_ROOM_LANDING_MSG = '我的直播间推广只能打开外部网页或展示创作者卡片';
+    var LIVE_ROOM_PLATFORM_MSG = '直播间内推广只能打开网页，不可投放主播主页类落地';
+    var LIVE_ROOM_EXTERNAL_ONLY_MSG = LIVE_ROOM_PLATFORM_MSG;
+
+    function validateLanding(ad) {
+        if (!ad) return fail('广告不存在');
+        var t = ad.landingType || 'external';
+        var hasLiveRoom = normalizeSlotCodes(ad).indexOf('live_room') >= 0 || ad.slotCode === 'live_room';
+        /* v1.6 §5.3：我的直播间推广只有外部网页、创作者卡片；平台直播间内推广只有外部网页 */
+        if (hasLiveRoom && ad.source === 'platform' && t !== 'external') return fail(LIVE_ROOM_PLATFORM_MSG);
+        if (hasLiveRoom && t !== 'external' && !(t === 'creator' && (ad.landingAction || 'none') === 'none')) return fail(LIVE_ROOM_LANDING_MSG);
+        if (t === 'product') {
+            var LP = global.FLAdLanding;
+            var p = LP && LP.findProduct ? LP.findProduct(ad.landingProductId) : null;
+            if (!ad.landingProductId) return fail('请选择要推广的商品');
+            if (LP && LP.findProduct && (!p || !LP.productBuyable(p))) return fail('该商品当前不可购买，不能投放');
+            return ok();
+        }
+        if (t === 'creator' || t === 'live') {
+            if (ad.landingCreatorId) {
+                var L = global.FLAdLanding;
+                var lc = L ? L.findCreator(ad.landingCreatorId) : null;
+                if (L && !lc) return fail('该 UID 不是主播，请检查');
+                /* 「自动弹出订阅」的主播未开通订阅：拦截（2026-12-24 定，§11.2） */
+                if (lc && t === 'creator' && ad.landingAction === 'subscribe' && !lc.subEnabled) return fail('该主播尚未开通订阅，不能选「自动弹出订阅」');
+                return ok();
+            }
+            if (ad.landingUrl) return validateLink(ad.landingUrl);
+            return fail('请搜索并选择要推广的主播');
+        }
+        return validateLink(ad.landingUrl);
     }
 
     /** 补全外链协议；拒绝 javascript: */
@@ -465,10 +495,21 @@
         return '../pages-web/' + clean;
     }
 
+    /**
+     * C 端点击广告落地（docs/ad-source-landing-spec.md §5.4、§6、§7）：
+     * - opts.source：chip / popup / banner / feed / live；opts.placement 可直接给
+     * - external：拼 UTM 后新开页面（noopener noreferrer），被拦截时当前页跳转，同样带参数
+     * - creator（含引导关注、自动弹出订阅）/ live：站内跳转，带 gf_* 与模拟下发凭证；
+     *   直播间落地点击时主播未开播则落到主页（fallback=profile）
+     * - 落地到达不在点击时记，由落地页（主播主页、直播间）加载后记
+     */
     function openAdLanding(ad, opts) {
         if (!ad) return fail('广告不存在');
         opts = opts || {};
+        var L = global.FLAdLanding || null;
+        var placement = opts.placement || (L ? L.placementFor(ad, opts.source) : '');
         try { recordClick(ad.id, opts.source); } catch (eClick) { /* ignore */ }
+        if (L && placement) { try { L.recordClickPos(ad.id, placement); } catch (ePos) { /* ignore */ } }
         var type = ad.landingType || 'external';
         var raw = ad.landingUrl || '';
         if (type === 'external') {
@@ -476,26 +517,59 @@
             if (!href) return fail('无有效外链');
             var linkCheck = validateLink(href);
             if (!linkCheck.ok) return linkCheck;
+            if (L) {
+                var tagged = L.appendUtm(href, ad.id, placement);
+                if (tagged.skipped && tagged.reason === 'too_long') {
+                    recordAdEvent('ad_source_param_skip', { adId: ad.id, placement: placement, reason: 'too_long' });
+                } else if (!tagged.skipped) {
+                    var check2 = validateLink(tagged.url);
+                    if (check2.ok) href = tagged.url;
+                }
+            }
             try {
                 var win = global.open(href, '_blank', 'noopener,noreferrer');
                 if (!win) {
-                    /* 弹窗被拦时退化为当前页跳转 */
+                    /* 弹窗被拦时退化为当前页跳转（同样带 UTM） */
                     global.location.href = href;
                 }
             } catch (eOpen) {
                 try { global.location.href = href; } catch (e2) { return fail('无法打开外链'); }
             }
-            try { recordAdEvent('ad_landing_arrive', { adId: ad.id, source: opts.source || '', landingType: 'external' }); } catch (eArr) { /* ignore */ }
-            return ok({ opened: href, mode: 'external' });
+            try { recordAdEvent('ad_landing_arrive', { adId: ad.id, placement: placement, landingType: 'external' }); } catch (eArr) { /* ignore */ }
+            return ok({ opened: href, mode: 'external', placement: placement });
+        }
+        /* 数字商品：当前页弹商品半屏（§8.5）；半屏脚本没加载时兜底去创作者橱窗 */
+        if (type === 'product') {
+            if (global.FLAdSheets && global.FLAdSheets.openProduct) {
+                global.FLAdSheets.openProduct(ad, { placement: placement });
+                return ok({ opened: '', mode: 'product_sheet', placement: placement });
+            }
+            if (L) {
+                var bp = L.buildInAppUrl(ad, placement, isH5Context() ? 'h5' : 'web', L.issueToken(ad.id, placement));
+                if (bp) {
+                    try { global.location.href = resolveInAppLanding(bp.path); } catch (eNavP) { /* ignore */ }
+                    return ok({ opened: bp.path, mode: 'product', placement: placement });
+                }
+            }
+            return fail('商品暂不可查看');
         }
         if (type === 'creator' || type === 'live') {
+            if (L && L.creatorOfAd(ad)) {
+                var dt = L.issueToken(ad.id, placement);
+                var built = L.buildInAppUrl(ad, placement, isH5Context() ? 'h5' : 'web', dt);
+                if (built) {
+                    if (built.fallback) L.setFallbackHint(ad.id);
+                    try { global.location.href = resolveInAppLanding(built.path); } catch (eNav0) { /* ignore */ }
+                    return ok({ opened: built.path, mode: built.kind, fallback: built.fallback, placement: placement });
+                }
+            }
+            /* 老广告：没有可识别的主播时按 landingUrl 打开 */
             var path = String(raw || '').trim();
             if (path && (path.charAt(0) === '/' || /\.html(\?|$)/i.test(path) || /creator|profile|live/i.test(path))) {
                 try {
                     if (/^https?:\/\//i.test(path)) global.location.href = path;
                     else global.location.href = resolveInAppLanding(path);
                 } catch (eNav) { /* ignore */ }
-                try { recordAdEvent('ad_landing_arrive', { adId: ad.id, source: opts.source || '', landingType: type }); } catch (eArr2) { /* ignore */ }
                 return ok({ opened: path, mode: type });
             }
             return ok({ opened: '', mode: type, message: path ? ('进入主播主页：' + path) : '进入主播主页' });
@@ -511,6 +585,8 @@
     function syncDeliveryFromTime(ad, persist) {
         if (ad.deliveryStatus === 'removed' || ad.deliveryStatus === 'ended') return;
         var payReady = ad.payStatus === 'paid' || (ad.source === 'platform' && ad.payStatus === 'none');
+        /* 已暂停的广告修改后重新审核：照线上保持「已暂停」，审核通过后由广告主恢复投放 */
+        if (ad.deliveryStatus === 'paused' && ad.auditStatus === 'pending_review' && payReady) return;
         if (ad.auditStatus !== 'approved' || !payReady) {
             ad.deliveryStatus = 'pending_start';
             return;
@@ -1000,6 +1076,8 @@
     function popupGate(adId) {
         var rules = homeBannerRuntime();
         if (!rules.popupEnabled) return { ok: false, reason: 'disabled' };
+        /* 原型验收参数 adPin 指定的广告不受弹框频控（同 getDeliveringAds）；仍是每次打开首页最多弹一次 */
+        if (demoPinIndex(adId) < 999) return { ok: true, reason: 'demo_pin' };
         var st = readPopupState();
         var n = Number(st.byAd[adId] || 0);
         if (rules.popupPerAdDaily != null && n >= rules.popupPerAdDaily) return { ok: false, reason: 'ad_cap' };
@@ -1022,6 +1100,9 @@
 
     function underFreqCap(ad, viewerId, slotCode) {
         viewerId = viewerId || 'demo-viewer';
+        /* 原型演示：种子演示广告不受每日次数上限，避免当天刷新几次后首页、信息流的演示广告全部消失；
+           在原型里新建的广告照常受限（正式环境所有广告都按上限） */
+        if (FLAdStore.isProtoCreated && !FLAdStore.isProtoCreated(ad.id)) return true;
         slotCode = slotCode || (normalizeSlotCodes(ad)[0] || (ad && ad.slotCode) || '');
         var caps = FLAdStore.getFreqCaps();
         var cap = caps[slotCode];
@@ -1080,6 +1161,46 @@
     }
 
     /**
+     * 原型验收用（线上没有）：首页地址带 ?adPin=广告ID[,广告ID] 时，这些广告排到各自广告位最前，
+     * 且不受频控、有效曝光余量限制，方便按验收路径直接看到指定广告。点击仍走正常流程、正常计数。
+     */
+    function demoPinIds() {
+        try {
+            var raw = new URLSearchParams(global.location.search).get('adPin') || '';
+            return raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        } catch (e) { return []; }
+    }
+    /* 原型演示：每次打开页面加 1，用于首页、信息流在各种落地之间轮换（同一页面内多次取数用同一个值） */
+    var demoRot = null;
+    function demoRotation() {
+        if (demoRot != null) return demoRot;
+        try {
+            demoRot = (Number(localStorage.getItem('fl_ad_demo_rot')) || 0) + 1;
+            localStorage.setItem('fl_ad_demo_rot', String(demoRot % 1000));
+        } catch (e) { demoRot = 0; }
+        return demoRot;
+    }
+    function demoPinIndex(adId) {
+        var i = demoPinIds().indexOf(String(adId));
+        return i < 0 ? 999 : i;
+    }
+
+    /**
+     * 直播间推广条（§5.4）：当前直播间主播自己的广告 + 平台直播间内推广，条数、排序、轮播沿用线上；
+     * 看不到其他主播投的直播间广告。hostCreatorId 为当前直播间主播。
+     */
+    function getLiveRoomAds(hostCreatorId, ctx) {
+        /* 先拿全部候选（不截断） */
+        var list = getDeliveringAds('live_room', Object.assign({}, ctx || {}, { uncapped: true, noFreqCap: true }));
+        /* 沿用线上（2026-12-24 核对两端前端代码）：服务端按直播间返回本场可展示的广告，前端逐条轮播，H5 最多取 5 条；
+           原型：投放主播自己的广告 + 平台直播间内推广（只能打开网页），按排序取前 5 条 */
+        return list.filter(function (a) {
+            if (a.source === 'platform') return (a.landingType || 'external') === 'external';
+            return !!hostCreatorId && a.hostCreatorId === hostCreatorId;
+        }).slice(0, 5);
+    }
+
+    /**
      * 多人同时投放时的排序：兴趣匹配分 × 运营优先级 ÷ (1+当日曝光) → 公平轮转、抑制刷屏
      */
     function rankAdsForDelivery(ads, slotCode, ctx) {
@@ -1096,11 +1217,47 @@
             return { ad: ad, score: score, match: match };
         });
         scored.sort(function (a, b) {
+            var pa = demoPinIndex(a.ad.id);
+            var pb = demoPinIndex(b.ad.id);
+            if (pa !== pb) return pa - pb;
             if (b.score !== a.score) return b.score - a.score;
             return String(b.ad.id).localeCompare(String(a.ad.id));
         });
-        var max = rules.maxPerSession || 6;
-        return scored.slice(0, max).map(function (row) { return row.ad; });
+        var max = ctx.uncapped ? scored.length : (rules.maxPerSession || 6);
+        /* 原型演示（2026-12-24）：首页 Banner、信息流每种落地都要同时看得到——条数上限至少等于落地种类数
+           （信息流线上单次会话上限 3 条，原型有 5 种落地时放到 5 条）；正式环境按 maxPerSession */
+        if (!ctx.uncapped && (slotCode === 'feed_video' || slotCode === 'home_banner')) {
+            var kindSet = {};
+            scored.forEach(function (row) { kindSet[(row.ad.landingType || 'external') + '|' + (row.ad.landingAction || 'none')] = 1; });
+            max = Math.max(max, Object.keys(kindSet).length);
+        }
+        if (scored.length <= max) return scored.map(function (row) { return row.ad; });
+        /* 原型演示：候选超过上限时，每种落地各取排序最高的 1 条：平台广告、adPin 指定的那几种落地固定在前，
+           其余落地每次打开页面轮换顺序；再按排序补满。最终仍按原排序输出（正式环境按排序直接截断） */
+        var picked = [];
+        var firstOfKind = {};
+        var fixedKinds = [];
+        var restKinds = [];
+        scored.forEach(function (row, i) {
+            var k = (row.ad.landingType || 'external') + '|' + (row.ad.landingAction || 'none');
+            var fixed = demoPinIndex(row.ad.id) < 999 || row.ad.source === 'platform';
+            if (fixed && demoPinIndex(row.ad.id) < 999) { picked.push(i); }
+            if (firstOfKind[k] != null) return;
+            firstOfKind[k] = i;
+            (fixed ? fixedKinds : restKinds).push(k);
+        });
+        var rot = restKinds.length ? demoRotation() % restKinds.length : 0;
+        var kindOrder = fixedKinds.concat(restKinds.slice(rot), restKinds.slice(0, rot));
+        kindOrder.forEach(function (k) {
+            var i = firstOfKind[k];
+            if (picked.length < max && picked.indexOf(i) < 0) picked.push(i);
+        });
+        picked = picked.slice(0, max);
+        scored.forEach(function (row, i) {
+            if (picked.length < max && picked.indexOf(i) < 0) picked.push(i);
+        });
+        picked.sort(function (a, b) { return a - b; });
+        return picked.map(function (i) { return scored[i].ad; });
     }
 
     /**
@@ -1273,14 +1430,19 @@
         if (!sch.ok) return sch;
         var schPay = assertSchedulePayable(ad);
         if (!schPay.ok) return schPay;
-        var link = validateLink(ad.landingUrl);
+        var link = validateLanding(ad);
         if (!link.ok) return link;
-        var hasFeed = adHasSlot(ad, 'feed_video');
-        if (hasFeed && !ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
-        if (!hasFeed) {
-            ad.brandLogoUrl = '';
-            ad.copy = '';
-            ad.title = '';
+        /* 线上：所有广告位都要品牌 LOGO；信息流文案只在信息流保留 */
+        if (!ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
+        if (!adHasSlot(ad, 'feed_video')) ad.copy = '';
+        /* 我的直播间推广：只有开播资格的主播能买（服务端再校一次，§5.4） */
+        if (adHasSlot(ad, 'live_room') && global.FLAdLanding && !FLAdLanding.liveQualified()) {
+            return fail('只有开通直播的主播可以投放我的直播间推广');
+        }
+        /* 只在主播自己开播的直播间出现：下单时记下主播本人 */
+        if (adHasSlot(ad, 'live_room') && ad.source !== 'platform' && global.FLAdLanding) {
+            var hostC = FLAdLanding.hostCreatorForUid(uid);
+            ad.hostCreatorId = hostC ? hostC.id : (ad.hostCreatorId || '');
         }
         var mats = Array.isArray(ad.materials) ? ad.materials : [];
         if (!ad.materialUrl && !mats.length) return fail('请上传素材');
@@ -1626,6 +1788,8 @@
             if (ad.auditStatus !== 'pending_review') return;
             if (ad.payStatus !== 'paid' && ad.payStatus !== 'partial_refunded') return;
             if (ad.deliveryStatus === 'removed' || ad.deliveryStatus === 'ended') return;
+            /* 已投放过、暂停后修改重审的广告不是「超时未审」，不自动取消 */
+            if (ad.deliveryStatus === 'paused') return;
             var startMs = toMs(ad.startAt);
             if (startMs == null || startMs > nowMs) return;
             ad.auditStatus = 'none';
@@ -1785,7 +1949,7 @@
         var wasApproved = ad.auditStatus === 'approved';
         ad.auditStatus = 'pending_review';
         ad.rejectReason = '';
-        if (wasApproved) ad.deliveryStatus = 'pending_start';
+        if (wasApproved && ad.deliveryStatus !== 'paused') ad.deliveryStatus = 'pending_start';
         return ad;
     }
 
@@ -1957,7 +2121,7 @@
         if (ad.auditStatus === 'approved' && ad.deliveryStatus !== 'paused' && ad.deliveryStatus !== 'pending_start') {
             return fail('当前状态不可修改');
         }
-        var sensitive = ['materialUrl', 'materials', 'brandLogoUrl', 'title', 'copy', 'landingUrl', 'landingType'];
+        var sensitive = ['materialUrl', 'materials', 'brandLogoUrl', 'title', 'copy', 'landingUrl', 'landingType', 'landingAction', 'landingCreatorId', 'landingProductId'];
         var touched = sensitive.filter(function (k) { return patch[k] !== undefined && patch[k] !== ad[k]; });
         Object.keys(patch).forEach(function (k) { ad[k] = patch[k]; });
         var needsReReview = false;
@@ -1985,7 +2149,7 @@
         var ad = FLAdStore.getAd(adId);
         if (!ad) return fail('广告不存在');
         if (ad.payStatus !== 'paid') return fail('请先完成套餐支付');
-        var v = validateLink(ad.landingUrl);
+        var v = validateLanding(ad);
         if (!v.ok) return v;
         if (ad.slotCode === 'feed_video' && !ad.brandLogoUrl) return fail('请上传品牌头像 / LOGO');
         var mats = Array.isArray(ad.materials) ? ad.materials : [];
@@ -2306,7 +2470,20 @@
             var adv = advertiser(a.advertiserUid);
             if (adv && (adv.accountStatus === 'restricted' || adv.accountStatus === 'disabled')) return false;
             if (!audienceMatches(a, ctx)) return false;
-            if (!underFreqCap(a, ctx.viewerId, checkCode)) return false;
+            /* 数字商品：商品售罄 / 下架 / 驳回 / 删除时广告自动暂停（§5.6）；原型在下发时过滤 */
+            if (a.landingType === 'product' && global.FLAdLanding && FLAdLanding.findProduct) {
+                var prod = FLAdLanding.findProduct(a.landingProductId);
+                var storeOn = !!(global.DigitalAssetsStore);
+                if (storeOn && (!prod || !FLAdLanding.productBuyable(prod))) return false;
+            }
+            /* 直播间加热：主播未开播不下发、不计曝光（§8.3） */
+            if (a.landingType === 'live' && global.FLAdLanding) {
+                var lc = FLAdLanding.creatorOfAd(a);
+                if (lc && !lc.isLive) return false;
+            }
+            if (demoPinIndex(a.id) < 999) return true;
+            /* 直播间广告：线上「单用户同广告日上限」为不限，推广条常驻直播间，不按原型的每日次数过滤 */
+            if (!ctx.noFreqCap && !underFreqCap(a, ctx.viewerId, checkCode)) return false;
             if (!underEffectiveQuota(a)) return false;
             return true;
         });
@@ -2415,11 +2592,13 @@
         adminReviewAdvertiser: adminReviewAdvertiser,
         adminSetAdvertiserStatus: adminSetAdvertiserStatus,
         validateLink: validateLink,
+        validateLanding: validateLanding,
         validateMaterial: validateMaterial,
         materialRuleFor: materialRuleFor,
         materialUrlByRole: materialUrlByRole,
         materialAccept: materialAccept,
         MATERIAL_RULES: MATERIAL_RULES,
+        BRAND_LOGO_RULE: BRAND_LOGO_RULE,
         createOrder: createOrder,
         createAndPayAd: createAndPayAd,
         discardUnpaidAd: discardUnpaidAd,
@@ -2475,6 +2654,7 @@
         deleteAdForUser: deleteAdForUser,
         reportAd: reportAd,
         getDeliveringAds: getDeliveringAds,
+        getLiveRoomAds: getLiveRoomAds,
         normalizeExternalUrl: normalizeExternalUrl,
         openAdLanding: openAdLanding,
         rankAdsForDelivery: rankAdsForDelivery,
