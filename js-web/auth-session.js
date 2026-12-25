@@ -64,6 +64,22 @@
         isLoggedIn: function () {
             return read().loggedIn;
         },
+        /** 已登录且 token 未过期（expiresAt / tokenExpiresAt / exp，秒或毫秒） */
+        isSessionValid: function () {
+            var o = read();
+            if (!o.loggedIn) return false;
+            try {
+                var raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+                var t = raw.expiresAt || raw.tokenExpiresAt || raw.exp;
+                if (t == null || t === "") return true;
+                var n = Number(t);
+                if (!isFinite(n) || n <= 0) return true;
+                if (n < 1e12) n *= 1000;
+                return Date.now() <= n;
+            } catch (e) {
+                return true;
+            }
+        },
         getUser: function () {
             return read().user;
         },
