@@ -2376,8 +2376,7 @@
                     landings: 188, follows: 41, subscribes: 3,
                     byPos: {
                         web_banner: { clicks: 96, landings: 84, follows: 17, subscribes: 1 },
-                        h5_chip: { clicks: 52, landings: 45, follows: 9, subscribes: 0 },
-                        h5_popup: { clicks: 66, landings: 59, follows: 15, subscribes: 2 }
+                        h5_banner: { clicks: 118, landings: 104, follows: 24, subscribes: 2 }
                     }
                 },
                 createdAt: '2026-12-01T09:00:00+08:00',
@@ -2465,8 +2464,7 @@
                     impressions: 5360, clicks: 188, spend: 0, conversions: 0, landings: 162, follows: 6, subscribes: 21,
                     byPos: {
                         web_banner: { clicks: 82, landings: 71, follows: 3, subscribes: 9 },
-                        h5_chip: { clicks: 46, landings: 40, follows: 1, subscribes: 5 },
-                        h5_popup: { clicks: 60, landings: 51, follows: 2, subscribes: 7 }
+                        h5_banner: { clicks: 106, landings: 91, follows: 3, subscribes: 12 }
                     }
                 }
             }));
@@ -2480,8 +2478,7 @@
                     impressions: 7020, clicks: 305, spend: 0, conversions: 0, landings: 271, follows: 33, subscribes: 4,
                     byPos: {
                         web_banner: { clicks: 128, landings: 115, follows: 14, subscribes: 2 },
-                        h5_chip: { clicks: 77, landings: 68, follows: 8, subscribes: 1 },
-                        h5_popup: { clicks: 100, landings: 88, follows: 11, subscribes: 1 }
+                        h5_banner: { clicks: 177, landings: 156, follows: 19, subscribes: 2 }
                     }
                 }
             }));
@@ -2591,7 +2588,7 @@
                 title: '外滩花絮 · 图视作品包', landingType: 'product', landingAction: 'none',
                 creatorId: 'C880113', creator: 'Test01', note: '首页 Banner 数字商品样例',
                 stats: stats({ impressions: 3880, clicks: 162, landings: 0, purchases: 14, purchaseAmount: 49,
-                    byPos: { web_banner: { clicks: 70, purchases: 6 }, h5_chip: { clicks: 38, purchases: 3 }, h5_popup: { clicks: 54, purchases: 5 } } })
+                    byPos: { web_banner: { clicks: 70, purchases: 6 }, h5_banner: { clicks: 92, purchases: 8 } } })
             });
             Object.assign(d1, { source: 'user', advertiserUid: T01, landingProductId: 'da_t01_bundle_06', brandName: 'Test01',
                 brandLogoUrl: 'https://images.unsplash.com/photo-1544723795-3fb6469f5b39?w=200',
