@@ -45,12 +45,15 @@
 
     var PLACEMENTS = {
         web_banner: 'Web 首页横幅',
-        h5_popup: 'H5 首页弹框',
-        h5_chip: 'H5 首页图章',
+        h5_banner: 'H5 首页 Banner',
         feed_video: '信息流',
         live_room: '直播间推广条'
     };
-    var PLACEMENT_ORDER = ['web_banner', 'h5_chip', 'h5_popup', 'feed_video', 'live_room'];
+    var PLACEMENT_ORDER = ['web_banner', 'h5_banner', 'feed_video', 'live_room'];
+    /* H5 首页 Banner 位统一记 h5_banner（2026-12-25 定）：线上点图章只是重新打开弹框，点击都发生在弹框里，
+       不再分 h5_chip / h5_popup。老数据、老链接里的这两个值按 h5_banner 读。 */
+    var LEGACY_POS = { h5_chip: 'h5_banner', h5_popup: 'h5_banner' };
+    function normalizePos(p) { return LEGACY_POS[p] || p; }
 
     /**
      * 创编下拉选项（v1.6 §5.1、§5.2）；value 只用于表单，数据存 landingType + landingAction。
@@ -361,15 +364,13 @@
 
     /** 点击来源 → placement（§6.2）；source 为 chip / popup / banner / feed / live */
     function placementFor(ad, source) {
-        var s = String(source || '').toLowerCase();
+        var s = normalizePos(String(source || '').toLowerCase());
         if (PLACEMENTS[s]) return s;
         var slot = ad && ad.slotCode;
         if (slot === 'feed_video' || s === 'feed') return 'feed_video';
         if (slot === 'live_room' || s === 'live') return 'live_room';
-        if (s === 'chip') return 'h5_chip';
-        if (s === 'popup') return 'h5_popup';
-        if (s === 'banner') return isWebContext() ? 'web_banner' : 'h5_chip';
-        return isWebContext() ? 'web_banner' : 'h5_chip';
+        if (s === 'chip' || s === 'popup') return 'h5_banner';
+        return isWebContext() ? 'web_banner' : 'h5_banner';
     }
 
     /* ---------- 外链 UTM（§6） ---------- */
@@ -436,6 +437,7 @@
     }
 
     function bumpPos(stats, pos, field) {
+        pos = normalizePos(pos);
         if (!pos || !PLACEMENTS[pos]) return;
         var row = stats.byPos[pos] = stats.byPos[pos] || { clicks: 0, landings: 0, follows: 0, subscribes: 0 };
         row[field] = (Number(row[field]) || 0) + 1;
@@ -628,7 +630,7 @@
         stripParams();
         if (params.src !== 'ad' || !/^[A-Za-z0-9_-]{1,40}$/.test(params.sid)) return null;
         var fresh = markOnce(onceKeyOf(params));
-        var pos = PLACEMENTS[params.pos] ? params.pos : '';
+        var pos = PLACEMENTS[normalizePos(params.pos)] ? normalizePos(params.pos) : '';
         var creator = findCreator(opts.creatorKey);
         var self = !!(creator && creator.self);
         var fallback = fresh ? takeFallbackHint(params.sid) : '';
@@ -810,13 +812,24 @@
             subscribes: Number(s.subscribes) || 0,
             purchases: Number(s.purchases) || 0,
             purchaseAmount: Number(s.purchaseAmount) || 0,
-            byPos: s.byPos || {}
+            byPos: mergeLegacyPos(s.byPos || {})
         };
+    }
+    /** 老数据按 h5_chip / h5_popup 分开记的，读的时候合并进 h5_banner */
+    function mergeLegacyPos(byPos) {
+        var out = {};
+        Object.keys(byPos).forEach(function (k) {
+            var key = normalizePos(k);
+            var src = byPos[k] || {};
+            var row = out[key] = out[key] || {};
+            Object.keys(src).forEach(function (f) { row[f] = (Number(row[f]) || 0) + (Number(src[f]) || 0); });
+        });
+        return out;
     }
 
     /** 该广告位可能出现的投放位置 */
     function placementsOfSlot(slotCode) {
-        if (slotCode === 'home_banner') return ['web_banner', 'h5_chip', 'h5_popup'];
+        if (slotCode === 'home_banner') return ['web_banner', 'h5_banner'];
         if (slotCode === 'live_room') return ['live_room'];
         return ['feed_video'];
     }

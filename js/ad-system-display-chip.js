@@ -213,7 +213,11 @@
                 if (suppressClick) { suppressClick = false; return; }
                 if (popupOpen || shrinking) return;
                 var ad = queue[index];
-                if (ad) openLanding(ad, 'chip');
+                /* 照线上 HomeAdBanner：点图章不直接跳转，重新打开弹框；在弹框里点击才落地（2026-12-25） */
+                if (ad) {
+                    event('ad_chip_click', { adId: ad.id, slot: 'home_banner', index: index, total: queue.length, landingType: ad.landingType || '' });
+                    showPopup(ad, { fromChip: true });
+                }
             });
             bindChipSwipe(chipEl.querySelector('.fl-ad-chip-stage'));
         }
@@ -248,7 +252,8 @@
             });
             popEl.querySelector('.fl-ad-pop-art').addEventListener('click', function () {
                 var ad = popEl._ad;
-                if (ad) openLanding(ad, 'popup');
+                /* 投放位置统一记 h5_banner；source 只用于区分事件里的打开方式 */
+                if (ad) openLanding(ad, popEl._fromChip ? 'chip' : 'popup');
             });
         }
     }
@@ -489,26 +494,25 @@
     function openLanding(ad, source) {
         if (!ad || opening) return;
         opening = true;
-        event(source === 'popup' ? 'ad_popup_click' : 'ad_chip_click', {
+        event('ad_popup_click', {
             adId: ad.id,
             slot: 'home_banner',
             index: index,
             total: queue.length,
-            landingType: ad.landingType || ''
+            landingType: ad.landingType || '',
+            openedBy: source === 'chip' ? 'chip' : 'auto'
         });
         var res = null;
         try {
-            if (window.FLAdService && FLAdService.openAdLanding) res = FLAdService.openAdLanding(ad, { source: source, placement: source === 'popup' ? 'h5_popup' : 'h5_chip' });
+            if (window.FLAdService && FLAdService.openAdLanding) res = FLAdService.openAdLanding(ad, { source: source, placement: 'h5_banner' });
         } catch (e) { res = null; }
         if (res && res.ok === false) {
             opening = false;
             toast(res.message || '无法打开链接');
             return;
         }
-        if (source === 'popup') {
-            hidePopup();
-            markVisit();
-        }
+        hidePopup();
+        if (source === 'popup') markVisit();
         setTimeout(function () { opening = false; }, 900);
     }
 
@@ -586,10 +590,13 @@
         setTimeout(function () { if (chipEl) chipEl.classList.remove('is-land'); }, 650);
     }
 
-    function showPopup(ad) {
+    function showPopup(ad, opts) {
         ensureDom();
         if (!popEl || !maskEl || !ad) return;
-        var url = roleUrl(ad, 'h5_popup');
+        var fromChip = !!(opts && opts.fromChip);
+        /* 线上没有弹框素材时用图章素材兜底（homePopupUrl ?? mediaUrl） */
+        var url = roleUrl(ad, 'h5_popup') || roleUrl(ad, 'h5_chip');
+        popEl._fromChip = fromChip;
         var stay = Math.max(1, Number(rules().popupStaySec) || 5);
         popEl._ad = ad;
         popEl._shownAt = Date.now();
@@ -614,14 +621,16 @@
         popupOpen = true;
         stopRotate();
         requestAnimationFrame(function () { popEl.classList.add('is-in'); });
+        /* 图章重新打开的不计入自动弹框的频控 */
         var st = null;
-        try { st = FLAdService.recordPopupShow(ad.id); } catch (e) { st = null; }
+        if (!fromChip) { try { st = FLAdService.recordPopupShow(ad.id); } catch (e) { st = null; } }
         var nth = st && st.byAd ? st.byAd[ad.id] : 1;
         event('ad_popup_show', {
             adId: ad.id,
             slot: 'home_banner',
             visitId: visitId(),
-            nth: nth,
+            nth: fromChip ? null : nth,
+            openedBy: fromChip ? 'chip' : 'auto',
             source: visitSource()
         });
         clearTimeout(popEl._timer);

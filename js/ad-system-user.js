@@ -1454,7 +1454,7 @@
             '<span class="ad-utm-preview-l">观众点击后实际打开：</span>' +
             '<code class="ad-utm-preview-url">' + esc(L.utmPreview(raw || 'https://example.com/', '<创建后生成>', pos)) + '</code>' +
             '<span class="ad-utm-preview-note">系统会自动附加来源参数，方便你在自己的统计里看到来自 GOODFANS 的流量，无需手动添加。' +
-            (slot === 'home_banner' ? '投放位置按点击处取 web_banner、h5_chip 或 h5_popup。' : '') + '</span>';
+            (slot === 'home_banner' ? '投放位置 Web 取 web_banner、H5 取 h5_banner。' : '') + '</span>';
     }
 
     /** 按广告位显隐：含信息流时要标题/文案/LOGO */
