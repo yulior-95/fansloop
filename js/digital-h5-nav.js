@@ -174,10 +174,26 @@
         return '';
     }
 
+    /** 没有子节点的元素（img、input 等）不能把内容搬进 <a>，否则元素本身会丢：改成在外面包一层不占布局的链接 */
+    var VOID_TAGS = { IMG: 1, INPUT: 1, VIDEO: 1, CANVAS: 1, SVG: 1, IFRAME: 1, HR: 1, BR: 1 };
+
     function upgradeToAnchor(el, href) {
         if (!el || !href || !el.parentNode) return el;
         if (el.tagName === 'A') {
             el.setAttribute('href', href);
+            el.setAttribute('data-h5-link', '');
+            return el;
+        }
+        if (el.disabled) return el;
+        if (VOID_TAGS[el.tagName.toUpperCase()]) {
+            if (el.parentNode.tagName === 'A' && el.parentNode.hasAttribute('data-h5-wrap')) return el;
+            var wrap = document.createElement('a');
+            wrap.setAttribute('href', href);
+            wrap.setAttribute('data-h5-link', '');
+            wrap.setAttribute('data-h5-wrap', '');
+            wrap.style.display = 'contents';
+            el.parentNode.replaceChild(wrap, el);
+            wrap.appendChild(el);
             return el;
         }
         var a = document.createElement('a');
@@ -187,6 +203,7 @@
             a.setAttribute(attr.name, attr.value);
         });
         a.setAttribute('href', href);
+        a.setAttribute('data-h5-link', '');
         while (el.firstChild) a.appendChild(el.firstChild);
         el.parentNode.replaceChild(a, el);
         return a;

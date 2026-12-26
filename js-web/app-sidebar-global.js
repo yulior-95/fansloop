@@ -254,8 +254,9 @@
         if (page.indexOf('notification') === 0) return 'notifications';
         if (page === 'points-mall.html') return 'points-mall';
         if (page === 'creator-income.html') return 'creator-income';
-        if (page === 'my-appeals.html' || page === 'transaction-appeal-detail.html') return 'transactions';
-        if (page === 'after-sales.html') return 'settings';
+        if (page === 'transaction-appeal-detail.html') return 'transactions';
+        /* 我的申诉在「设置 › 售后与帮助」下（docs/content-appeal-requirements.md 8.2 第 11 条） */
+        if (page === 'after-sales.html' || page === 'my-appeals.html') return 'settings';
         if (page.indexOf('transaction') === 0) return 'transactions';
         if (
             page.indexOf('wallet') === 0 || page.indexOf('recharge') === 0 ||

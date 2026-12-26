@@ -243,14 +243,43 @@
       });
       body.querySelectorAll('.js-force-delist').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          Store.delist(btn.getAttribute('data-id'), { force: true });
-          toast('已强制下架，创作者不可自行上架');
-          render();
+          var id = btn.getAttribute('data-id');
+          var p = Store.getById(id);
+          var CA = window.FL_ContentAppeal;
+          // 强制下架填原因（必填），创作者在橱窗看到原因并可申诉（docs/content-appeal-requirements.md 4.5、9.2）
+          if (!p || !CA || !window.FL_CA_ADMIN) {
+            Store.delist(id, { force: true });
+            toast('已强制下架，创作者不可自行上架');
+            return render();
+          }
+          window.FL_CA_ADMIN.reasonModal({
+            title: '强制下架',
+            intro: '<b>' + esc(p.title) + '</b>（' + esc(p.id) + '）<br>强制下架后创作者不能自行上架，可提交一次申诉。',
+            label: '下架原因',
+            placeholder: '例如：素材中含未授权的背景音乐',
+            hint: '创作者在橱窗和通知里看到这条原因。',
+            okText: '强制下架', danger: true,
+            onOk: function (reason) {
+              Store.delist(id, { force: true });
+              CA.forceProduct({ id: p.id, title: p.title, coverUrl: p.coverUrl, typeLabel: Store.typeLabel(p.assetType) }, reason);
+              toast('已强制下架，创作者不可自行上架');
+              render();
+            }
+          });
         });
       });
       body.querySelectorAll('.js-force-relist').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var updated = Store.relist(btn.getAttribute('data-id'), { adminForce: true });
+          var id = btn.getAttribute('data-id');
+          var CA = window.FL_ContentAppeal;
+          var it = CA && CA.get(id);
+          // 申诉记录里还在下架的商品：按「恢复上架」处理，创作者端同步（有待处理申诉时按申诉通过）
+          if (it && it.stage !== 'restored') {
+            CA.restore(id);
+            toast('已强制上架');
+            return render();
+          }
+          var updated = Store.relist(id, { adminForce: true });
           if (!updated) return toast('上架失败');
           toast('已强制上架');
           render();
@@ -259,6 +288,7 @@
     }
     if (filter) filter.addEventListener('change', render);
     if (qEl) qEl.addEventListener('input', render);
+    window.addEventListener('fl-content-appeal-change', render);
     render();
   }
 

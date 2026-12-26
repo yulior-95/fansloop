@@ -31,7 +31,7 @@
     function detectNavKey() {
         var file = (location.pathname.split('/').pop() || '').replace(/\.html.*/, '.html');
         if (!file || file === 'profile.html') return 'profile';
-        if (file.indexOf('settings') === 0) return 'settings';
+        if (file.indexOf('settings') === 0 || file === 'after-sales.html' || file === 'my-appeals.html') return 'settings';
         if (file === 'home.html') return 'home';
         if (file === 'subscriptions.html') return 'subscriptions';
         if (file === 'discover.html') return 'discover';

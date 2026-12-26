@@ -185,6 +185,7 @@
         { key: "content-tags", href: "content-tags.html", icon: "fa-tags", label: "标签字典" },
         { key: "content-review", href: "content-review.html", icon: "fa-eye", label: "内容审核" },
         { key: "content-reports", href: "content-reports.html", icon: "fa-flag", label: "举报记录" },
+        { key: "content-taxonomy-appeals", href: "content-taxonomy-appeals.html", icon: "fa-scale-balanced", label: "分类申诉" },
         { key: "system-announcements", href: "system-announcements.html", icon: "fa-bullhorn", label: "系统公告" },
         { key: "reports", href: "reports.html", icon: "fa-table", label: "报表统计" }
       ]

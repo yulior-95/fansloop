@@ -149,17 +149,27 @@
         });
     }
 
-    function resolvePending(id, approve) {
+    /**
+     * 复审调低分级。驳回照线上后台必须填原因（1–300 字），记在 ratingRejected 供后台留档；
+     * 创作者端本次不改（不显示驳回原因），见 docs/content-appeal-requirements.md 9.2 第 2 条。
+     */
+    function resolvePending(id, approve, reason) {
         var map = read();
         var rec = map[id];
         if (!rec || !rec.ratingPending) return false;
+        reason = String(reason || '').trim();
+        if (!approve && !reason) return false;
         var cur = current(id);
         pushHistory(rec, {
             by: 'review', field: 'rating',
             before: cur ? cur.rating : '', after: approve ? rec.ratingPending : (cur ? cur.rating : ''),
             source: approve ? 'approve' : 'reject'
         });
-        if (approve) rec.rating = rec.ratingPending;
+        if (approve) {
+            rec.rating = rec.ratingPending;
+        } else {
+            rec.ratingRejected = { rating: rec.ratingPending, reason: reason.slice(0, 300), at: now() };
+        }
         delete rec.ratingPending;
         delete rec.ratingPendingAt;
         map[id] = rec;
@@ -253,7 +263,33 @@
 
     /* ---------- 通知与申诉 ---------- */
 
-    function readNotices() { return readJson(NOTICE_KEY, []); }
+    /**
+     * 演示：通知中心默认就有「分类调整」通知可以点「申诉」（内容申诉需求 7.2）。
+     * 只在本地还没有这份数据时写入；京都红叶、富士山两条已申诉，对应 fl_content_appeals_v1 里的演示申诉。
+     */
+    function seedNotices() {
+        var DAY = 864e5;
+        function ago(ms) { return new Date(Date.now() - ms).toISOString(); }
+        function notice(id, title, changes, at, appealed) {
+            var parts = changes.map(function (c) {
+                return (c.field === 'rating' ? '分级' : '分类') + '已由平台调整为「' + c.after + '」';
+            });
+            return { id: id, demo: true, postId: '', title: title, handle: '', changes: changes, source: 'report',
+                at: at, read: appealed, appealed: appealed, text: '你的作品《' + title + '》的' + parts.join('，') + '。' };
+        }
+        return [
+            notice('ops-demo-yozakura', '京都夜樱 · 祇园白川', [{ field: 'category', before: '生活方式 / 旅行', after: '生活方式 / 日常 Vlog' }], ago(3 * 36e5), false),
+            notice('ops-demo-kyoto', '京都红叶小径', [{ field: 'rating', before: '全年龄', after: '敏感' }], ago(DAY + 2 * 36e5), true),
+            notice('ops-demo-fuji', '富士山日出', [{ field: 'category', before: '旅行 / 自然风光', after: '生活方式 / 日常分享' }], ago(9 * DAY), true)
+        ];
+    }
+
+    function readNotices() {
+        try {
+            if (localStorage.getItem(NOTICE_KEY) === null) writeJson(NOTICE_KEY, seedNotices());
+        } catch (e) { /* ignore */ }
+        return readJson(NOTICE_KEY, []);
+    }
 
     function addNotice(n) {
         var list = readNotices();
@@ -302,7 +338,76 @@
         return row;
     }
 
-    function readAppeals() { return readJson(APPEAL_KEY, []); }
+    /**
+     * 分类申诉的状态与处理动作照线上后台（分类申诉 › 处理分类申诉）：
+     *   status  pending 待处理 / handled 已处理 / ignored 已忽略（线上 0 / 1 / 2）
+     *   action  uphold 维持运营调整 / unlock 解锁允许自改 / reclassify 再次改分类（只在 handled 时有）
+     * 改版前的记录（kept / unlocked / reverted）读出时换成新字段。
+     */
+    var LEGACY_STATUS = { kept: 'uphold', unlocked: 'unlock', reverted: 'reclassify' };
+    function normAppeal(r) {
+        if (r && LEGACY_STATUS[r.status]) { r.action = LEGACY_STATUS[r.status]; r.status = 'handled'; }
+        return r;
+    }
+    function readAppeals() { return readJson(APPEAL_KEY, []).map(normAppeal); }
+
+    var ACTION_NOTE = {
+        uphold: '复核后维持平台的调整',
+        unlock: '复核后已解除锁定，你可以自行修改',
+        reclassify: '复核后已重新调整分类和分级',
+        ignored: '平台已关闭这条申诉，分类和分级不变'
+    };
+
+    /**
+     * 后台处理分类申诉（admin-prototype/content-taxonomy-appeals.html）。
+     * opts: { status: 'handled'|'ignored', action, note, primaryCategory, categoryId, rating }
+     *   uphold 维持运营调整：不改帖子，锁定不变；unlock：解除这次调整的字段锁定，创作者可自改；
+     *   reclassify：运营重新选二级和分级写回帖子（仍算运营调整，保持锁定）；ignored：不改帖子。
+     * 备注选填，写入处理结果并通知创作者；不填时用默认说明。
+     */
+    function resolveAppeal(appealId, opts) {
+        opts = opts || {};
+        var status = opts.status;
+        var action = status === 'handled' ? opts.action : '';
+        if (status !== 'handled' && status !== 'ignored') return null;
+        if (status === 'handled' && !ACTION_NOTE[action]) return null;
+        if (action === 'reclassify' && !opts.categoryId) return null;
+        var appeals = readJson(APPEAL_KEY, []).map(normAppeal);
+        var row = null;
+        appeals.forEach(function (a) { if (a.id === appealId) row = a; });
+        if (!row || row.status !== 'pending') return null;
+        var map = read();
+        var rec = row.postId ? map[row.postId] : null;
+        var fields = (row.changes || []).map(function (c) { return c.field; });
+        if (rec && action === 'unlock') {
+            rec.opsLocked = (rec.opsLocked || []).filter(function (f) { return fields.indexOf(f) < 0; });
+        }
+        if (action === 'reclassify') {
+            var cur = row.postId ? current(row.postId) : null;
+            row.reclassTo = { primaryCategory: opts.primaryCategory || '', categoryId: opts.categoryId, rating: opts.rating || 'all' };
+            row.reclassTo.label = categoryLabel(row.reclassTo.primaryCategory, row.reclassTo.categoryId);
+            if (rec) {
+                pushHistory(rec, { by: 'ops', field: 'category', source: 'appeal-reclassify',
+                    before: cur ? { primaryCategory: cur.primaryCategory, categoryId: cur.categoryId } : null,
+                    after: { primaryCategory: row.reclassTo.primaryCategory, categoryId: row.reclassTo.categoryId } });
+                pushHistory(rec, { by: 'ops', field: 'rating', source: 'appeal-reclassify', before: cur ? cur.rating : '', after: row.reclassTo.rating });
+                rec.primaryCategory = row.reclassTo.primaryCategory;
+                rec.categoryId = row.reclassTo.categoryId;
+                rec.rating = row.reclassTo.rating;
+                rec.opsLocked = ['category', 'rating'];
+                delete rec.mislabel;
+            }
+        }
+        if (rec) { map[row.postId] = rec; writeJson(KEY, map); }
+        row.status = status;
+        row.action = action;
+        row.handledAt = now();
+        row.adminHandled = true; // 通知中心据此生成「分类申诉结果」（js-web/content-appeal-notices.js）
+        row.note = String(opts.note || '').trim() || ACTION_NOTE[status === 'ignored' ? 'ignored' : action];
+        writeJson(APPEAL_KEY, appeals);
+        emit();
+        return row;
+    }
 
     if (typeof global.addEventListener === 'function') {
         global.addEventListener('storage', function (e) {
@@ -324,7 +429,9 @@
         creatorEdit: creatorEdit,
         listPending: listPending,
         approvePending: function (id) { return resolvePending(id, true); },
-        rejectPending: function (id) { return resolvePending(id, false); },
+        rejectPending: function (id, reason) { return resolvePending(id, false, reason); },
+        resolveAppeal: resolveAppeal,
+        ACTION_NOTE: ACTION_NOTE,
         opsEdit: opsEdit,
         remapCategory: remapCategory,
         countPointingTo: countPointingTo,
