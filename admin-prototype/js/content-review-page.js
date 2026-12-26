@@ -429,6 +429,13 @@
     var html = '<div class="cr-detail-section"><h4>用户提交内容</h4>';
     html += '<dl class="cr-detail-kv">';
     html += "<dt>标题</dt><dd>" + esc(row.title) + "</dd>";
+    /* 线上详情：强制下架后显示「下架原因」，有下架申诉时显示「申诉说明」（docs/content-appeal-requirements.md 9.2） */
+    if (row.removalReason) html += "<dt>下架原因</dt><dd>" + esc(row.removalReason) + "</dd>";
+    if (row.appealText) html += "<dt>申诉说明</dt><dd>" + esc(row.appealText) + "</dd>";
+    /* 凭证图片（线上没有，本期新增，内容申诉需求 3.2） */
+    if (row.appealImages && row.appealImages.length && window.FL_ContentAppeal) {
+      html += "<dt>凭证图片</dt><dd>" + window.FL_ContentAppeal.evidenceHtml(row.appealImages) + "</dd>";
+    }
     html += "<dt>正文</dt><dd>" + esc(s.text || "—") + "</dd>";
     html += "<dt>类型</dt><dd>" + esc(row.type) + "</dd>";
     if (s.visibility) html += "<dt>可见范围</dt><dd>" + esc(s.visibility) + "</dd>";
@@ -449,7 +456,7 @@
     html += "<dt>地区</dt><dd" + (row.region ? "" : ' class="cr-kv-empty"') + ">" + esc(row.region || "未填写") + "</dd>";
     if (row.legacyNeedsReview && !ov) html += "<dt>复核</dt><dd>旧类目迁入，待复核</dd>";
     if (ov) html += "<dt>分类覆盖</dt><dd>" + esc((ov.operator || "运营") + " · " + String(ov.at || "").replace("T", " ").slice(0, 16)) + "</dd>";
-    html += '<dt></dt><dd><button type="button" class="ant-btn ant-btn-sm" id="crReclassBtn">改分类</button></dd>';
+    if (!row.noReclass) html += '<dt></dt><dd><button type="button" class="ant-btn ant-btn-sm" id="crReclassBtn">改分类</button></dd>';
     if (s.videoDuration) html += "<dt>视频时长</dt><dd>" + esc(s.videoDuration) + "</dd>";
     html += "</dl>";
     html += '<div class="cr-detail-media">';
@@ -669,7 +676,7 @@
         renderUserBlock(row) +
         "<dl class='cr-detail-kv' style='margin-bottom:16px'>" +
         "<dt>审核单号</dt><dd>" + esc(row.id) + "</dd>" +
-        "<dt>当前进度</dt><dd>" + statusTag(row.status) + "</dd>" +
+        "<dt>当前进度</dt><dd>" + (row.statusHtml || statusTag(row.status)) + "</dd>" +
         "<dt>提交时间</dt><dd class='cr-cell-time'>" + esc(row.submittedAt) + "</dd>" +
         "<dt>审核更新</dt><dd class='cr-cell-time'>" + esc(row.auditUpdatedAt) + "</dd>" +
         "<dt>最后审核人</dt><dd>" + esc(row.lastAuditor) + "</dd>" +
@@ -861,6 +868,9 @@
       if (reviewBtn) openReview(row);
     });
   }
+
+  /* 强制下架、下架申诉、分级复审的「详情」与线上一样打开这个弹窗（content-appeal-admin.js、content-rating-review.js） */
+  window.FL_CR_DETAIL = { open: openDetail };
 
   function init() {
     syncTabUi();
