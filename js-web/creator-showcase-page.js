@@ -153,7 +153,19 @@
         if (p.pinned) badge += '<span class="badge pin">置顶</span>';
 
         var rejectBanner = '';
-        if (manage && rejected && p.rejectReason) {
+        /* 平台强制下架：下架原因 + 申诉状态（docs/content-appeal-requirements.md 4.5） */
+        var CA = global.FL_ContentAppeal;
+        var caItem = manage && delisted && p.forceDelisted && CA ? (CA.get(p.id) || (CA.adoptProduct && CA.adoptProduct(p))) : null;
+        if (caItem && caItem.stage === 'restored') caItem = null;
+        var CAUI = global.FL_ContentAppealUI;
+        if (caItem && CAUI) {
+            CAUI.injectStyle();
+            badge = badge.replace('>已下架<', '>平台下架<');
+            /* 卡片只留一行状态（胶囊 + 时间），占原来「供应」那一行，和正常商品卡一样高；
+               下架原因、驳回说明放在商品详情里（4.5 第 1 条） */
+            supply = null;
+            rejectBanner = '<div class="cs-force-st">' + CAUI.pill(caItem) + '<span>' + esc(CAUI.stageTime(caItem)) + '</span></div>';
+        } else if (manage && rejected && p.rejectReason) {
             rejectBanner = '<div class="cs-reject-banner"><i class="fa-solid fa-circle-exclamation"></i> 驳回原因：' +
                 esc(p.rejectReason) + '</div>';
         } else if (manage && pending) {
@@ -170,6 +182,9 @@
                     '<button type="button" class="btn btn-sm js-cs-da-remove" data-id="' + esc(p.id) + '" data-rejected="1">删除</button>';
             } else if (pending) {
                 actions += '<span class="chip sm">待审核</span>';
+            } else if (caItem && CAUI) {
+                /* 平台下架期间只能查看和申诉类操作，不能编辑、置顶、上架、移除（4.5 第 2 条） */
+                actions += CAUI.actionButtons(caItem, function (a) { return 'btn btn-sm' + (a.primary ? ' btn-primary' : ''); });
             } else {
                 actions += '<button type="button" class="btn btn-sm js-cs-da-edit" data-id="' + esc(p.id) + '">编辑</button>' +
                     '<button type="button" class="btn btn-sm js-cs-da-pin" data-id="' + esc(p.id) + '">' + (p.pinned ? '取消置顶' : '置顶') + '</button>';
@@ -177,7 +192,7 @@
                     actions += '<button type="button" class="btn btn-sm js-cs-da-delist" data-id="' + esc(p.id) + '">下架</button>';
                 } else if (delisted) {
                     if (p.forceDelisted) {
-                        actions += '<span class="chip sm">运营强制下架</span>';
+                        actions += '<span class="chip sm">平台下架</span>';
                     } else {
                         actions += '<button type="button" class="btn btn-sm btn-primary js-cs-da-relist" data-id="' + esc(p.id) + '">上架</button>';
                         actions += '<button type="button" class="btn btn-sm js-cs-da-remove" data-id="' + esc(p.id) + '">移除</button>';
@@ -205,18 +220,18 @@
         }
 
         return (
-            '<article class="cs-card' + (delisted ? ' is-delisted' : '') + (rejected ? ' is-rejected' : '') + (pending ? ' is-pending' : '') + '" data-kind="digital" data-id="' + esc(p.id) + '">' +
+            '<article class="cs-card' + (delisted ? ' is-delisted' : '') + (caItem ? ' is-force' : '') + (rejected ? ' is-rejected' : '') + (pending ? ' is-pending' : '') + '" data-kind="digital" data-id="' + esc(p.id) + '">' +
             '<div class="cover js-cs-da-view" data-id="' + esc(p.id) + '" role="button" tabindex="0">' + badge +
             '<img src="' + esc(p.coverUrl) + '" alt="" loading="lazy"></div>' +
             '<div class="body">' +
             '<div class="type">' + esc(type) +
             (manage ? ' · ' + esc(p.id) : '') +
-            (delisted ? ' · 已下架' : '') +
+            (delisted ? (caItem ? ' · 平台下架' : ' · 已下架') : '') +
             (rejected ? ' · 已驳回' : '') +
             (pending ? ' · 审核中' : '') + '</div>' +
             '<h3 class="js-cs-da-view" data-id="' + esc(p.id) + '" style="cursor:pointer">' + esc(p.title) + '</h3>' +
             '<div class="meta"><span class="price">' + Number(p.priceUsdt).toFixed(2) + ' USDT</span></div>' +
-            '<div class="supply">' + esc(supply) + '</div>' +
+            (supply === null ? '' : '<div class="supply">' + esc(supply) + '</div>') +
             rejectBanner +
             foot +
             '</div></article>'
@@ -568,6 +583,18 @@
             init._purchaseBound = true;
             global.addEventListener('fl-digital-purchase', function () { init(true); });
             global.addEventListener('fl-digital-refund', function () { init(true); });
+            /* 申诉提交 / 后台处理后刷新卡片；?appeal=<商品 id> 打开申诉表单（通知「去申诉」） */
+            global.addEventListener('fl-content-appeal-change', function () { init(true); });
+            var appealId = param('appeal');
+            if (manage && appealId && global.FL_ContentAppealUI && global.FL_ContentAppeal) {
+                var caIt = global.FL_ContentAppeal.get(appealId);
+                if (caIt && caIt.stage === 'forced_off' && !caIt.appeal) {
+                    setTimeout(function () { global.FL_ContentAppealUI.openForm(appealId); }, 80);
+                } else if (caIt) {
+                    toast(caIt.stage === 'off_appeal' ? '该商品的申诉正在处理中'
+                        : caIt.stage === 'restored' ? '商品已恢复上架' : '该商品已申诉过，可在「我的申诉」查看');
+                }
+            }
         }
 
         var openId = param('open');

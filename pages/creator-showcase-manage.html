@@ -4,11 +4,48 @@
 <script src="../js/force-http-preview.js"></script>
 
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>我的橱窗 · 管理</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/h5-theme-boot.js"></script>
 <link rel="stylesheet" href="../css/digital-h5.css">
+<style>
+/* 页面结构与数值照线上 H5 ShowcaseView.vue + styles/pages/mall.css（docs/content-appeal-requirements.md 4.5 第 5 条） */
+.da-manage-page { padding: 12px 16px 28px; box-sizing: border-box; }
+.da-manage-page .manage-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.da-manage-page .manage-stats .da-stat { padding: 12px 8px; border-radius: 12px; text-align: center; }
+.da-manage-page .manage-stats .da-stat .n { font-size: 18px; font-weight: 800; }
+.da-manage-page .manage-stats .da-stat .l { font-size: 10px; margin-top: 2px; }
+.da-manage-page .manage-stats .da-stat[data-go] { cursor: pointer; }
+.da-manage-page .manage-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.da-manage-page .create-cta {
+    flex: 1; height: 44px; border-radius: 12px; border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--brand-gradient); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.da-manage-page .manage-list { display: flex; flex-direction: column; }
+.da-manage-page .da-manage-card { margin: 0 0 10px; gap: 10px; padding: 12px; border-radius: 14px; }
+.da-manage-page .da-manage-card .cover { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--bg-elevated); cursor: pointer; }
+.da-manage-page .da-manage-card .t { font-size: 14px; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-manage-page .da-manage-card .id { font-size: 10px; font-family: ui-monospace, monospace; color: var(--text-muted, var(--text-tertiary)); margin-top: 2px; }
+.da-manage-page .da-manage-card .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.da-manage-page .da-pill { height: 22px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; }
+.da-manage-page .manage-hint { font-size: 11px; color: var(--text-tertiary); margin: 6px 0 0; line-height: 1.45; }
+.da-manage-page .manage-hint b { color: var(--text-secondary); font-weight: 600; }
+.da-manage-page .manage-hint.bad { color: #fca5a5; }
+.da-manage-page .manage-hint.wait { color: var(--warning, #fbbf24); }
+.da-manage-page .da-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.da-manage-page .da-btns .mini {
+    height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 12px; font-weight: 650;
+    background: var(--bg-elevated); color: var(--text-primary); min-height: 0; cursor: pointer;
+}
+.da-manage-page .da-btns .mini.pri { background: var(--brand-gradient); color: #fff; border-color: transparent; }
+.da-manage-page .da-btns .mini.ghost { background: transparent; border: 1px solid var(--border-strong, var(--border-color)); color: var(--text-primary); }
+.da-manage-page .da-btns .mini:disabled { opacity: 0.55; cursor: not-allowed; }
+.da-manage-page .showcase-empty { text-align: center; padding: 48px 16px; color: var(--text-tertiary); font-size: 13px; }
+:root[data-theme='light'] .da-manage-page .manage-hint.bad { color: #B91C1C; }
+:root[data-theme='light'] .da-manage-page .manage-hint.wait { color: #92400E; }
+</style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 </head>
 <body>
@@ -17,122 +54,20 @@
     <span class="right"><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></span>
 </div>
 <div class="nav-bar da-nav solid">
-    <div class="nav-left"><div class="nav-btn" data-go="profile.html"><i class="fa-solid fa-chevron-left"></i></div></div>
+    <div class="nav-left"><div class="nav-btn" data-back="profile.html"><i class="fa-solid fa-chevron-left"></i></div></div>
     <div class="nav-title">我的橱窗</div>
     <div class="nav-right"></div>
 </div>
 
 <div class="app-content da-page">
-    <div style="padding:12px 16px 0">
-        <div class="da-stats" style="margin-top:0;margin-bottom:12px">
-            <div class="da-stat"><div class="n">5</div><div class="l">数字商品</div></div>
-            <div class="da-stat" data-go="transactions.html"><div class="n">86.4</div><div class="l">数字实得</div></div>
-            <div class="da-stat"><div class="n">3</div><div class="l">已上架</div></div>
+    <section class="da-manage-page">
+        <div class="manage-stats" id="smStats"></div>
+        <div class="manage-actions">
+            <button type="button" class="create-cta" data-go="create-digital.html"><i class="fa-solid fa-plus"></i> 创建数字商品</button>
         </div>
-        <div style="display:flex;gap:8px;margin-bottom:12px">
-            <button class="btn btn-primary btn-sm" style="flex:1" data-go="create-digital.html"><i class="fa-solid fa-plus"></i> 创建数字商品</button>
-        </div>
-
-        <div class="da-manage-card">
-            <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=300&q=80" alt="" data-go="digital-detail.html?owner=1">
-            <div class="main">
-                <div class="t" data-go="digital-detail.html?owner=1">富士山日出 · 4K 写真合集</div>
-                <div class="id">da_seed_img_01</div>
-                <div class="row">
-                    <span class="da-pill ok">已上架</span>
-                    <span class="da-pill warn">置顶</span>
-                    <span class="da-pill off">不限 · 已售 86</span>
-                </div>
-                <div class="da-btns">
-                    <button class="mini" data-go="digital-detail.html?owner=1">查看</button>
-                    <button class="mini ghost" data-go="digital-edit.html">编辑</button>
-                    <button class="mini ghost js-pin">取消置顶</button>
-                    <button class="mini js-delist">下架</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="da-manage-card">
-            <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&q=80" alt="" data-go="digital-detail-video.html?owner=1">
-            <div class="main">
-                <div class="t" data-go="digital-detail-video.html?owner=1">城市夜色 · 延时短片</div>
-                <div class="id">da_seed_vid_02</div>
-                <div class="row">
-                    <span class="da-pill ok">已上架</span>
-                    <span class="da-pill off">剩余 158 / 200</span>
-                </div>
-                <div class="da-btns">
-                    <button class="mini" data-go="digital-detail-video.html?owner=1">查看</button>
-                    <button class="mini ghost" data-go="digital-edit.html">编辑</button>
-                    <button class="mini ghost js-pin">置顶</button>
-                    <button class="mini js-delist">下架</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="da-manage-card">
-            <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=300&q=80" alt="">
-            <div class="main">
-                <div class="t">幕后花絮 · 拍摄纪实短片</div>
-                <div class="id">da_seed_pending_04</div>
-                <div class="row">
-                    <span class="da-pill warn">待审核</span>
-                    <span class="da-pill off">视频作品</span>
-                </div>
-                <p style="font-size:11px;color:var(--text-tertiary);margin-top:6px">通过后保持下架，可手动上架</p>
-                <div class="da-btns">
-                    <button class="mini ghost" disabled>审核中只读</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="da-manage-card">
-            <img src="https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=300&q=80" alt="">
-            <div class="main">
-                <div class="t">旅拍随手拍 · 未命名合集</div>
-                <div class="id">da_seed_rejected_05</div>
-                <div class="row"><span class="da-pill bad">已驳回</span></div>
-                <p class="da-reject-note">封面与合集关联性不足，请补充说明后重提。</p>
-                <div class="da-btns">
-                    <button class="mini pri" data-go="create-digital.html">修改重提</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="da-manage-card" id="cardDelisted">
-            <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&q=80" alt="">
-            <div class="main">
-                <div class="t">街头人像 · 黑白胶片风合集</div>
-                <div class="id">da_seed_img_03</div>
-                <div class="row">
-                    <span class="da-pill off" id="shelfPill">已下架</span>
-                    <span class="da-pill off">售罄 50/50</span>
-                </div>
-                <div class="da-btns" id="shelfBtns">
-                    <button class="mini pri js-relist">重新上架</button>
-                    <button class="mini ghost" data-go="digital-edit.html">编辑</button>
-                    <button class="mini js-remove">移除橱窗</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="da-manage-card">
-            <img src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=300&q=80" alt="" data-go="digital-detail-bundle.html?owner=1">
-            <div class="main">
-                <div class="t" data-go="digital-detail-bundle.html?owner=1">旅拍花絮 · 图视作品包</div>
-                <div class="id">da_seed_bundle_06</div>
-                <div class="row">
-                    <span class="da-pill force">运营强制下架</span>
-                    <span class="da-pill off">图视包</span>
-                </div>
-                <p style="font-size:11px;color:var(--text-tertiary);margin-top:6px">运营已强制下架，核实完成前不可自行上架。</p>
-                <div class="da-btns">
-                    <button class="mini ghost" data-go="digital-edit.html">编辑</button>
-                    <button class="mini js-force">尝试上架</button>
-                </div>
-            </div>
-        </div>
-    </div>
+        <!-- 卡片按数字商品库（js-web/digital-assets-store.js，与 Web 我的橱窗同一份数据）渲染；平台下架商品读 FL_ContentAppeal -->
+        <div class="manage-list" id="smList"></div>
+    </section>
 </div>
 
 <div class="tab-bar">
@@ -144,91 +79,135 @@
 </div>
 <div class="da-toast" id="daToast"></div>
 <div class="home-indicator"></div>
-<script src="../js/digital-h5-nav.js"></script>
+<script src="../js/digital-h5-nav.js?v=20261225"></script>
+<script src="../js-web/digital-assets-store.js"></script>
+<!-- 内容申诉：数字商品平台下架的原因与申诉（docs/content-appeal-requirements.md 4.5） -->
+<script src="../js-web/content-appeal-store.js?v=8"></script>
+<script src="../js-web/content-appeal-ui.js?v=5"></script>
 <script>
-document.querySelectorAll('.js-pin').forEach(function (btn) {
-    btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var on = btn.textContent.indexOf('取消') >= 0;
-        btn.textContent = on ? '置顶' : '取消置顶';
-        DigitalH5Nav.toast(on ? '已取消置顶' : '已置顶（数字商品仅可置顶 1 个）');
-    });
-});
-function shelfPillInCard(card) {
-    var row = card && card.querySelector('.row');
-    if (!row) return null;
-    return row.querySelector('.da-pill[data-shelf-status]') ||
-        row.querySelector('.da-pill.off#shelfPill') ||
-        (function () {
-            var pills = row.querySelectorAll('.da-pill');
-            for (var i = 0; i < pills.length; i++) {
-                if (pills[i].textContent.trim() === '已下架') return pills[i];
-            }
-            return null;
-        })();
-}
-function markListed(pill) {
-    if (!pill) return;
-    pill.className = 'da-pill ok';
-    pill.textContent = '已上架';
-    pill.setAttribute('data-shelf-status', '1');
-}
-function markDelisted(pill) {
-    if (!pill) return;
-    pill.className = 'da-pill off';
-    pill.textContent = '已下架';
-    pill.setAttribute('data-shelf-status', '1');
-}
-document.querySelector('.da-page').addEventListener('click', function (e) {
-    var btn = e.target.closest('.js-delist, .js-relist');
-    if (!btn || !btn.closest('.da-manage-card')) return;
-    e.stopPropagation();
-    if (btn.classList.contains('js-delist')) {
-        if (!confirm('确认下架？下架后新访客不可购买。')) return;
-        var card = btn.closest('.da-manage-card');
-        var row = card && card.querySelector('.row');
-        if (row) {
-            var ok = row.querySelector('.da-pill.ok');
-            if (ok && ok.textContent.trim() === '已上架') markDelisted(ok);
+(function () {
+    var D = window.DigitalAssetsStore, S = window.FL_ContentAppeal, UI = window.FL_ContentAppealUI;
+    var listEl = document.getElementById('smList');
+    var statsEl = document.getElementById('smStats');
+    if (!D) return;
+    if (UI) UI.injectStyle();
+    var CREATOR = D.DEMO_CREATOR || 'demo_uid_882910';
+    var KIND = { image: '图片合集', video: '视频作品', bundle: '图视作品包' };
+    var DETAIL = { image: 'digital-detail.html', video: 'digital-detail-video.html', bundle: 'digital-detail-bundle.html' };
+    var CA_TONE = { forced_off: 'bad', off_appeal: 'warn', off_denied: 'off' };
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function toast(m) { if (window.DigitalH5Nav && DigitalH5Nav.toast) DigitalH5Nav.toast(m); }
+    function detailHref(p) { return (DETAIL[p.assetType] || DETAIL.image) + '?owner=1&id=' + encodeURIComponent(p.id); }
+    function stockPill(p) {
+        var sold = p.soldCount || 0;
+        if (p.supplyMode !== 'limited') return '不限 · 已售 ' + sold;
+        var left = D.remaining(p);
+        return left === 0 ? '售罄 ' + sold + '/' + (p.supplyTotal || sold) : '剩余 ' + left + ' / ' + (p.supplyTotal || left);
+    }
+    /** 平台下架中的申诉记录（已恢复的不算） */
+    function caOf(p) {
+        if (!S || p.status !== 'delisted' || !p.forceDelisted) return null;
+        var it = S.get(p.id) || (S.adoptProduct && S.adoptProduct(p));
+        return it && it.stage !== 'restored' ? it : null;
+    }
+    function statusPill(p, ca) {
+        if (ca) return '<span class="da-pill force">平台下架</span>';
+        if (p.status === 'pending_review') return '<span class="da-pill warn">待审核</span>';
+        if (p.status === 'rejected') return '<span class="da-pill bad">已驳回</span>';
+        if (p.status === 'listed') return '<span class="da-pill ok">已上架</span>';
+        if (p.status === 'sold_out') return '<span class="da-pill off">已售罄</span>';
+        if (p.status === 'delisted') return '<span class="da-pill off">已下架</span>';
+        return '<span class="da-pill off">' + esc(D.statusLabel(p.status)) + '</span>';
+    }
+    function card(p) {
+        var ca = caOf(p);
+        var pills = statusPill(p, ca);
+        var hint = '';
+        var btns = '';
+        var listed = p.status === 'listed';
+        if (p.pinned && listed) pills += '<span class="da-pill warn">置顶</span>';
+        if (ca) {
+            var st = S.status(ca);
+            pills += '<span class="da-pill ' + (CA_TONE[st.key] || 'off') + '">' + esc(S.STAGE_LABEL[st.key]) + '</span>' +
+                '<span class="da-pill off">' + esc(KIND[p.assetType] || '数字商品') + '</span>';
+            /* 卡片不加长：下架原因、驳回说明放在商品详情里（4.5 第 1 条） */
+            hint = '';
+            btns = '<button type="button" class="mini" data-sm="view">查看</button>' +
+                UI.actionButtons(ca, function (a) { return 'mini' + (a.primary ? ' pri' : ''); }, false);
+        } else if (p.status === 'pending_review') {
+            pills += '<span class="da-pill off">' + esc(KIND[p.assetType] || '') + '</span>';
+            hint = '<p class="manage-hint">' + (p.autoList === false ? '通过后保持下架，可手动上架' : '审核通过后将自动上架') + '</p>';
+            btns = '<button type="button" class="mini ghost" disabled>审核中只读</button>';
+        } else if (p.status === 'rejected') {
+            hint = '<p class="manage-hint bad">' + esc(p.rejectReason || '审核未通过，请修改后重新提交') + '</p>';
+            btns = '<button type="button" class="mini pri" data-go="create-digital.html">修改重提</button>';
+        } else if (listed) {
+            pills += '<span class="da-pill off">' + esc(stockPill(p)) + '</span>';
+            btns = '<button type="button" class="mini" data-sm="view">查看</button>' +
+                '<button type="button" class="mini ghost" data-sm="edit">编辑</button>' +
+                '<button type="button" class="mini ghost" data-sm="pin">' + (p.pinned ? '取消置顶' : '置顶') + '</button>' +
+                '<button type="button" class="mini" data-sm="delist">下架</button>';
+        } else {
+            pills += '<span class="da-pill off">' + esc(stockPill(p)) + '</span>';
+            var soldOut = p.status === 'sold_out';
+            btns = (soldOut ? '<button type="button" class="mini ghost" disabled>已售罄</button>'
+                : '<button type="button" class="mini pri" data-sm="relist">重新上架</button>') +
+                '<button type="button" class="mini ghost" data-sm="edit">编辑</button>' +
+                (p.status === 'delisted' ? '<button type="button" class="mini" data-sm="remove">移除橱窗</button>' : '');
         }
-        btn.className = 'mini pri js-relist';
-        btn.textContent = '上架';
-        btn.disabled = false;
-        btn.removeAttribute('data-light-text-fixed');
-        btn.style.color = '';
-        DigitalH5Nav.toast('已下架');
-        return;
+        return '<article class="da-manage-card" data-id="' + esc(p.id) + '">' +
+            '<img class="cover" src="' + esc(p.coverUrl) + '" alt="" data-sm="view">' +
+            '<div class="main"><div class="t" data-sm="view">' + esc(p.title) + '</div>' +
+            '<div class="id">' + esc(p.id) + '</div>' +
+            '<div class="row">' + pills + '</div>' + hint +
+            '<div class="da-btns">' + btns + '</div></div></article>';
     }
-    var card = btn.closest('.da-manage-card');
-    if (card && card.id === 'cardDelisted') {
-        markListed(document.getElementById('shelfPill'));
-        document.getElementById('shelfBtns').innerHTML =
-            '<button class="mini" data-go="digital-detail.html?owner=1">查看</button>' +
-            '<button class="mini ghost" data-go="digital-edit.html">编辑</button>' +
-            '<button class="mini js-delist">下架</button>';
-        DigitalH5Nav.bindClicks(document.getElementById('shelfBtns'));
-        DigitalH5Nav.toast('已重新上架');
-        return;
+    function render() {
+        var items = D.list({ creatorId: CREATOR });
+        var net = items.reduce(function (s, p) { return s + (p.soldCount || 0) * Number(p.priceUsdt || 0) * 0.9; }, 0);
+        var listedCount = items.filter(function (p) { return p.status === 'listed'; }).length;
+        statsEl.innerHTML =
+            '<div class="da-stat"><div class="n">' + items.length + '</div><div class="l">数字商品</div></div>' +
+            '<div class="da-stat" data-go="transactions.html"><div class="n">' + (net ? (net >= 100 ? net.toFixed(0) : net.toFixed(1)) : '0') + '</div><div class="l">数字实得</div></div>' +
+            '<div class="da-stat"><div class="n">' + listedCount + '</div><div class="l">已上架</div></div>';
+        listEl.innerHTML = items.length ? items.map(card).join('')
+            : '<div class="showcase-empty">还没有数字商品，点上方「创建数字商品」上架第一件。</div>';
+        if (window.DigitalH5Nav && DigitalH5Nav.bindClicks) { DigitalH5Nav.bindClicks(statsEl); DigitalH5Nav.bindClicks(listEl); }
     }
-    markListed(shelfPillInCard(card));
-    btn.className = 'mini js-delist';
-    btn.textContent = '下架';
-    btn.removeAttribute('data-light-text-fixed');
-    btn.style.color = '';
-    DigitalH5Nav.toast('已重新上架');
-});
-var shelfPill = document.getElementById('shelfPill');
-if (shelfPill) shelfPill.setAttribute('data-shelf-status', '1');
-document.querySelector('.js-remove').addEventListener('click', function (e) {
-    e.stopPropagation();
-    if (!confirm('确认从橱窗移除？须已下架。')) return;
-    document.getElementById('cardDelisted').remove();
-    DigitalH5Nav.toast('已移除橱窗');
-});
-document.querySelector('.js-force').addEventListener('click', function (e) {
-    e.stopPropagation();
-    DigitalH5Nav.toast('运营强制下架，不可自行上架');
-});
+    listEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-sm]');
+        if (!btn || btn.disabled) return;
+        var cardEl = btn.closest('.da-manage-card');
+        var id = cardEl && cardEl.getAttribute('data-id');
+        var p = id && D.getById(id);
+        if (!p) return;
+        var act = btn.getAttribute('data-sm');
+        if (act === 'view') { location.href = detailHref(p); return; }
+        if (act === 'edit') { location.href = 'digital-edit.html?id=' + encodeURIComponent(id); return; }
+        if (act === 'pin') { var r = D.togglePin(id); toast(r.ok ? (r.pinned ? '已置顶（数字商品仅可置顶 1 个）' : '已取消置顶') : r.error); render(); return; }
+        if (act === 'delist') { if (!confirm('确认下架？下架后新访客不可购买。')) return; D.delist(id); toast('已下架'); render(); return; }
+        if (act === 'relist') { var q = D.relist(id); toast(q ? '已重新上架' : (D.creatorRelistBlocked(p) || '暂不能上架')); render(); return; }
+        if (act === 'remove') { if (!confirm('确认从橱窗移除？')) return; var m = D.removeFromShowcase(id); toast(m.ok ? '已移除橱窗' : m.error); render(); }
+    });
+    render();
+    window.addEventListener('fl-content-appeal-change', render);
+    window.addEventListener('storage', function (e) { if (e.key && /fl_digital_assets/.test(e.key)) render(); });
+
+    /* ?appeal=<商品 id>：通知「去申诉」直接打开申诉表单 */
+    var q = new URLSearchParams(location.search).get('appeal');
+    var it = q && S && S.get(q);
+    if (it) {
+        var el = listEl.querySelector('.da-manage-card[data-id="' + q + '"]');
+        if (el) setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 30);
+        if (it.stage === 'forced_off' && !it.appeal) setTimeout(function () { UI.openForm(q); }, 120);
+        else toast(it.stage === 'off_appeal' ? '该商品的申诉正在处理中'
+            : it.stage === 'restored' ? '商品已恢复上架' : '该商品已申诉过，可在「我的申诉」查看');
+    }
+})();
 </script>
 </body>
 </html>
