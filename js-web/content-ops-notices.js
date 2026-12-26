@@ -2,6 +2,7 @@
  * 通知中心里的「平台调整了你的作品分类 / 分级」（规格 §12.3）。Web pages-web/notifications.html 与 H5 pages/notifications.html 共用。
  * 数据：FL_POST_OVERRIDES.readNotices()（fl_content_ops_notices_v1），运营在举报记录里「重新分类」发现页帖子时写入。
  * 每条显示原值、新值和「申诉」按钮；申诉只提交一条记录（fl_content_appeals_v1）并提示处理时限。
+ * 按钮照线上用通知操作的主按钮（.nf-act button.primary，粉色渐变），已申诉为 is-done；弹窗标题照线上「申诉分类调整」。
  *
  * 归在「内容审核」tab（与线上测试环境通知中心的分类一致），不放「系统通知」。
  * 必须在 notifications-filter.js 之前加载：筛选脚本启动时收集 .nf-item，插在它之前才能计入未读和「内容审核」计数。
@@ -34,9 +35,6 @@
         st.textContent =
             '.nf-ops-diff{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--t-secondary,rgba(255,255,255,.65))}' +
             '.nf-ops-diff s{opacity:.7}.nf-ops-diff b{color:var(--t-primary,#fff);font-weight:600}' +
-            '.nf-ops-acts{margin-top:8px;display:flex;gap:8px}' +
-            '.nf-ops-btn{height:28px;padding:0 12px;border-radius:8px;border:1px solid rgba(139,92,246,.6);background:rgba(139,92,246,.14);color:#C4B5FD;font-size:12px;font-weight:600;cursor:pointer}' +
-            '.nf-ops-btn:disabled{border-color:rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.45);cursor:default}' +
             '.nf-ops-ovl{position:fixed;inset:0;z-index:10080;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}' +
             '.nf-ops-dlg{width:100%;max-width:420px;border-radius:16px;background:#16161f;border:1px solid rgba(255,255,255,.08);color:#f4f4f5;padding:18px 20px}' +
             '.nf-ops-dlg h3{margin:0 0 4px;font-size:16px}.nf-ops-dlg p{margin:0 0 12px;font-size:12px;color:rgba(244,244,245,.55)}' +
@@ -66,7 +64,7 @@
             '<div class="nf-text"><b>分类调整</b> ' + esc(n.text) + '</div>' +
             '<div class="nf-ops-diff">' + diff + '</div>' +
             '<div class="nf-meta"><span><i class="fa-regular fa-clock"></i> ' + esc(ago(n.at)) + '</span><span class="dot"></span><span class="nfc-badge">分类调整</span></div>' +
-            '<div class="nf-ops-acts"><button type="button" class="nf-ops-btn" data-ops-appeal="' + esc(n.id) + '"' + (n.appealed ? ' disabled' : '') + '>' +
+            '<div class="nf-act"><button type="button" class="primary' + (n.appealed ? ' is-done' : '') + '" data-ops-appeal="' + esc(n.id) + '"' + (n.appealed ? ' disabled' : '') + '>' +
             (n.appealed ? '已申诉' : '申诉') + '</button></div>' +
             '</div>';
     }
@@ -75,8 +73,18 @@
         var list = document.querySelector('.nf-list');
         if (!list) return;
         injectStyle();
-        var anchor = list.querySelector('.nf-day[data-day="today"]') || list.querySelector('.nf-day');
+        /* 按时间放进对应分组：Web 只有「今天 / 更早」，H5 有「今天 / 昨天 / 本周早些时候」 */
+        function anchorOf(n) {
+            var days = (Date.now() - (Date.parse(n.at) || Date.now())) / 864e5;
+            var keys = days < 1 ? ['today'] : days < 2 ? ['yesterday', 'earlier', 'week'] : ['week', 'earlier', 'yesterday'];
+            for (var i = 0; i < keys.length; i++) {
+                var h = list.querySelector('.nf-day[data-day="' + keys[i] + '"]');
+                if (h) return h;
+            }
+            return list.querySelector('.nf-day');
+        }
         O.readNotices().slice().reverse().forEach(function (n) {
+            var anchor = anchorOf(n);
             var el = list.querySelector('.nf-item[data-ops-notice="' + n.id + '"]');
             if (!el) {
                 el = document.createElement('div');
@@ -88,7 +96,11 @@
                 if (anchor) anchor.insertAdjacentElement('afterend', el);
                 else list.insertBefore(el, list.firstChild);
             }
+            /* 申诉后重画这一条：保留筛选脚本加上的「平台」标签 */
+            var tag = el.querySelector('.nf-actor-tag');
             el.innerHTML = itemHtml(n);
+            var name = tag && el.querySelector('.nf-text b');
+            if (name) name.insertAdjacentElement('afterend', tag);
         });
     }
 
@@ -99,8 +111,8 @@
         var ovl = document.createElement('div');
         ovl.className = 'nf-ops-ovl';
         ovl.innerHTML = '<div class="nf-ops-dlg" role="dialog" aria-modal="true" aria-labelledby="nfOpsTitle">' +
-            '<h3 id="nfOpsTitle">申诉 ·《' + esc(n.title) + '》</h3>' +
-            '<p>说明你认为原分类或分级正确的理由（选填）。平台将在 3 个工作日内处理。</p>' +
+            '<h3 id="nfOpsTitle">申诉分类调整</h3>' +
+            '<p>说明你认为原分类或分级正确的理由。平台将在 3 个工作日内处理。</p>' +
             '<textarea id="nfOpsReason" maxlength="300" placeholder="例如：这组作品是旅行风光，不含敏感内容"></textarea>' +
             '<div class="ft"><button type="button" data-ops-cancel>取消</button><button type="button" class="pri" data-ops-submit>提交申诉</button></div></div>';
         document.body.appendChild(ovl);
