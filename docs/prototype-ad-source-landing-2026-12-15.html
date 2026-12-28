@@ -58,6 +58,7 @@ td:last-child { min-width: 9em; }
 <nav class="toc">
     <h2>目录</h2>
     <ol>
+        <li><a href="#v1610">第八轮：H5 图章照线上、H5 投放位置统一（方案 v1.6.10）</a></li>
         <li><a href="#v169">第七轮：按线上规则收口与各落地示意（方案 v1.6.9）</a></li>
         <li><a href="#v168">第六轮：落地示意补全与交互修正（方案 v1.6.8）</a></li>
         <li><a href="#v166">第五轮：落地演示修复与后台审核（方案 v1.6.6）</a></li>
@@ -80,6 +81,20 @@ td:last-child { min-width: 9em; }
 </nav>
 
 <article>
+<h2 id="v1610">0.8 第八轮：H5 图章照线上、H5 投放位置统一（2026-12-25，方案 v1.6.10）</h2>
+<ul>
+    <li>H5 首页点图章不再直接跳转，改为重新打开弹框（同线上 <code>HomeAdBanner.vue</code>）；在弹框里点击才落地。点图章本身不算广告点击；图章打开的弹框不计入弹框频控，5 秒后同样缩回图章。</li>
+    <li>H5 投放位置不再分 <code>h5_chip</code> / <code>h5_popup</code>，统一为 <code>h5_banner</code>：自动弹出的弹框、点图章打开的弹框里点击都记 <code>h5_banner</code>，外链的 <code>utm_content</code> 同此。</li>
+    <li>两端广告详情「带来源参数的链接」首页 Banner 由三行改为两行（Web 首页横幅、H5 首页 Banner）；后台详情「按位置」小表同样两行，本地已有的旧统计读取时并入 <code>h5_banner</code>，不用清缓存。</li>
+    <li>素材用途「H5 图章」「H5 弹框」不变，只是两张不同规格的图。</li>
+</ul>
+<h3>验收地址</h3>
+<ul>
+    <li>H5（手机尺寸）点图章 → 弹框 → 点弹框：<code>http://127.0.0.1:8767/pages/home.html?adPin=AD20261215005</code>，落地地址带 <code>gf_pos=h5_banner</code></li>
+    <li>带来源参数的链接（Web）：<code>http://127.0.0.1:8767/pages-web/settings.html?panel=ad</code> 打开 <code>AD20261109002</code> 详情；H5：<code>http://127.0.0.1:8767/pages/settings-ad.html</code></li>
+    <li>后台按位置小表：<code>http://127.0.0.1:8767/admin-prototype/ads-list.html</code> 打开 <code>AD20261215005</code> 详情</li>
+</ul>
+
 <h2 id="v169">0.7 第七轮：按线上规则收口与各落地示意（2026-12-24，方案 v1.6.9）</h2>
 <ul>
     <li>直播间推广条按线上：主播自己的广告和平台直播间内推广按排序最多 5 条、15 秒轮播（不再限 2 条）。原型标注改为「示意各落地；频次及规则以线上为准」，平台那条标「直播间内推广 · 打开网页」。</li>
@@ -208,7 +223,7 @@ td:last-child { min-width: 9em; }
 </ul>
 
 <h2 id="v16">0.1 v1.6 更新（2026-12-23）</h2>
-<p>口径以方案 <a href="ad-source-landing-spec.html">v1.6.9</a> 为准。下面 1–11 节是 2026-12-15 的记录，其中「引导关注」、直播间推广只能落地外链、后台单选等说法已被本节取代。所有页面已按线上测试环境（Web、H5 <code>dev</code> 源码，后台 admin-test 只读）逐页核对；明细见方案 §19。</p>
+<p>口径以方案 <a href="ad-source-landing-spec.html">v1.6.10</a> 为准。下面 1–11 节是 2026-12-15 的记录，其中「引导关注」、直播间推广只能落地外链、后台单选等说法已被本节取代。所有页面已按线上测试环境（Web、H5 <code>dev</code> 源码，后台 admin-test 只读）逐页核对；明细见方案 §19。</p>
 <h3>按 v1.6 新做</h3>
 <ul>
     <li>落地：首页 Banner、信息流 5 项——外部网页、进入主播主页、主播主页 · 自动弹出订阅、进入直播间（直播间加热，主播未开播不下发）、数字商品；去掉「引导关注」。</li>
@@ -284,7 +299,7 @@ td:last-child { min-width: 9em; }
 <h2 id="display">5. 首页与直播间的广告</h2>
 <ul>
     <li><span class="tag-mod">改</span> 信息流按钮按落地显示：查看详情、查看主页、关注 TA、订阅 TA、进入直播间（H5 卡片按钮；Web 头部、底部两个按钮）。只是文案，点了仍去落地页。H5 点图片与点按钮效果相同。</li>
-    <li><span class="tag-mod">改</span> 每个位置点击时带上位置：Web 横幅 <code>web_banner</code>、H5 图章 <code>h5_chip</code>、H5 弹框 <code>h5_popup</code>、信息流 <code>feed_video</code>、直播间推广 <code>live_room</code>。</li>
+    <li><span class="tag-mod">改</span> 每个位置点击时带上位置：Web 横幅 <code>web_banner</code>、H5 图章 <code>h5_chip</code>、H5 弹框 <code>h5_popup</code>、信息流 <code>feed_video</code>、直播间推广 <code>live_room</code>。（2026-12-25 起 H5 两处统一为 <code>h5_banner</code>，见 <a href="#v1610">0.8</a>）</li>
     <li><span class="tag-mod">改</span> Web 信息流的「To 研发」提示改为列出 5 种按钮文案和来源参数。</li>
     <li>首页 Banner、直播间推广条只有图片，没有按钮，不变。引导关注、自动弹订阅只在点进落地页后出现。</li>
     <li><span class="tag-mod">改</span> 直播间推广条只能打开外部网页（2026-12-16 定，方案 §5.2）：不在 A 主播的直播间里推广 B 主播。演示数据 <code>AD-T01-LIVE</code>「直播间品牌条」原来落地咖啡店主主页，改回外链（演示数据 v4）。</li>

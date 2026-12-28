@@ -24,6 +24,7 @@
 
     let pendingCard = null;
     let pendingDeleteCard = null;
+    let pendingDeleteDone = null;
     let currentFilter = 'published';
 
     function setWorkActIcon(btn, label, iconClass) {
@@ -381,6 +382,7 @@
         pendingDeleteCard.remove();
         closeModal(modalDelete);
         pendingDeleteCard = null;
+        if (pendingDeleteDone) { pendingDeleteDone(); pendingDeleteDone = null; }
         updateCounts();
         showToast('已永久删除' + (title ? '：「' + title.textContent.trim() + '」' : ''));
     }
@@ -467,6 +469,27 @@
         normalizeWorkActionButtons(card);
     }
 
+    /**
+     * 给平台下架作品卡（js-web/content-appeal-profile.js）用：计数、数据看板、删除确认框共用本页的。
+     * docs/content-appeal-requirements.md 第四节
+     */
+    window.FL_ProfileWorks = {
+        updateCounts: function () { updateCounts(); },
+        refreshTimeLabels: function () { refreshTimeLabels(); },
+        openAnalytics: function (card) { openAnalytics(card); },
+        bindCard: function (card) { bindCard(card); },
+        sortPinnedFirst: function () { sortPinnedFirst(); },
+        setWorksFilter: function (f) { setWorksFilter(f); },
+        currentFilter: function () { return currentFilter; },
+        askDelete: function (card, done) {
+            pendingDeleteCard = card;
+            pendingDeleteDone = done || null;
+            const t = card.querySelector('.work-title');
+            if (modalDeleteTitleEl && t) modalDeleteTitleEl.textContent = t.textContent.trim();
+            openModal(modalDelete);
+        }
+    };
+
     function setWorksFilter(filter) {
         currentFilter = filter;
         const isUnlisted = filter === 'unlisted';
@@ -522,12 +545,14 @@
     if (modalDelete) {
         modalDelete.querySelector('[data-md-cancel]')?.addEventListener('click', () => {
             pendingDeleteCard = null;
+            pendingDeleteDone = null;
             closeModal(modalDelete);
         });
         modalDelete.querySelector('[data-md-confirm]')?.addEventListener('click', confirmDelete);
         modalDelete.addEventListener('click', e => {
             if (e.target === modalDelete) {
                 pendingDeleteCard = null;
+                pendingDeleteDone = null;
                 closeModal(modalDelete);
             }
         });

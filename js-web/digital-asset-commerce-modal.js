@@ -263,8 +263,21 @@
         if (closeBtn) closeBtn.addEventListener('click', close);
     }
 
+    /** 平台下架中的申诉记录（已强制下架 / 申诉处理中 / 申诉未通过）；已恢复或没有记录时为 null */
+    function platformRemoval(p) {
+        var S = global.FL_ContentAppeal;
+        var it = p && S && S.get ? S.get(p.id) : null;
+        if (it && it.stage !== 'restored') return it;
+        return null;
+    }
+
     function openEditForm(p) {
         var Store = global.DigitalAssetsStore;
+        /* 平台下架期间不能编辑（内容申诉需求 4.5 第 8 条） */
+        if (p && (p.forceDelisted || platformRemoval(p))) {
+            toast('商品已被平台下架，不能编辑', true);
+            return;
+        }
         var body = document.getElementById('daCmDetailBody');
         var head = document.getElementById('daCmHeadTitle');
         if (!body) return;
@@ -368,7 +381,16 @@
         if (!body) return;
 
         var actionHtml = '';
-        if (manage) {
+        var removal = manage ? platformRemoval(p) : null;
+        var Ui = global.FL_ContentAppealUI;
+        if (manage && (removal || p.forceDelisted)) {
+            /* 平台下架（已强制下架 / 申诉处理中 / 申诉未通过）：只看状态和申诉，没有编辑、上架、移除 */
+            actionHtml =
+                (removal && Ui && Ui.statusBlock ? Ui.statusBlock(removal)
+                    : '<p class="note">商品已被平台下架，不能编辑或自行上架。</p>') +
+                '<div class="da-cm-actions" style="margin-top:12px">' +
+                '<button type="button" class="btn btn-secondary btn-block" data-da-act="close">关闭</button></div>';
+        } else if (manage) {
             var manageBtns = '';
             manageBtns += '<button type="button" class="btn btn-primary btn-block" data-da-act="edit">编辑商品</button>';
             if (p.status === 'listed' || p.status === 'sold_out') {
@@ -406,8 +428,8 @@
             '<div class="type-row">' +
             '<span class="da-chip">' + esc(Store.typeLabel(p.assetType)) + '</span>' +
             '<span class="da-chip">' + esc(p.id) + '</span>' +
-            '<span class="da-chip">' + esc(Store.statusLabel(p.status)) + '</span>' +
-            (p.forceDelisted ? '<span class="da-chip">强制下架</span>' : '') +
+            (p.forceDelisted ? '<span class="da-chip">平台下架</span>'
+                : '<span class="da-chip">' + esc(Store.statusLabel(p.status)) + '</span>') +
             (manage ? '<span class="da-chip">本人商品</span>' : '') +
             (owned && !manage ? '<span class="da-chip">已拥有</span>' : '') +
             '</div>' +
@@ -658,6 +680,14 @@
         ovl.classList.add('show');
         ovl.setAttribute('aria-hidden', 'false');
     }
+
+    /* 在详情里提交申诉后，状态块跟着刷新 */
+    global.addEventListener('fl-content-appeal-change', function () {
+        var body = document.getElementById('daCmDetailBody');
+        if (!body || !state.productId || !body.querySelector('[data-ca-sb]')) return;
+        var p = global.DigitalAssetsStore && global.DigitalAssetsStore.getById(state.productId);
+        if (p) fillDetail(p, { ownerView: true });
+    });
 
     function openPurchase(productId, opts) {
         opts = opts || {};

@@ -96,7 +96,7 @@
         'transactions-export.html': 'transactions.html',
         'transaction-detail.html': 'transactions.html',
         'transaction-appeal.html': 'transaction-detail.html',
-        'my-appeals.html': 'transactions.html',
+        'my-appeals.html': 'after-sales.html',
         'transaction-appeal-detail.html': 'my-appeals.html',
         'transaction-contact.html': 'after-sales.html',
         'transaction-more-menu.html': 'transaction-detail.html',

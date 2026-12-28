@@ -18,7 +18,7 @@
      * 只读（已下架作品）：顶部提示条；点赞、转发、分享、收藏、举报置灰；
      * 评论输入框换成一行说明；评论楼层不能回复、点赞（js-web/comment-thread.js setReadOnly）
      */
-    function applyReadOnly(on) {
+    function applyReadOnly(on, customNote, caId) {
         root.classList.toggle('is-readonly', on);
         var body = root.querySelector('.cdd-body');
         var note = root.querySelector('.cdd-readonly-note');
@@ -31,7 +31,7 @@
         }
         if (note) {
             note.hidden = !on;
-            note.querySelector('span').textContent = READONLY_NOTE;
+            renderNote(note, on, customNote, caId);
         }
         root.querySelectorAll('.cdd-actions button[data-cdd-act]').forEach(function (b) {
             b.disabled = on;
@@ -49,6 +49,30 @@
         if (compose) compose.hidden = on;
         if (off) off.hidden = !on;
     }
+
+    /**
+     * 提示条内容。平台下架的作品（caId）：换成内容申诉的状态块——状态、下架原因、说明、申诉按钮
+     * （js-web/content-appeal-ui.js statusBlock，docs/content-appeal-requirements.md 4.4 第 3 条）；
+     * 页面没加载申诉脚本时退回一行文字 customNote。
+     */
+    function renderNote(note, on, customNote, caId) {
+        var caUI = global.FL_ContentAppealUI;
+        var sb = on && caId && caUI && caUI.statusBlock ? caUI.statusBlock(caId) : '';
+        note.classList.toggle('is-sb', !!sb);
+        note.classList.toggle('is-platform', !sb && !!customNote);
+        if (caId) note.setAttribute('data-ca-id', caId); else note.removeAttribute('data-ca-id');
+        if (sb) { note.innerHTML = sb; return; }
+        note.innerHTML = '<i class="fa-solid ' + (customNote ? 'fa-ban' : 'fa-eye-slash') + '"></i><span></span>';
+        note.querySelector('span').textContent = customNote || READONLY_NOTE;
+    }
+    global.addEventListener('fl-content-appeal-change', function () {
+        var note = root.querySelector('.cdd-readonly-note[data-ca-id]');
+        if (!note || note.hidden) return;
+        var caUI = global.FL_ContentAppealUI;
+        var id = note.getAttribute('data-ca-id');
+        var it = global.FL_ContentAppeal && global.FL_ContentAppeal.get(id);
+        renderNote(note, true, it && caUI ? caUI.readOnlyNote(it) : '', id);
+    });
 
     function toast(msg) {
         var el = root.querySelector('.cdd-toast');
@@ -136,7 +160,7 @@
         root.querySelector('#cddLikeCount').textContent = likes;
 
         var readOnly = !!payload.readOnly;
-        applyReadOnly(readOnly);
+        applyReadOnly(readOnly, readOnly ? payload.readOnlyNote : '', readOnly ? payload.caId : '');
         var thread = ensureThread();
         if (thread && thread.setReadOnly) thread.setReadOnly(readOnly);
         if (thread) {

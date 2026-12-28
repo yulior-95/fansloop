@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内容申诉优化原型更新记录 · GOODFANS · 2026-12-25</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #a855f7;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.35); color: #c4b5fd; font-size: 12px; font-weight: 600; }
+.badge-h5 { margin-left: 8px; background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { margin-left: 8px; background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+article h2 { font-size: 19px; font-weight: 700; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; font-size: 14px; }
+article p { font-size: 14px; margin: 8px 0; color: var(--muted); }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #f0abfc; }
+article a { color: #93c5fd; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; border: none; padding: 0; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #c4b5fd; }
+.tag-new { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+.tag-mod { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; }
+.tag-sync { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(148,163,184,0.15); border: 1px solid rgba(148,163,184,0.4); color: #cbd5e1; }
+.tag-del { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+footer a, header a { color: #93c5fd; }
+td:last-child { min-width: 9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>内容申诉优化原型更新记录</h1>
+    <p>对比基准：master <strong style="color:#fff">2026-12-24</strong>（<code>6cd1b8d</code>，PR #16 合并后）· 上一份记录 <a href="prototype-notification-live-states-2026-12-18.html">直播通知各状态卡片 · 2026-12-18</a> · 需求 <a href="content-appeal-requirements.html">内容申诉优化需求文档</a></p>
+    <span class="badge">内容申诉 · 2026-12-25</span>
+    <span class="badge badge-web">Web</span>
+    <span class="badge badge-h5">H5</span>
+    <span class="badge badge-web">后台</span>
+</header>
+
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+        <li><a href="#intro">说明与对比基准</a></li>
+        <li><a href="#overview">本次主题</a></li>
+        <li><a href="#rules">申诉与状态</a></li>
+        <li><a href="#profile">我的主页「下架」</a></li>
+        <li><a href="#showcase">我的橱窗 · 数字商品</a></li>
+        <li><a href="#rating">分级审核（本期不做）</a></li>
+        <li><a href="#create">创建内容页「平台强制下架」</a></li>
+        <li><a href="#notify">通知中心</a></li>
+        <li><a href="#appeals">我的申诉 · 售后与帮助</a></li>
+        <li><a href="#admin">运营后台</a></li>
+        <li><a href="#h5link">H5 链接下划线</a></li>
+        <li><a href="#online">与线上测试环境的差异</a></li>
+        <li><a href="#compare">与上次对比一览</a></li>
+        <li><a href="#verify">验收路径</a></li>
+        <li><a href="#files">主要文件</a></li>
+    </ol>
+</nav>
+
+<article>
+<h2 id="intro">1. 说明与对比基准</h2>
+<ul>
+    <li>对比 master <code>6cd1b8d</code>（2026-12-24，PR #16 广告落地类型合并）。那时原型里平台下架只在通知里有一条「内容违规下架」（「去申诉」进交易申诉列表），我的主页「下架」只有自己下架的作品，数字商品强制下架只有「运营强制下架」小标签（H5「尝试上架」只弹提示），「我的申诉」只有交易申诉，分级复审驳回不填原因，后台没有下架申诉、分类申诉。</li>
+    <li>来源：通知中心任务派生的内容申诉需求；2026-12-25 产品确认第十节 11 个待定问题（除申诉时限改为不限外，其余按建议），并要求重新设计我的主页「下架」里平台下架作品的显示与申诉、考虑申诉处理中的用户端状态。</li>
+    <li>第二轮（同日 2026-12-25）：产品对首轮原型提 16 条意见（加「修改后申请恢复」、申诉仍每次下架一次、提示条只写总数、文案、H5 平台下架卡片换方案、H5 下划线、H5 橱窗照线上、我的申诉挪到「设置 › 售后与帮助」等）。同一任务未合并，本文按第二轮结果整体更新，不另开记录；第二轮的决定在需求第十节 R1–R9。</li>
+    <li>第三轮（2026-12-26）：产品决定本期不做「修改后申请恢复」，需求和原型里这部分（入口、表单、状态、记录、通知、后台「恢复审核」标签、强制下架的原因类型）全部去掉；对比基准里本来就没有，下文不再列出。我的主页「下架」改为平台下架和自己下架的作品在同一个网格、同一种卡片，不加筛选，原因和说明放进只读详情。决定在需求第十节 R10–R12。</li>
+    <li>第四轮（2026-12-26）：平台下架的数字商品点「查看」进入详情后，已强制下架、申诉处理中、申诉未通过三种状态都不能编辑，各状态补演示商品；后台内容审核栏位按线上改（「下架申诉」保留下架原因、申诉说明两列）。同轮追加：我的橱窗平台下架商品卡和我的主页「下架」一样不加长，原因和说明只在商品详情里；后台去掉「申诉时间」列；后台分类申诉的状态和处理、分级复审「详情」、强制下架 / 下架申诉的详情弹窗都照线上。分级审核本期不做调整：前几轮做的用户端「分级审核未通过」标记、编辑弹层说明、通知「重新提交」和演示数据都已删除，后台分级复审只保留照线上补齐的部分。决定在需求第十节 R13–R17。</li>
+    <li>第五轮（2026-12-26）：原型分类调整通知改为演示数据生成、能申诉（R18）；Web 创建内容页「图文动态 / 视频作品 / 开始直播」移到最上方（R19）；下架申诉加凭证图片（R20）；分类调整「申诉」按钮照线上改为粉色主按钮，弹窗标题照线上、说明去掉「（选填）」（R21）。</li>
+    <li>标签：<span class="tag-new">新</span> 新增；<span class="tag-mod">改</span> 改动；<span class="tag-sync">照线上补</span> 线上已有、原型改前缺，照线上补进原型，不算新功能。</li>
+    <li>规则写在 <a href="content-appeal-requirements.html">内容申诉优化需求文档</a>（各节「生效页面」列出两端页面），确认记录第十节，已知缺口第十二节。</li>
+    <li>本记录接在 <a href="prototype-notification-live-states-2026-12-18.html">2026-12-18 直播通知各状态卡片</a> 之后（链上最后一份）。<a href="prototype-ad-source-landing-2026-12-15.html">2026-12-15 广告来源参数</a> 从 12-12 分出，没有后续链接，本次未改动它。</li>
+</ul>
+
+<h2 id="overview">2. 本次主题</h2>
+<p>平台下架的作品和数字商品可以申诉，与线上一样每次下架只能申诉一次、提交后不能撤回。申诉处理中，我的主页、作品只读详情、创建内容页面板、我的橱窗、我的申诉、通知六处显示同一状态，作品不能删除。我的主页「作品 › 下架」是一个网格：最前面一条提示条「N 个作品被平台下架」，先排平台下架的作品，再排自己下架的作品；平台下架的卡片和自己下架的同一形状，封面压暗加「平台下架」角标，标题下是状态胶囊，按钮多一个「申诉 / 查看申诉」；下架原因和说明放在点开后的只读详情顶部状态块，详情里也能直接申诉。平台下架的数字商品只能查看和申诉，不能编辑、置顶；创作者端不再出现「运营强制下架」。H5 去掉 <code>data-go</code> 链接的下划线并修好图片消失，H5 橱窗管理按线上 <code>ShowcaseView.vue</code> 的结构和样式重做。「我的申诉」分「交易申诉 / 内容申诉」，Web 挪到「设置 › 售后与帮助」下，交易申诉提示条加「账变记录」入口。后台内容审核照线上补「强制下架」「下架申诉」两个标签和「分类申诉」页，数字商品强制下架填原因并在列表下处理申诉。三端读写同一份 <code>fl_content_removal_appeals_v1</code>。</p>
+
+<h2 id="rules">3. 申诉与状态 <span class="tag-new">新</span></h2>
+<table>
+    <thead><tr><th>状态（store 字段 <code>stage</code>）</th><th>胶囊</th><th>主按钮（我的主页、详情、创建页面板、橱窗）</th><th>需求</th></tr></thead>
+    <tbody>
+        <tr><td>已强制下架 <code>forced_off</code></td><td>红色「已强制下架」+「MM-DD 下架」</td><td>申诉；可删除</td><td>3.1、4.4</td></tr>
+        <tr><td>申诉处理中 <code>off_appeal</code></td><td>琥珀色「申诉处理中」+「MM-DD 提交申诉」</td><td>查看申诉；不能删除、撤回</td><td>3.1、3.4</td></tr>
+        <tr><td>申诉未通过 <code>off_denied</code></td><td>灰色「申诉未通过」+「MM-DD 处理」+ 驳回说明（详情里）</td><td>查看申诉；可删除；不能再申诉</td><td>3.1、3.3</td></tr>
+        <tr><td>已恢复 <code>restored</code></td><td>作品回「已发布」，绿色「已恢复上架」7 天</td><td>同普通作品</td><td>4.4</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><span class="tag-mod">改</span> 申诉表单（两端共用，H5 为底部弹层）：对象卡 + 必填「申诉说明」（300 字）+ 规则说明「每次下架只能申诉一次，提交后不能撤回或修改。平台通常 3 个工作日内处理，申诉结果请留意通知消息。」。已申诉过再点（如通知旧按钮）提示「每次下架只能申诉一次，可在「我的申诉」查看」。</li>
+    <li><span class="tag-mod">改</span> 作品只读详情（Web 抽屉 / H5 <code>content-detail.html</code>）顶部原来的一行提示换成状态块：红色「作品已被平台下架，仅你可见」；状态胶囊 + 时间；「下架原因：…」；按状态一行（已强制下架「如有异议可以申诉。每次下架只能申诉一次，提交后不能撤回或修改。」、申诉处理中「平台通常 3 个工作日内处理，申诉期间不可删除作品。」、申诉未通过「驳回说明：…」）；主按钮「申诉 / 查看申诉」。在详情里提交申诉后状态块立刻更新。</li>
+    <li><span class="tag-new">新</span> 凭证图片（线上没有）：申诉说明下「凭证图片 · 选填，最多 6 张，单张 ≤ 5MB」；「添加图片」可多选 JPG / PNG / WebP，缩略图右上 × 删除，满 6 张不再显示添加；超张数、超大小、格式不对各有提示，图片处理中不能提交。规则照线上交易申诉的「证据材料」。提交后在我的申诉展开详情、后台下架申诉列表（「凭证图片 N 张」）和详情里能看，缩略图点开看大图。作品和数字商品申诉同一个表单。</li>
+    <li>演示数据改为第 5 版（<code>VERSION = 5</code>，旧数据自动重置；重置时把后台另外强制下架过的商品恢复上架）：海边日落写真的申诉带 2 张凭证图片，夜市街拍带 1 张。</li>
+</ul>
+
+<h2 id="profile">4. 我的主页「下架」 <span class="tag-new">新</span></h2>
+<ul>
+    <li><span class="tag-mod">改</span> 「下架」是一个网格，不分区、不加筛选：最前面提示条（占满一行）「N 个作品被平台下架」+ 右侧「申诉记录 ›」（进 <code>my-appeals.html?tab=content</code>），不列各状态数量；然后是平台下架的作品，再是自己下架的作品。自己再下架一件作品也排在平台下架的作品后面；「下架」计数包括平台下架。</li>
+    <li><span class="tag-new">新</span> 平台下架卡片和自己下架的卡片同一形状、同一高度：封面压暗 + 左上红色「平台下架」角标；标题下状态行为状态胶囊 + 时间（H5 为胶囊 + 右侧主按钮）。Web 底部按钮行「数据看板」「删除」+ 主按钮（「申诉」红粉渐变、「查看申诉」紫色描边）；H5「数据看板」「删除」是封面右上角的图标按钮，同自己下架的卡片。卡片上不写原因。</li>
+    <li><span class="tag-new">新</span> 申诉处理中「删除」置灰，点了提示「申诉处理中，暂不能删除」。排序：已强制下架 → 申诉处理中 → 申诉未通过。</li>
+    <li><span class="tag-new">新</span> 点卡片打开只读详情，顶部是第 3 节的状态块。</li>
+    <li>申诉通过：作品回「已发布」，标题下绿色「已恢复上架」7 天。</li>
+    <li>演示数据（两端相同）：夜跑路线分享（已强制下架）、城市骑行 Vlog · 第 3 期（已强制下架）、海边日落写真 · 花絮（申诉处理中）、街头采访合集 Vol.2（申诉未通过）；后面是两条自己下架的作品。地址加 <code>?appeal-reset=1</code> 恢复演示数据。</li>
+</ul>
+
+<h2 id="showcase">5. 我的橱窗 · 数字商品 <span class="tag-mod">改</span></h2>
+<ul>
+    <li><span class="tag-mod">改</span> 「运营强制下架」与「平台下架」是同一件事：运营在后台点「强制下架」（线上状态 5）。「运营」是内部角色，创作者端统一写「平台下架」，自己下架的仍是「已下架」。原来没有申诉记录的强制下架商品，打开橱窗时自动补一条记录（原因「违反平台数字商品规范」），不再显示「运营强制下架」。</li>
+    <li><span class="tag-mod">改</span> Web <code>creator-showcase.html?owner=1</code>：平台下架商品只有「查看」+「申诉 / 查看申诉」，去掉「编辑」「置顶」；角标和类型行写「平台下架」；卡片和正常商品卡一样高（同我的主页「下架」）：状态胶囊 + 时间占原「供应」那一行，下架原因、处理中提示、驳回说明不写在卡片上，只在商品详情里。</li>
+    <li><span class="tag-mod">改</span> H5 <code>creator-showcase-manage.html</code> 重做：按数字商品库（与 Web 橱窗同一份数据）渲染，结构和数值照线上 <code>ShowcaseView.vue</code> / <code>mall.css</code>：顶部三格统计（数字商品、数字实得、已上架）、44px「创建数字商品」、卡片 72×72 封面 + 标题 + 商品 ID + 状态胶囊行 + 11px 说明 + 30px 小按钮。状态保留：已上架（查看 / 编辑 / 置顶 / 下架）、置顶、已售罄、已下架（重新上架 / 编辑 / 移除橱窗）、待审核（审核中只读）、已驳回（修改重提）、平台下架（标签行「平台下架」+ 状态胶囊，不加说明行，卡片和正常商品一样高；「查看」+「申诉 / 查看申诉」，没有编辑、尝试上架）。标题、按钮没有下划线，封面不再丢失。</li>
+    <li><span class="tag-new">新</span> <code>?appeal=&lt;商品 id&gt;</code> 打开时直接弹申诉表单；已申诉过提示「该商品的申诉正在处理中 / 该商品已申诉过，可在「我的申诉」查看」。</li>
+    <li><span class="tag-new">新</span> 商品详情不能编辑（需求 4.5 第 8 条）：Web 我的橱窗点「查看」打开的商品详情弹窗，平台下架时原来的「编辑商品」和「运营已强制下架，核实完成前不可自行上架」换成状态块（「商品已被平台下架，暂停售卖」、状态胶囊和时间、下架原因、按状态的说明、「申诉 / 查看申诉」）和「关闭」，标签只写「平台下架」；从其他入口调到编辑也会被拦下，提示「商品已被平台下架，不能编辑」。</li>
+    <li><span class="tag-new">新</span> H5 <code>digital-detail.html</code> / <code>digital-detail-video.html</code> / <code>digital-detail-bundle.html</code> 的本人视图（<code>?owner=1&amp;id=</code>，橱窗管理点「查看」进入）：改前不认这两个参数，显示的是页面写死的商品和「本人不可购买」。现在按商品库填标题、封面、简介、数量和商品自己的素材（不加锁），隐藏「购买后可获得」；底部照线上 <code>DigitalDetailView</code>「我的商品」+「管理橱窗」。平台下架时简介下插入同样的状态块，底部说明「平台下架 · 不能编辑和上架」。三页补上 <code>viewport</code>（原来手机上按 980px 宽渲染）。</li>
+    <li>三种状态的说明：已强制下架「平台下架期间不能编辑商品。如有异议可以申诉，每次下架只能申诉一次，提交后不能撤回或修改。」；申诉处理中「平台通常 3 个工作日内处理，申诉期间不能编辑商品。」；申诉未通过「驳回说明：…」+「商品保持下架，不能编辑。如仍有异议，请联系客服。」在详情里提交申诉，状态块立刻变为申诉处理中。</li>
+    <li>演示（三种状态各一件）：旅拍花絮 · 图视作品包（<code>da_seed_bundle_06</code>，已强制下架）、夜市街拍 · 4K 视频短片（<code>da_ca_vid_07</code>，申诉处理中）、海岛人像 · 胶片写真集（<code>da_ca_img_08</code>，申诉未通过）；后两件第一次用到时补进数字商品库。街头人像 · 黑白胶片风合集（<code>da_seed_img_03</code>）有一条已通过的数字商品下架申诉。演示数据升到第 4 版。</li>
+</ul>
+
+<h2 id="rating">6. 分级审核（本期不做）</h2>
+<ul>
+    <li>第四轮产品决定本期不调整分级审核（需求第五节、R17）。用户端和对比基准相同：作品卡只有原来的「分级审核中」，「编辑分类与分级」弹层、分级审核相关通知都没有改。</li>
+    <li>后台「分级复审」照线上补齐列名、「详情」和驳回必填原因，写在第 10 节，不算分级审核的调整。</li>
+</ul>
+
+<h2 id="create">7. 创建内容页「平台强制下架」 <span class="tag-new">新</span> <span class="tag-mod">改</span></h2>
+<ul>
+    <li><span class="tag-mod">改</span> Web 页面顺序：标题下先是「图文动态 / 视频作品 / 开始直播」三张卡片，点开的编辑器紧跟在卡片下面；再往下是预约直播、平台强制下架、待审核列表。改前（同线上）卡片在待审核列表下面。H5 本来就是发布卡片在最上方，不改。</li>
+    <li><span class="tag-new">新</span> 两端面板（Web 在待审核列表上方，H5 在发布类型卡片下、草稿箱上）：标题「平台强制下架 N 条」；每行封面、类型、标题、状态胶囊 +「YYYY-MM-DD HH:mm 下架」、下架原因、按状态的说明行（申诉处理中为第 3 节申诉规则原文，未通过写驳回说明）；按钮「查看作品」+ 第 3 节主按钮；底部「申诉记录在「我的申诉」中查看」。</li>
+    <li><span class="tag-new">新</span> <code>?removed=&lt;作品 id&gt;</code>：只显示这一条，面板红框高亮并滚到可见处，右上「查看全部」；找不到时「暂无对应的下架作品，作品可能已恢复上架。」</li>
+    <li><span class="tag-mod">改</span> H5 <code>create.html</code>、<code>my-appeals.html</code>、<code>creator-showcase-manage.html</code> 补上 <code>viewport</code>：原来手机上按 980px 宽渲染、整页缩小。</li>
+</ul>
+
+<h2 id="notify">8. 通知中心 <span class="tag-new">新</span> <span class="tag-mod">改</span></h2>
+<table>
+    <thead><tr><th>通知（「内容审核」标签）</th><th>按钮 → 落点</th></tr></thead>
+    <tbody>
+        <tr><td><span class="tag-mod">改</span> 内容违规下架（夜跑路线分享，静态）</td><td>去申诉 → <code>create.html?removed=rw1</code>（原 <code>my-appeals.html</code>）</td></tr>
+        <tr><td><span class="tag-new">新</span> 数字商品被强制下架</td><td>去申诉 → Web <code>creator-showcase.html?owner=1&amp;appeal=&lt;id&gt;</code>，H5 <code>creator-showcase-manage.html?appeal=&lt;id&gt;</code>；已申诉后按钮变「查看申诉」</td></tr>
+        <tr><td><span class="tag-new">新</span> 下架申诉已提交</td><td>查看进度 → <code>my-appeals.html?tab=content&amp;id=&lt;单号&gt;</code></td></tr>
+        <tr><td><span class="tag-new">新</span> 下架申诉通过 / 已恢复上架</td><td>作品：查看动态 → <code>profile.html</code>；商品：查看商品 → 橱窗</td></tr>
+        <tr><td><span class="tag-new">新</span> 下架申诉未通过</td><td>查看结果 → 内容申诉记录（展开这条）</td></tr>
+        <tr><td><span class="tag-new">新</span> 分类申诉结果（后台处理后生成）</td><td>查看结果 → 内容申诉记录</td></tr>
+        <tr><td><span class="tag-mod">改</span> 分类调整</td><td>原型改前默认只有一条静态「京都夜樱」分类调整通知，没有按钮，申诉不了；改为演示数据生成三条：「京都夜樱 · 祇园白川」（生活方式 / 旅行 → 生活方式 / 日常 Vlog）有「申诉」，按钮照线上为粉色主按钮（改前紫色描边）；点开弹窗标题照线上「申诉分类调整」（改前「申诉 ·《作品名》」），说明「说明你认为原分类或分级正确的理由。平台将在 3 个工作日内处理。」（去掉线上的「（选填）」，理由仍可不填），最多 300 字，提交后变「已申诉」（置灰）；「京都红叶小径」「富士山日出」为「已申诉」。按时间放进对应分组（Web 今天 / 更早，H5 今天 / 昨天 / 本周早些时候）。线上同样只在这条通知里申诉</td></tr>
+        <tr><td><span class="tag-mod">改</span> 分类申诉结果（富士山日出，静态）</td><td>原来没有按钮；加「查看结果」→ <code>my-appeals.html?tab=content&amp;id=apl-demo-fuji</code></td></tr>
+    </tbody>
+</table>
+<p>新通知由数据即时生成（<code>js-web/content-appeal-notices.js</code>），插在「今天」分组、显示相对时间，计入未读和「内容审核」计数；点过记为已读。</p>
+
+<h2 id="appeals">9. 我的申诉 · 售后与帮助 <span class="tag-mod">改</span></h2>
+<ul>
+    <li><span class="tag-new">新</span> 两端顶部「交易申诉 / 内容申诉」标签，内容申诉标签显示处理中数量；<code>?tab=content</code> 打开内容申诉，<code>&amp;id=&lt;单号&gt;</code> 展开这条并滚到可见处。</li>
+    <li><span class="tag-new">新</span> 交易申诉提示条右侧加「账变记录 ›」，进 <code>transactions.html</code>（两端）；Web 页面右上原来的「账变记录」按钮去掉，入口统一在提示条。</li>
+    <li><span class="tag-new">新</span> 内容申诉卡片类型：作品下架 / 数字商品下架 / 分类申诉；点开看下架原因、下架时间、申诉说明、处理说明、进度和操作。</li>
+    <li><span class="tag-mod">改</span> 未通过底部改为「如仍有异议，请联系客服。」（原「每次只能申诉一次。如仍有异议，可联系客服。」）。</li>
+    <li><span class="tag-new">新</span> 数字商品记录：街头人像 · 黑白胶片风合集「数字商品下架 · 已通过」，展开有「查看商品」；橱窗里提交的商品申诉也进这里。</li>
+    <li><span class="tag-mod">改</span> Web 页面路径「我的钱包 › 账变记录 › 我的申诉」改为「设置 › 售后与帮助 › 我的申诉」，两个侧栏配置（<code>app-sidebar-global.js</code>、<code>app-sidebar-standard.js</code>）都高亮「设置」，返回到 <code>after-sales.html</code>；页面静态侧栏也改高亮「设置」。H5 左上返回到 <code>after-sales.html</code>（原 <code>profile.html</code>）。</li>
+    <li><span class="tag-mod">改</span> 标题下说明：Web「交易与内容申诉的处理进度」改为「交易申诉与内容申诉的处理进度」；两端「售后与帮助」里「我的申诉」入口说明「账变 / 提现 / 打赏争议 · 查看进度」改为「交易争议、作品与商品下架、分类申诉 · 查看进度」。</li>
+</ul>
+
+<h2 id="admin">10. 运营后台 <span class="tag-sync">照线上补</span> <span class="tag-new">新</span> <span class="tag-mod">改</span></h2>
+<ul>
+    <li><span class="tag-sync">照线上补</span> 内容审核 <code>content-review.html</code>：「全部」后加「强制下架」「下架申诉」两个标签（<code>?tab=forced</code> / <code>appeal</code> 直达）。线上 admin-test 早已有这两个标签，原型改前只有「人工审核 / 全部」，这次照线上补，不是新功能。强制下架：操作详情 / 恢复上架；下架申诉：详情 / 通过并恢复 / 驳回申诉（驳回说明必填，最多 300 字）。</li>
+    <li><span class="tag-sync">照线上补</span> 「详情」弹窗照线上「内容详情 · &lt;id&gt;」（第四轮）：改前是自定的简版（封面、状态、下架原因、下架时间、申诉单号、申诉说明、时间线）。现在和「人工审核」「全部」同一个弹窗：左栏「用户提交内容」（标题、下架原因、申诉说明、正文、类型、可见范围、素材）+「机审结果」；右栏「提交用户信息」（用户 UID、昵称、邮箱、角色、KYC、注册时间）+ 审核单号 / 当前进度 / 提交时间 / 审核更新 / 最后审核人 +「审核进度」时间线（新的在上：驳回下架申诉、创作者提交下架申诉、平台强制下架、机审通过并自动上架，各带说明）；底部「关闭」。</li>
+    <li><span class="tag-sync">照线上补</span> 栏位照线上（第四轮）：两个标签就是「状态」筛选的快捷入口，状态筛选加「强制下架」「下架申诉中」，选中后查询切到对应标签，点标签时筛选同步。「强制下架」列与线上完全相同（序号、标题、内容、类型、审核进度、提交时间、提交用户 UID、提交用户昵称、审核更新时间、最后审核人、操作），含申诉被驳回的作品（审核进度「强制下架」，小字「申诉已驳回」）；「下架申诉」只列下架申诉中，处理后离开这个标签。去掉改前自定的「作品」（封面）、「下架时间」、「申诉单号」、「处理人」列；「强制下架」标签不再带数量角标，「下架申诉」有待处理时才显示数量。</li>
+    <li><span class="tag-new">新</span> 「下架申诉」在线上的列之外保留两列：下架原因、申诉说明；不加「申诉时间」列（申诉中的作品「审核更新时间」就是申诉时间），按申诉先后排。</li>
+    <li><span class="tag-sync">照线上补</span> 分级复审列名改为线上的「标题 / 作者 / 当前分级 / 申请分级 / 更新时间 / 操作」（原「帖子 / 创作者 / 申请改为 / 申请时间」）。</li>
+    <li><span class="tag-sync">照线上补</span> 分级复审「驳回」弹窗「驳回分级申请」必填驳回原因（最多 300 字，提示「驳回原因将通知创作者。」），未填点「驳回」提示「请填写驳回原因」；改前直接驳回、不填原因。原型里原因只在后台留档，创作者端不显示（第 6 节）。</li>
+    <li><span class="tag-sync">照线上补</span> 分级复审操作改为线上的「详情 / 通过 / 驳回」：「详情」打开同一个「内容详情」弹窗（分类、分级、封面、机审结果，审核进度里「申请调整分级 · 18+ → 敏感，等待分级复审」）。</li>
+    <li><span class="tag-sync">照线上补</span> 分类申诉 <code>content-taxonomy-appeals.html</code>（菜单「内容与运营 › 分类申诉」，在举报记录后）：线上已有，原型改前没有。说明和列照线上。</li>
+    <li><span class="tag-sync">照线上补</span> 状态与处理照线上（第四轮，改前按处理方式分「维持调整 / 已解锁 / 已写回」三个状态，三个操作直接放在行上，「再次写回分类」是改回调整前的值）：
+      <ul>
+        <li>筛选：状态「全部 / 待处理 / 已处理 / 已忽略」（默认全部）、关键词（占位「理由 / 标题 / 昵称 / 内容 ID」），「查询」「重置」；空表「暂无分类申诉」。</li>
+        <li>行操作：待处理「处理 / 详情」，其他只有「详情」。</li>
+        <li>「处理分类申诉」弹窗：处置「已处理 / 已忽略」；已处理再选动作「维持运营调整 / 解锁允许自改 / 再次改分类」，再次改分类要选「内容二级」（按一级分组的叶子，占位「选择发布叶子（二级）」）和「内容分级」（全年龄 / 敏感 / 18+），没选二级点「提交」提示「请选择内容二级」；备注选填（占位「可选，写入处理结果并通知创作者」）。</li>
+        <li>「申诉详情」弹窗：提交时间、作品、创作者、一级 / 二级、分级、锁定字段、申诉理由、状态、处理动作、处理结果、更新时间，「关闭」。</li>
+        <li>创作者端：已处理 · 维持运营调整、已忽略 →「未通过」；解锁允许自改、再次改分类 →「已通过」；「分类申诉结果」通知和「我的申诉」显示备注（没填时用默认说明）。数据字段 <code>status</code>（<code>pending</code> / <code>handled</code> / <code>ignored</code>）+ <code>action</code>（<code>uphold</code> / <code>unlock</code> / <code>reclassify</code>），旧记录读出时换算。</li>
+      </ul>
+    </li>
+    <li><span class="tag-mod">改</span> 数字商品管理 <code>mall-digital-products.html</code>：「强制下架」弹窗填下架原因（必填，创作者端原样显示；线上不填原因）。</li>
+    <li><span class="tag-new">新</span> 数字商品管理列表下「下架申诉」卡片（线上没有）：申诉单号、商品、创作者、下架原因、申诉说明、提交时间、状态、操作（详情 / 通过并恢复 / 驳回申诉，驳回填说明）。</li>
+</ul>
+<p>后台本次改动汇总：内容审核（照线上补两个标签和栏位、「下架申诉」多两列、分级复审列名、「详情」和驳回填原因、详情弹窗照线上）；分类申诉页照线上补（状态、处理弹窗、详情弹窗）（菜单 + <code>index-HT.html</code> 登记）；数字商品管理（强制下架填原因、新增「下架申诉」卡片）。</p>
+
+<h2 id="h5link">11. H5 链接下划线 <span class="tag-mod">改</span></h2>
+<ul>
+    <li><span class="tag-mod">改</span> <code>js/digital-h5-nav.js</code> 会把带 <code>data-go</code> 的元素换成 <code>&lt;a&gt;</code>，浏览器默认给它加下划线和蓝字：H5 我的主页的功能按钮、标题，我的橱窗的文案和按钮都有下划线。<code>css/common.css</code> 加零优先级规则 <code>:where(a[data-go], a[data-h5-link])</code> 去掉下划线、颜色跟随元素自己的样式（线上 H5 都没有下划线），所有引用 <code>common.css</code> 的 H5 页面一起生效。</li>
+    <li><span class="tag-mod">改</span> 同一个脚本把 <code>&lt;img data-go&gt;</code> 换成空的 <code>&lt;a&gt;</code>，图片因此消失（原橱窗管理前两张封面）；现在 img 等没有子节点的元素改为外包一层 <code>display: contents</code> 的链接，图片保留。</li>
+</ul>
+
+<h2 id="online">12. 与线上测试环境的差异</h2>
+<p>主要检查，2026-12-24：源码 Web <code>dev</code> <code>a5b8e68</code>、H5 <code>dev</code> <code>d9bebc9</code>（只读）；后台 admin-test 只读看了内容审核、分类申诉、数字商品管理、交易申诉。web-test 当时登录的不是创作者测试账号，我的主页「下架」未在线上查看（产品确认不切换账号，按需求第四节设计）。</p>
+<p>推 PR 前复查，2026-12-25：重新拉 Web <code>dev</code> <code>2ca41ff</code>、H5 <code>dev</code> <code>665f33b</code>；<code>git log a5b8e68..2ca41ff</code> 在本次读过的文件里只有订阅侧栏和广告来源参数的改动，<code>d9bebc9..665f33b</code> 共 12 个提交，<code>src/</code> 差异里没有 removed / appeal / ratingRejected 相关改动。只读打开 admin-test 内容审核：标签仍是「人工审核 / 全部 / 强制下架 / 下架申诉」，下方「分级复审」卡片，菜单「内容与运营」里「分类申诉」在「举报记录」后，与原型新增位置一致；没点任何按钮。Web、H5 页面本次没有再打开（账号同上），只按代码复查。</p>
+<p>第二轮补看（2026-12-25，只读）：H5 <code>dev</code> <code>665f33b</code> 的 <code>views/ShowcaseView.vue</code>、<code>styles/pages/mall.css</code>、i18n（<code>forceDelisted</code>「运营强制下架」、<code>forceDelistedHint</code>、<code>appealListHint</code>、<code>afterSalesAppealsDesc</code>）；h5-test <code>/showcase</code> 只读看了卡片的实际尺寸和颜色，没点任何按钮。Web <code>dev</code> <code>2ca41ff</code> 我的申诉路由在 <code>/settings/support/appeals</code>（设置下）。</p>
+<p>第四轮（2026-12-26，只读）：用户已登录 admin-test，用 Claude in Chrome 自己的标签页只读看了内容审核四个标签的表头、状态和类型筛选的选项、「强制下架」一条的详情弹窗（用「关闭」关掉），以及分类申诉页（状态选项待处理 / 已处理 / 已忽略，两种状态下都没有记录）；没有点任何改数据的按钮，没有记录用户信息。源码 Web <code>dev</code> <code>d8e03aa</code>、H5 <code>dev</code> <code>5c28490</code>（与第三轮相同）读了 H5 <code>views/DigitalDetailView.vue</code>（本人视图「我的商品 · 管理橱窗」）、<code>views/ShowcaseView.vue</code>（「查看」进 <code>/digital/:id?owner=1</code>；状态 5 仍有「编辑」「尝试上架」）、Web <code>views/app/CreatorShowcase.vue</code>（「查看」打开 <code>DigitalAssetViewerModal</code>）。后台没有源码；同轮追加时（仍是 2026-12-26，只读）又看了「强制下架」一条和「分级复审」一条的「详情」弹窗（都是「内容详情」，用「关闭」关掉），并从分类申诉、内容审核页面加载的前端代码读出分类申诉的状态取值（0 / 1 / 2）、「处理分类申诉」「申诉详情」两个弹窗的字段和动作（<code>uphold</code> / <code>unlock</code> / <code>reclassify</code>），以及内容详情弹窗的字段；没有提交任何表单，没有记录用户信息。</p>
+<p>第三轮（2026-12-26，只读）：重新拉 Web <code>dev</code> <code>d8e03aa</code>、H5 <code>dev</code> <code>5c28490</code>，为回答产品问题读了分类修改、分级复审、分类申诉和数字商品强制下架的代码。<code>2ca41ff..d8e03aa</code> 共 8 个提交、<code>665f33b..5c28490</code> 共 21 个提交，改动文件里没有下架、申诉、分级、分类、我的主页、橱窗、通知相关的文件。线上前端没有「修改后申请恢复」，也没有处理「商品修改后已购用户拿哪一版」的逻辑；本期不做，与线上一致。后台、Web、H5 页面本轮没有再打开。</p>
+<p>推 PR 前复查（2026-12-26，只读）：重新拉 Web <code>dev</code>、H5 <code>dev</code>，仍为 <code>d8e03aa</code> / <code>5c28490</code>，与第三、五轮读到的相同，所以本次改到的页面背后的线上代码（Web <code>Create.vue</code>、<code>Notifications.vue</code>、<code>Profile.vue</code>、设置下的我的申诉、<code>api/content.ts</code>、<code>noticePresentation.ts</code>；H5 <code>NotificationsView.vue</code>、<code>ShowcaseView.vue</code>、<code>CreateHubView.vue</code>、<code>DigitalDetailView.vue</code>、<code>main.ts</code> 文案）没有新改动。两个仓库的未合并 PR 都是直播、连麦、KYC、余额相关，没有内容申诉、通知或橱窗的在途改动。这次复查只看了代码，没有再打开 web-test / h5-test / admin-test 页面。</p>
+<p>第五轮（2026-12-26，只读）：重新拉 Web <code>dev</code>、H5 <code>dev</code>，仍为 <code>d8e03aa</code> / <code>5c28490</code>，与第三轮相同。读了 Web <code>Create.vue</code>（页面顺序：预约直播 → <code>RemovedWorks</code> → 待审核 → 创作者认证提示 → 类型卡片）、<code>api/content.ts</code>（<code>removal-appeal</code> 只传 <code>version</code>、<code>reason</code>）、<code>components/wallet/TransactionAppealModal.vue</code>（交易申诉「证据材料」最多 6 张、单张 ≤ 5MB、JPG / PNG / WebP）、<code>Notifications.vue</code> 与 <code>utils/noticePresentation.ts</code>（分类调整操作 <code>taxonomy-appeal</code> 为主按钮、弹窗标题「申诉分类调整」）、<code>composables/postTaxonomyEditLocales.ts</code> 和 H5 <code>main.ts</code> 的分类申诉文案（说明带「（选填）」）。这轮没有打开 web-test / h5-test 页面看按钮颜色，按代码判断。</p>
+<p><strong>改成与线上一致</strong></p>
+<ul>
+    <li>分类调整通知的「申诉」按钮为粉色主按钮，弹窗标题「申诉分类调整」：与线上 <code>noticePresentation.ts</code>、<code>Notifications.vue</code> 一致。</li>
+    <li>后台内容审核的「强制下架」「下架申诉」标签及其操作（详情 / 恢复上架；通过并恢复 / 驳回申诉），分类申诉页的说明、筛选、状态与处理弹窗、详情弹窗，分级复审的「详情」，内容详情弹窗：线上已有，原型改前缺或不同，照线上补（第 10 节标「照线上补」）。</li>
+    <li>Web 下架通知「去申诉」进创建内容页面板 <code>?removed=&lt;id&gt;</code>，与线上 Web 一致。</li>
+    <li>申诉说明 300 字上限、强制下架后才能申诉、每次下架只能申诉一次（第二轮 R1 确认保持线上逻辑），与线上 <code>removal-appeal</code> 接口和 <code>RemovedWorks.vue</code> 一致。</li>
+    <li>Web 我的申诉挪到「设置 › 售后与帮助」下，与线上路由 <code>/settings/support/appeals</code> 一致。</li>
+    <li>H5 橱窗管理的页面结构、统计格、卡片尺寸、胶囊和小按钮样式照线上 <code>ShowcaseView.vue</code> / <code>mall.css</code>；H5 链接没有下划线，与线上一致。</li>
+</ul>
+<p><strong>与线上不同，按需求做</strong></p>
+<ul>
+    <li>线上我的主页「下架」不区分平台下架、没有原因和申诉；原型在同一个网格里给平台下架的作品加角标、状态和申诉按钮，原因放在只读详情（需求第四节；线上需接口返回下架来源、原因、申诉状态）。</li>
+    <li>线上 H5 没有平台强制下架面板，H5 下架通知「去申诉」进交易申诉列表；原型两端都有面板，H5 通知改进面板（第六、七节）。</li>
+    <li>线上数字商品强制下架不能申诉、后台强制下架不填原因；线上 H5 状态 5 显示「运营强制下架」并有「编辑」「尝试上架」。原型加申诉和原因，创作者端写「平台下架」，去掉编辑、置顶、尝试上架（R5）。</li>
+    <li>Web 创建内容页：线上类型卡片在待审核列表下面；原型按产品要求把类型卡片和编辑器移到最上方（需求 6.2 第 1 条、R19）。</li>
+    <li>下架申诉凭证图片：线上 <code>removal-appeal</code> 接口和表单都没有图片；原型加了，规则照线上交易申诉（需求 3.2、R20），研发需给作品和数字商品的下架申诉接口加图片字段，后台详情显示。</li>
+    <li>分类调整弹窗说明：线上两端都写「（选填）」；原型去掉（需求 7.2、R21），理由仍可不填。</li>
+    <li>线上分级复审驳回已要求填原因（最多 300 字），用户端通知只有「查看动态」、不显示原因；原型后台照线上补齐，用户端本期不改（第 6 节）。</li>
+    <li>线上「下架申诉」列表没有下架原因、申诉说明两列，数字商品没有申诉队列；原型加上（第 10 节）。</li>
+    <li>线上分类申诉「已忽略」后创作者端显示什么、是否通知，前端代码里看不到；原型按「未通过」+ 备注通知（需求第十二节，需研发按接口确认）。</li>
+    <li>线上 H5 强制下架商品在橱窗卡片上仍有「编辑」；原型橱窗和详情都不能编辑（R5、R13）。</li>
+    <li>线上「我的申诉」只有交易申诉，入口说明「账变 / 提现 / 打赏争议 · 查看进度」；原型分两个标签，说明改为「交易争议、作品与商品下架、分类申诉 · 查看进度」，交易申诉提示条加「账变记录」入口（第八节）。</li>
+    <li>社区规范写申诉时限 30 天、代码没有限制；原型不限（Q5）。</li>
+</ul>
+<p><strong>只是布局或样式不同，研发按线上做</strong></p>
+<ul>
+    <li>线上 Web 创建页面板的申诉表单在行内展开；原型用弹窗（H5 底部弹层）。</li>
+    <li>线上 Web 橱窗强制下架商品显示「强制下架」标签；原型用状态胶囊，研发可沿用线上标签样式，文案按需求 3.1 写「平台下架」。</li>
+</ul>
+<p>没能对照：我的主页「下架」里平台下架作品的线上真实样子（账号原因）；后台「下架申诉」当时为空，通过 / 驳回的实际弹窗没看到（不能点改数据的按钮），按背景调研设计。</p>
+
+<h2 id="compare">13. 与上次对比一览</h2>
+<table>
+    <thead><tr><th>项</th><th>上次</th><th>本次</th></tr></thead>
+    <tbody>
+        <tr><td>我的主页「下架」</td><td>只有自己下架的 2 件作品</td><td><span class="tag-new">新</span> 同一个网格：提示条「N 个作品被平台下架」+ 4 件平台下架作品（同形状卡片，角标、状态胶囊、申诉 / 查看申诉）+ 2 件自己下架作品；处理中不能删除</td></tr>
+        <tr><td>作品只读详情</td><td>统一提示「作品已下架，仅你可见」</td><td><span class="tag-mod">改</span> 平台下架作品顶部状态块：状态、下架原因、说明、申诉按钮，详情里申诉后即时更新</td></tr>
+        <tr><td>数字商品强制下架</td><td>「运营强制下架」标签，可编辑、置顶；H5「尝试上架」只弹提示</td><td><span class="tag-mod">改</span> 卡片「平台下架」+ 状态（不加长，原因在详情里）、申诉 / 查看申诉；不能编辑、置顶；<code>?appeal=</code> 直接弹表单</td></tr>
+        <tr><td>数字商品详情（本人）</td><td>Web 弹窗对强制下架商品仍有「编辑商品」；H5 详情页不认 <code>owner</code>，显示写死的商品</td><td><span class="tag-mod">改</span> 平台下架三种状态都只有状态块和申诉，不能编辑；H5 按商品库渲染，底部「我的商品 · 管理橱窗」</td></tr>
+        <tr><td>H5 橱窗管理</td><td>静态卡片，标题按钮有下划线，前两张封面丢失</td><td><span class="tag-mod">改</span> 按数字商品库渲染，样式照线上，无下划线</td></tr>
+        <tr><td>H5 链接</td><td><code>data-go</code> 元素带下划线、蓝字；<code>&lt;img data-go&gt;</code> 消失</td><td><span class="tag-mod">改</span> 全站去下划线，图片保留</td></tr>
+        <tr><td>分级复审驳回</td><td>不填原因</td><td><span class="tag-sync">照线上补</span> 必填原因（最多 300 字）；创作者端不变</td></tr>
+        <tr><td>创建内容页</td><td>没有平台强制下架面板；Web 发布类型卡片在待审核列表下面</td><td><span class="tag-new">新</span> 两端面板，<code>?removed=</code> 定位；<span class="tag-mod">改</span> Web 发布类型卡片和编辑器移到最上方</td></tr>
+        <tr><td>下架申诉表单</td><td>没有</td><td><span class="tag-new">新</span> 申诉说明 + 凭证图片（选填，最多 6 张，单张 ≤ 5MB）；我的申诉、后台列表和详情能看图</td></tr>
+        <tr><td>分类调整通知</td><td>一条静态通知，没有按钮</td><td><span class="tag-mod">改</span> 三条演示通知；「申诉」粉色主按钮，弹窗「申诉分类调整」，说明不写「（选填）」</td></tr>
+        <tr><td>通知</td><td>「内容违规下架」去申诉进交易申诉；分类申诉结果无按钮</td><td><span class="tag-mod">改</span> 进创建页面板 / 申诉记录；<span class="tag-new">新</span> 商品下架、申诉已提交 / 通过 / 未通过、分类申诉结果</td></tr>
+        <tr><td>我的申诉</td><td>只有交易申诉；Web 挂在「我的钱包 › 账变记录」下</td><td><span class="tag-new">新</span> 两个标签、数字商品记录、提示条「账变记录」入口；<span class="tag-mod">改</span> Web 挪到「设置 › 售后与帮助」，说明文案</td></tr>
+        <tr><td>后台</td><td>内容审核只有人工审核 / 全部；无分类申诉页；强制下架商品不填原因</td><td><span class="tag-sync">照线上补</span> 强制下架、下架申诉标签和栏位（标签即状态筛选），分类申诉页（状态、处理、详情），分级复审列名和「详情」，内容详情弹窗；<span class="tag-new">新</span> 「下架申诉」多两列、数字商品「下架申诉」卡片；<span class="tag-mod">改</span> 强制下架商品填原因，分级驳回填原因</td></tr>
+        <tr><td>H5 三页 viewport</td><td>创建、我的申诉、橱窗管理没有 viewport，手机上整页缩小</td><td><span class="tag-mod">改</span> 补上，与 H5 我的主页相同</td></tr>
+    </tbody>
+</table>
+
+<h2 id="verify">14. 验收路径</h2>
+<p>本地预览：<code>http://127.0.0.1:8793/</code>（本轮用的预览端口；8766 被另一个会话占用）。下面的相对链接在本地预览和线上预览都可用。先打开任一带 <code>?appeal-reset=1</code> 的地址恢复演示数据。H5 用 375×812。两端和后台读写同一份数据，一端的操作另一端立即可见。</p>
+<p><strong>Web</strong>（桌面尺寸）</p>
+<ol>
+    <li>打开 <a href="../pages-web/profile.html?works=unlisted&amp;appeal-reset=1">我的主页 · 下架</a>：网格第一行是提示条「4 个作品被平台下架」+「申诉记录 ›」；然后依次是夜跑路线分享、城市骑行 Vlog · 第 3 期（都是「已强制下架」，按钮 数据看板 / 删除 / 申诉）、海边日落写真 · 花絮（「申诉处理中」，删除置灰，「查看申诉」）、街头采访合集 Vol.2（「申诉未通过」，「查看申诉」）；最后是两件自己下架的作品。所有卡片同一高度，平台下架的封面压暗并带「平台下架」角标，卡片上没有下架原因。</li>
+    <li>点海边日落写真的「删除」：提示「申诉处理中，暂不能删除」。</li>
+    <li>点夜跑路线分享的封面：右侧抽屉顶部状态块「作品已被平台下架，仅你可见」+「已强制下架 12-25 下架」+ 下架原因 +「如有异议可以申诉。每次下架只能申诉一次，提交后不能撤回或修改。」+「申诉」。点「申诉」：弹「申诉作品下架」，规则行「每次下架只能申诉一次，提交后不能撤回或修改。平台通常 3 个工作日内处理，申诉结果请留意通知消息。」；填写后「提交申诉」，抽屉状态块立刻变「申诉处理中」+「平台通常 3 个工作日内处理，申诉期间不可删除作品。」+「查看申诉」，关掉抽屉后卡片也是「申诉处理中」。</li>
+    <li>打开 <a href="../pages-web/create.html">创建内容</a>：标题下第一块是「图文动态 / 视频作品 / 开始直播」三张卡片；点「图文动态」，编辑器在卡片正下方展开。往下是「平台强制下架 4 条」面板，每行封面、类型、标题、状态、下架时间、下架原因，按钮「查看作品」+「申诉 / 查看申诉」；申诉处理中一行为申诉规则原文，申诉未通过一行有驳回说明；底部「申诉记录在「我的申诉」中查看」。点夜跑路线分享的「申诉」：申诉说明下有「凭证图片 · 选填，最多 6 张，单张 ≤ 5MB」和「添加图片」；选一张 JPG / PNG 出现 64×64 缩略图，× 可删；选非图片文件提示「仅支持 JPG、PNG、WebP 图片」。填说明、带一张图提交，到 <a href="../pages-web/my-appeals.html?tab=content">我的申诉 · 内容申诉</a> 展开夜跑路线分享：「凭证图片」一行有缩略图，点开看大图，点任意处或 Esc 关闭。</li>
+    <li>打开 <a href="../pages-web/my-appeals.html?tab=content">我的申诉 · 内容申诉</a>：页面路径「设置 › 售后与帮助 › 我的申诉」，副标题「交易申诉与内容申诉的处理进度」；共 7 条，类型只有分类申诉、作品下架、数字商品下架；数字商品下架 3 条：夜市街拍「处理中」、海岛人像「未通过」、街头人像 · 黑白胶片风合集「已通过」。切到「交易申诉」，提示条右侧「账变记录 ›」。</li>
+    <li>打开 <a href="../pages-web/after-sales.html">售后与帮助</a>：「我的申诉」入口说明「交易争议、作品与商品下架、分类申诉 · 查看进度」。</li>
+    <li>打开 <a href="../pages-web/creator-showcase.html?owner=1">我的橱窗</a>：旅拍花絮 · 图视作品包类型行写「平台下架」，价格下一行「已强制下架 12-25 下架」，卡片上没有下架原因，和同一行的正常商品卡一样高，按钮只有「查看 / 申诉」；页面上没有「运营强制下架」。另有夜市街拍 · 4K 视频短片（申诉处理中）、海岛人像 · 胶片写真集（申诉未通过，卡片上没有驳回说明），按钮都是「查看 / 查看申诉」。</li>
+    <li>点旅拍花絮的「查看」：弹窗标签「平台下架」，下面是状态块「商品已被平台下架，暂停售卖 · 已强制下架 · 下架原因 · 平台下架期间不能编辑商品…」+「申诉」，底部只有「关闭」，没有「编辑商品」。点「申诉」填写后提交：弹窗里状态块立刻变「申诉处理中」+「平台通常 3 个工作日内处理，申诉期间不能编辑商品。」+「查看申诉」。再点海岛人像的「查看」：状态块「申诉未通过」+ 驳回说明 +「商品保持下架，不能编辑。如仍有异议，请联系客服。」</li>
+    <li>打开 <a href="../pages-web/notifications.html?tab=review">通知 · 内容审核</a>：今天分组有「数字商品被强制下架」（去申诉）、作品和商品各自的「下架申诉未通过」（查看结果）、作品和商品各自的「下架申诉已提交」（查看进度），没有「分级审核未通过」；「内容违规下架 · 夜跑路线分享」为「去申诉」。今天分组还有「分类调整 · 京都夜樱 · 祇园白川」（分类：生活方式 / 旅行 → 生活方式 / 日常 Vlog）和「申诉」；「更早」里京都红叶小径、富士山日出两条为「已申诉」。</li>
+    <li>京都夜樱的「申诉」为粉色主按钮（和「查看详情」同色），已申诉的两条为置灰「已申诉」。点「申诉」：弹窗「申诉分类调整」，说明「说明你认为原分类或分级正确的理由。平台将在 3 个工作日内处理。」（没有「（选填）」），填理由点「提交申诉」：提示「已提交，平台将在 3 个工作日内处理」，按钮变「已申诉」，「平台」标签还在。打开 <a href="../pages-web/my-appeals.html?tab=content">我的申诉 · 内容申诉</a>：第一条是这条分类申诉；后台 <a href="../admin-prototype/content-taxonomy-appeals.html">分类申诉</a> 第一条「待处理」。用 <a href="../pages-web/profile.html?appeal-reset=1">重置链接</a> 恢复演示数据。</li>
+    <li>切到浅色主题再看第 1 步：「申诉」为红粉渐变白字，「查看申诉」紫色字，胶囊和提示条可读。</li>
+</ol>
+<p><strong>H5</strong>（375×812）</p>
+<ol>
+    <li>打开 <a href="../pages/profile.html?works=unlisted&amp;appeal-reset=1">我的 · 下架</a>：提示条、作品顺序与 Web 第 1 步一致；平台下架卡片与自己下架的同尺寸，封面右上是数据看板、删除两个图标，标题下一行左边状态胶囊、右边「申诉 / 查看申诉」，不溢出；功能按钮、标题都没有下划线。</li>
+    <li>点海边日落写真封面右上的删除图标：提示「申诉处理中，暂不能删除」。</li>
+    <li>点夜跑路线分享的封面：进 <code>content-detail.html</code>，顶部状态块内容同 Web 第 3 步。点「申诉」：底部弹层表单，提交后状态块变「申诉处理中」；返回我的主页，卡片为「申诉处理中 · 查看申诉」。</li>
+    <li>打开 <a href="../pages/create.html?removed=rw4">创建（定位城市骑行 Vlog）</a>：面板只有这一行，红框高亮，「查看作品 / 申诉」，右上「查看全部」。点「申诉」：底部弹层，凭证图片规则和操作同 Web 第 4 步；带一张图提交后，在 <a href="../pages/my-appeals.html?tab=content">我的申诉</a> 展开城市骑行 Vlog，「凭证图片」有缩略图，点开大图在手机画面内。</li>
+    <li>打开 <a href="../pages/creator-showcase-manage.html">我的橱窗</a>：顶部三格统计 + 「创建数字商品」；卡片封面都在，没有下划线；旅拍花絮「平台下架 · 已强制下架」+「查看 / 申诉」，没有原因行，卡片和正常商品一样高，没有编辑、尝试上架；其他状态（已上架、置顶、已售罄、已下架、待审核、已驳回）按钮照旧。</li>
+    <li>在我的橱窗点旅拍花絮的「查看」：进 <code>digital-detail-bundle.html?owner=1&amp;id=da_seed_bundle_06</code>，标题「商品详情」，标签「图视合集 · 平台下架」，简介下是与 Web 相同的状态块，底部「我的商品 · 平台下架 · 不能编辑和上架 · 管理橱窗」，没有购买和编辑。点「申诉」提交后状态块变申诉处理中。夜市街拍（视频页）、海岛人像（图片页）分别显示申诉处理中、申诉未通过；素材区是商品自己的素材，不加锁。</li>
+    <li>打开 <a href="../pages/my-appeals.html?tab=content">我的申诉 · 内容申诉</a>：记录类型同 Web 第 5 步；左上返回到售后与帮助；交易申诉提示条右侧「账变记录 ›」。</li>
+    <li>打开 <a href="../pages/notifications.html?tab=review">通知 · 内容审核</a>：通知和按钮同 Web 第 9 步；京都红叶小径在「昨天」，富士山日出在「本周早些时候」。</li>
+    <li>点京都夜樱的「申诉」（粉色）：弹窗、提交后的提示和「已申诉」同 Web 第 10 步；打开 <a href="../pages/my-appeals.html?tab=content">我的申诉 · 内容申诉</a>，第一条是这条分类申诉。</li>
+    <li>切到浅色主题再看第 1 步：胶囊、按钮文字可读。</li>
+</ol>
+<p><strong>后台</strong>（桌面尺寸）</p>
+<ol>
+    <li>打开 <a href="../admin-prototype/content-review.html?tab=forced">内容审核 · 强制下架</a>：状态筛选显示「强制下架」，列为序号 / 标题 / 内容 / 类型 / 审核进度 / 提交时间 / 提交用户UID / 提交用户昵称 / 审核更新时间 / 最后审核人 / 操作，3 条（街头采访合集的审核进度下有「申诉已驳回」），操作详情 / 恢复上架。</li>
+    <li>点「下架申诉」：状态筛选变「下架申诉中」，海边日落写真一行，审核进度后多「下架原因 / 申诉说明」两列，没有「申诉时间」。横向滚到操作列点「驳回申诉」：不填直接确认提示「请填写驳回说明」；填写后确认，这一行离开「下架申诉」（显示「暂无符合条件的审核记录」，标签数量消失），出现在「强制下架」里并带「申诉已驳回」。回到 Web 第 1 步页面：海边日落写真变「申诉未通过 · 查看申诉」。</li>
+    <li>点「全部」，状态筛选选「强制下架」再点「查询」：切到「强制下架」标签；状态选「全部」再查询：回到「全部」标签。下方分级复审列名为「标题 / 作者 / 当前分级 / 申请分级 / 更新时间 / 操作」。</li>
+    <li>打开 <a href="../admin-prototype/content-taxonomy-appeals.html">分类申诉</a>：说明「创作者对运营改分类/分级的申诉队列…」，筛选状态、关键词，状态筛选「全部 / 待处理 / 已处理 / 已忽略」，京都红叶小径「待处理」一行有「处理 / 详情」，富士山日出「已处理」只有「详情」。点京都红叶小径的「处理」：处置默认「已处理」、动作默认「维持运营调整」；选「再次改分类」出现「内容二级」「内容分级」，不选二级点「提交」提示「请选择内容二级」；选「已忽略」时动作和分类选项隐藏。选「再次改分类」+ 一个二级 + 全年龄提交：这一行变「已处理」，当前分类变成所选二级；点「详情」看到处理动作「再次改分类」、锁定字段「分类、分级」、处理结果「复核后已重新调整分类和分级」。到 Web / H5「我的申诉 · 内容申诉」，京都红叶小径为「已通过」，通知「分类申诉结果」写「已通过：复核后已重新调整分类和分级」。加 <code>?appeal-reset=1</code> 重来，选「已忽略」并填备注提交：两端「我的申诉」为「未通过」，通知「未通过：」+ 备注。</li>
+    <li>内容审核「下架申诉」：海边日落写真的申诉说明下写「凭证图片 2 张」；点「详情」，左栏申诉说明下「凭证图片」两张缩略图，点开看大图，关掉大图后详情弹窗还在。数字商品管理的「下架申诉」卡片里夜市街拍写「凭证图片 1 张」，「详情」里有缩略图。</li>
+    <li>回到内容审核，「强制下架」点街头采访合集的「详情」：「内容详情 · rw3」左栏标题、下架原因、申诉说明、正文、类型、可见范围、视频封面、机审结果；右栏用户信息、审核单号、当前进度「强制下架 · 申诉已驳回」、审核进度四条（新的在上）。分级复审有待复审时操作为「详情 / 通过 / 驳回」，「详情」打开同一个弹窗。</li>
+    <li>打开 <a href="../admin-prototype/mall-digital-products.html">数字商品管理</a>：对已上架商品点「强制下架」，弹窗只有「下架原因」（必填），没有原因类型；点「取消」关闭。列表下「下架申诉」卡片列为申诉单号 / 商品 / 创作者 / 下架原因 / 申诉说明 / 提交时间 / 状态 / 操作，有一条已通过（街头人像 · 黑白胶片风合集）。</li>
+</ol>
+<p><strong>两端对照</strong>：同一件作品 / 商品在两端的状态胶囊、原因、说明、按钮文字和落点一致；差别只在卡片尺寸和按钮位置（Web 底部按钮行带文字，H5 数据看板和删除是封面上的图标、主按钮在状态行右侧，H5 卡片不写时间）和表单形式（Web 居中弹窗、H5 底部弹层）。</p>
+
+<h2 id="files">15. 主要文件</h2>
+<ul>
+    <li>新增（两端共用）：<code>js-web/content-appeal-store.js</code>（<code>fl_content_removal_appeals_v1</code> 第 5 版（凭证图片 <code>appeal.images</code>、缩略图和大图 <code>evidenceHtml</code> / <code>viewEvidence</code>）：状态、事件、演示数据（含申诉处理中、申诉未通过两件演示商品）、内容申诉记录合并、重置时释放多余的强制下架商品）、<code>js-web/content-appeal-ui.js</code>（申诉表单的凭证图片上传；状态胶囊、申诉表单、按状态的说明行与按钮、作品和商品的状态块 <code>statusBlock</code>、<code>--ca-*</code> 颜色变量）、<code>js-web/content-appeal-profile.js</code>（「下架」网格里的提示条和平台下架卡片、排序）、<code>js-web/content-appeal-create.js</code>、<code>js-web/content-appeal-my-appeals.js</code>、<code>js-web/content-appeal-notices.js</code></li>
+    <li>新增（后台）：<code>admin-prototype/content-taxonomy-appeals.html</code>、<code>admin-prototype/js/content-taxonomy-appeals.js</code>、<code>admin-prototype/js/content-appeal-admin.js</code>（含下架申诉列表「凭证图片 N 张」、详情缩略图）</li>
+    <li>Web：<code>pages-web/profile.html</code>、<code>create.html</code>（发布类型卡片和编辑器移到最上方）、<code>creator-showcase.html</code>、<code>my-appeals.html</code>（路径、侧栏、副标题）、<code>after-sales.html</code>（入口说明）、<code>notifications.html</code>；<code>js-web/profile-works.js</code>（对外接口 <code>FL_ProfileWorks</code>）、<code>content-detail-drawer.js</code>（状态块）、<code>digital-asset-commerce-modal.js</code>（平台下架商品详情不能编辑）、<code>creator-showcase-page.js</code>、<code>app-sidebar-global.js</code>、<code>app-sidebar-standard.js</code>、<code>page-back-nav.js</code>；<code>css-web/profile-works.css</code>（平台下架卡片）、<code>content-detail-drawer.css</code>、<code>affiliate-commerce.css</code></li>
+    <li>H5：<code>pages/profile.html</code>、<code>content-detail.html</code>（状态块、引入申诉脚本）、<code>create.html</code>、<code>creator-showcase-manage.html</code>（重做）、<code>digital-detail.html</code> / <code>digital-detail-video.html</code> / <code>digital-detail-bundle.html</code>（viewport、本人视图脚本）、<code>my-appeals.html</code>、<code>after-sales.html</code>、<code>notifications.html</code>；新增 <code>js/digital-detail-owner.js</code>（商品详情本人视图）；<code>js/profile-works-h5.js</code>、<code>js/digital-h5-nav.js</code>（img 外包链接、<code>data-h5-link</code>）；<code>css/profile-works-h5.css</code>、<code>css/common.css</code>（去下划线）</li>
+    <li>两端共用（改）：<code>js-web/post-category-overrides.js</code>（驳回原因 <code>ratingRejected</code>，最多 300 字；<code>resolveAppeal</code> 改为线上的状态 + 处理动作）、<code>js-web/content-appeal-notices.js</code>（分类申诉结果文案）、<code>js-web/notification-center-data.js</code>（两条静态通知的按钮；删去没有按钮的静态分类调整通知）、<code>js-web/content-ops-notices.js</code>（分类调整通知按时间分组、申诉后保留「平台」标签；「申诉」改为主按钮，弹窗标题和说明照线上）；<code>post-category-overrides.js</code> 另写入三条演示分类调整通知，<code>content-appeal-store.js</code> 重置时一并恢复</li>
+    <li>后台（改）：<code>admin-prototype/content-review.html</code>（分级复审列名）、<code>js/content-review-page.js</code>（内容详情弹窗开放给强制下架、下架申诉、分级复审，补下架原因、申诉说明、凭证图片三项）、<code>js/content-rating-review.js</code>（驳回原因 300 字、「详情」）、<code>mall-digital-products.html</code>、<code>js/mall-admin-pages.js</code>（强制下架填原因）、<code>js/admin-nav.js</code>（菜单）、<code>index-HT.html</code>（总览登记）；<code>content-categories.html</code>、<code>content-reports.html</code> 只升级脚本版本号</li>
+    <li>主题：<code>css-web/global-display-prefs.css</code>（<code>--ca-*</code> 浅色变量，浅色下「申诉 / 查看申诉」按钮、自己下架卡片「删除」的颜色）、<code>css/h5-light-theme.css</code>（<code>--ca-*</code> 浅色变量、H5 详情页平台下架提示色）</li>
+    <li>文档：<code>docs/content-appeal-requirements.md</code> / <code>.html</code>、<code>docs/_md2html-content-appeal-req.js</code>、本文；<code>docs/prototype-notification-live-states-2026-12-18.html</code> 页脚加本文链接</li>
+</ul>
+</article>
+
+<footer>
+    GOODFANS 静态原型 · 内容申诉优化原型更新记录 · 2026-12-25 · 对比 master <code>6cd1b8d</code> · 上一份：<a href="prototype-notification-live-states-2026-12-18.html">2026-12-18 直播通知各状态卡片</a> · 需求：<a href="content-appeal-requirements.html">内容申诉优化需求文档</a>
+</footer>
+</div>
+</body>
+</html>
