@@ -44,7 +44,7 @@
         return (global.DigitalAssetsStore && global.DigitalAssetsStore.DEMO_CREATOR) || 'demo_uid_882910';
     }
 
-    /** 本人管理：?owner=1 且非预览 */
+    /** 本人管理：?owner=1 或 #owner=1（本地 serve 会丢掉 query）且非预览 */
     function isManageMode() {
         var explicit = param('owner') === '1' || param('mine') === '1' || param('manage') === '1';
         return explicit && !isPreviewMode();

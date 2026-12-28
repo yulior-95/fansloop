@@ -78,6 +78,13 @@
         return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n);
     }
 
+    function mediaWatermark(creator) {
+        if (!global.FLCreatorWatermark) return '';
+        var name = creator && creator.name ? creator.name : 'creator';
+        var handle = name.charAt(0) === '@' ? name : '@' + name;
+        return global.FLCreatorWatermark.overlayHtml(handle);
+    }
+
     function pickText(i) {
         var base = pick(TEXTS, i);
         if (i % 8 === 0) {
@@ -403,7 +410,9 @@
                 '<div class="post-media post-media--center post-media--video feed-video-wrap">' +
                 '<video class="feed-stack-video" playsinline muted loop preload="metadata" poster="' + url + '">' +
                 '<source src="' + videoSrc + '" type="video/mp4"></video>' +
-                '<div class="post-media-play feed-video-play-overlay" aria-hidden="true"><i class="fa-solid fa-play"></i></div></div>' +
+                '<div class="post-media-play feed-video-play-overlay" aria-hidden="true"><i class="fa-solid fa-play"></i></div>' +
+                mediaWatermark(creator) +
+                '</div>' +
                 '<span class="dev-glass-wrap dev-glass-wrap--feed dev-glass-wrap--pop-below">' +
                 '<span class="dev-glass-sphere" tabindex="0" aria-describedby="' + tipId + '">' +
                 '<span class="dev-glass-sphere-shine"></span>' +
@@ -416,11 +425,11 @@
             var u2 = 'https://images.unsplash.com/' + pick(COVERS, i + 2) + '?w=900&q=80';
             return (
                 '<div class="post-media-wrap"><div class="post-media post-media--center grid-2">' +
-                feedImg(url, '') + feedImg(u2, '') + '</div></div>'
+                feedImg(url, '') + feedImg(u2, '') + mediaWatermark(creator) + '</div></div>'
             );
         }
         if (type === 'image') {
-            return '<div class="post-media-wrap"><div class="post-media post-media--center">' + feedImg(url, '') + '</div></div>';
+            return '<div class="post-media-wrap"><div class="post-media post-media--center">' + feedImg(url, '') + mediaWatermark(creator) + '</div></div>';
         }
         return '<div class="post-media-wrap"><div class="post-media post-media--center"><img src="' + url + '" alt=""></div></div>';
     }

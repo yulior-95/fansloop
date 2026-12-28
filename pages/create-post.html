@@ -98,6 +98,7 @@ body.post-preview-open{overflow:hidden}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/h5-audience-perm.css">
+<link rel="stylesheet" href="../css/creator-watermark.css?v=4">
 <style>
 .cat-ovl,.perm-ovl,.ovl{z-index:130}
 .cat-sheet,.perm-sheet{max-height:88%;overflow:auto;padding-bottom:30px}
@@ -179,6 +180,14 @@ body.post-preview-open{overflow:hidden}
     <div class="lb" style="margin:0 0 8px"><span><i class="fa-solid fa-sliders" style="color:#60a5fa"></i> 高级设置</span></div>
     <div class="set-row"><div><div class="t">允许评论</div><div class="d">关闭后用户无法在此内容下评论</div></div><div class="switch on" id="allowCommentSwitch"></div></div>
     <div class="set-row"><div><div class="t">允许分享</div><div class="d">关闭后无法分享到其它平台</div></div><div class="switch on" id="allowShareSwitch"></div></div>
+    <div class="set-row" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:0"><div class="t">内容水印</div><div class="d">开启后，粉丝观看时画面上会叠上你的创作者标识，截图也会带上。平台不提供下载保存。</div></div>
+      <div class="switch" id="switchContentWatermark"></div>
+      <div class="wm-extra" id="wmTextWrap" style="flex-basis:100%">
+        <div class="d">水印文案</div>
+        <input id="wmTextInput" maxlength="32" placeholder="@luna_web3">
+      </div>
+    </div>
         </div>
             </div>
 <div class="submit-bar"><button class="btn btn-ghost draft" id="saveDraftBtn">草稿</button><button class="btn btn-primary" id="publishBtn"><i class="fa-solid fa-paper-plane"></i> 提交审核并发布</button></div>
@@ -229,6 +238,7 @@ body.post-preview-open{overflow:hidden}
 <script src="../js/h5-audience-perm-picker.js"></script>
 <script src="../js/creator-subscription-store.js"></script>
 <script src="../js/create-monetize-gate.js"></script>
+<script src="../js/creator-watermark.js?v=4"></script>
 <script>
 (function(){
   function toast(m){ if(window.DigitalH5Nav&&window.DigitalH5Nav.toast) window.DigitalH5Nav.toast(m); }
@@ -256,6 +266,7 @@ body.post-preview-open{overflow:hidden}
   title.oninput=counters; desc.oninput=counters; counters();
   document.getElementById('allowCommentSwitch').onclick=function(){ allowComment=!allowComment; this.classList.toggle('on',allowComment); };
   document.getElementById('allowShareSwitch').onclick=function(){ allowShare=!allowShare; this.classList.toggle('on',allowShare); };
+  if(window.FLCreatorWatermark) FLCreatorWatermark.bindCreateControls({ onChange: function(){ /* preview sync on open */ } });
   moneyGrid.querySelectorAll('.mcell').forEach(function(cell){
     cell.onclick=function(){
       var mode=cell.getAttribute('data-mode');
@@ -279,7 +290,7 @@ body.post-preview-open{overflow:hidden}
   if(window.CreateMonetizeGate) CreateMonetizeGate.syncSubCell(moneyGrid);
   syncMonetize();
   document.getElementById('saveDraftBtn').onclick=function(){ toast('已存草稿'); };
-  document.getElementById('publishBtn').onclick=function(){ if(!images.length) return toast('请先上传至少1张图片'); if(window.FL_H5_CREATE_CAT && !FL_H5_CREATE_CAT.validate(toast)) return; if(window.FL_H5_CREATE_TAGS && FL_H5_CREATE_TAGS.commitInput && !FL_H5_CREATE_TAGS.commitInput()) return; toast('图文已提交审核并发布（原型）'); };
+  document.getElementById('publishBtn').onclick=function(){ if(!images.length) return toast('请先上传至少1张图片'); if(window.FL_H5_CREATE_CAT && !FL_H5_CREATE_CAT.validate(toast)) return; if(window.FL_H5_CREATE_TAGS && FL_H5_CREATE_TAGS.commitInput && !FL_H5_CREATE_TAGS.commitInput()) return; if(window.FLCreatorWatermark) FLCreatorWatermark.rememberFromCreate(); toast('图文已提交审核并发布（原型）'); };
 
   var postPreviewOvl=document.getElementById('postPreviewOvl');
   var ppCarousel=document.getElementById('ppCarousel');
@@ -318,6 +329,8 @@ body.post-preview-open{overflow:hidden}
     if(catId && window.FL_CONTENT_TAXONOMY) chips.push({ cls:'', label:FL_CONTENT_TAXONOMY.getPathLabel(catId) });
     chips.push({ cls:'', label:allowComment?'允许评论':'评论已关' });
     chips.push({ cls:'', label:allowShare?'允许分享':'分享已关' });
+    var wmOn=window.FLCreatorWatermark&&FLCreatorWatermark.isCreateEnabled();
+    if(wmOn) chips.push({ cls:'purple', label:'水印 · '+(FLCreatorWatermark.createText()||'@luna_web3') });
     ppChips.innerHTML=chips.map(function(c){
       return '<span class="pp-chip'+(c.cls?' '+c.cls:'')+'">'+c.label+'</span>';
     }).join('');
@@ -330,6 +343,9 @@ body.post-preview-open{overflow:hidden}
       slide.className='pp-slide'+(src?'':' empty');
       if(src){
         slide.innerHTML='<img src="'+src+'" alt="预览图 '+(i+1)+'">';
+        if(window.FLCreatorWatermark&&FLCreatorWatermark.isCreateEnabled()){
+          slide.insertAdjacentHTML('beforeend', FLCreatorWatermark.overlayHtml(FLCreatorWatermark.createText()));
+        }
         if(lockInfo){
           slide.innerHTML+='<div class="pp-lock"><i class="fa-solid fa-lock"></i><div class="ti">'+(lockInfo.type==='ppv'?'付费内容':'订阅专属')+'</div><div class="sub">'+lockInfo.text+'</div></div>';
         }

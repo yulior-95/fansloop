@@ -70,6 +70,7 @@ textarea{min-height:100px;resize:vertical}
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
 <link rel="stylesheet" href="../css/h5-audience-perm.css">
+<link rel="stylesheet" href="../css/creator-watermark.css?v=4">
 <style>
 .cat-ovl,.perm-ovl,.ovl{z-index:130}
 .cat-sheet,.perm-sheet{max-height:88%;overflow:auto;padding-bottom:30px}
@@ -169,6 +170,14 @@ textarea{min-height:100px;resize:vertical}
       <div><div class="t">允许分享</div><div class="d">关闭后无法分享到其它平台</div></div>
       <div class="switch on" id="allowShareSwitch"></div>
     </div>
+    <div class="set-row" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:0"><div class="t">内容水印</div><div class="d">开启后，粉丝观看视频时画面上会叠上你的创作者标识，截图、录屏也会带上。平台不提供下载保存。</div></div>
+      <div class="switch" id="switchContentWatermark"></div>
+      <div class="wm-extra" id="wmTextWrap" style="flex-basis:100%">
+        <div class="d">水印文案</div>
+        <input id="wmTextInput" maxlength="32" placeholder="@luna_web3">
+      </div>
+    </div>
   </div>
 </div>
 
@@ -199,6 +208,7 @@ textarea{min-height:100px;resize:vertical}
 <script src="../js/h5-audience-perm-picker.js"></script>
 <script src="../js/creator-subscription-store.js"></script>
 <script src="../js/create-monetize-gate.js"></script>
+<script src="../js/creator-watermark.js?v=4"></script>
 <script>
 (function(){
   function toast(m){ if(window.DigitalH5Nav&&window.DigitalH5Nav.toast) window.DigitalH5Nav.toast(m); }
@@ -252,6 +262,7 @@ textarea{min-height:100px;resize:vertical}
   title.addEventListener('input', counters); desc.addEventListener('input', counters); counters();
   document.getElementById('allowCommentSwitch').onclick=function(){ allowComment=!allowComment; this.classList.toggle('on',allowComment); };
   document.getElementById('allowShareSwitch').onclick=function(){ allowShare=!allowShare; this.classList.toggle('on',allowShare); };
+  if(window.FLCreatorWatermark) FLCreatorWatermark.bindCreateControls();
   moneyGrid.querySelectorAll('.mcell').forEach(function(cell){
     cell.onclick=function(){
       var mode=cell.getAttribute('data-mode');
@@ -279,6 +290,7 @@ textarea{min-height:100px;resize:vertical}
     if(!zone.classList.contains('ok')) return toast('请先上传视频');
     if(window.FL_H5_CREATE_CAT && !FL_H5_CREATE_CAT.validate(toast)) return;
     if(window.FL_H5_CREATE_TAGS && FL_H5_CREATE_TAGS.commitInput && !FL_H5_CREATE_TAGS.commitInput()) return;
+    if(window.FLCreatorWatermark) FLCreatorWatermark.rememberFromCreate();
     toast('视频已提交审核并发布（原型）');
   };
 })();

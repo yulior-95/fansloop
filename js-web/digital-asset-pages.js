@@ -323,7 +323,7 @@
         function afterSaveRedirect(p, submitted) {
             if (fromShowcase) {
                 location.href = 'creator-showcase.html?owner=1&tab=digital' +
-                    (p && p.id ? '&open=' + encodeURIComponent(p.id) : '');
+                    (p && p.id ? '&open=' + encodeURIComponent(p.id) : '') + '#owner=1';
                 return;
             }
             if (submitted) {

@@ -236,6 +236,19 @@
 
 
 
+        if (window.FLCreatorWatermark) {
+            var wmOn = currentType !== 'live' && window.FLCreatorWatermark.isCreateEnabled();
+            var wmText = window.FLCreatorWatermark.createText();
+            if (pvVideo) {
+                if (wmOn && pvVideo.classList.contains('show')) window.FLCreatorWatermark.mount(pvVideo, wmText);
+                else window.FLCreatorWatermark.remove(pvVideo);
+            }
+            if (pvImgs) {
+                if (wmOn && pvImgs.style.display !== 'none') window.FLCreatorWatermark.mount(pvImgs, wmText);
+                else window.FLCreatorWatermark.remove(pvImgs);
+            }
+        }
+
         if (!opts.skipMonetize) applyPreviewMonetization(opts);
 
         drawer.classList.add('show');
@@ -1156,6 +1169,8 @@
             if (panel) panel.style.display = t === type ? 'block' : 'none';
         });
         if (window.crToggleLiveOnlyUI) window.crToggleLiveOnlyUI(type === 'live');
+        var wmRow = document.getElementById('rowContentWatermark');
+        if (wmRow) wmRow.style.display = type === 'live' ? 'none' : '';
 
         if (editorZone?.classList.contains('is-open') && type !== 'live') loadDraftForType(type);
 
@@ -1320,6 +1335,8 @@
 
             if (!requireCategory('video')) return;
 
+            if (window.FLCreatorWatermark) window.FLCreatorWatermark.rememberFromCreate();
+
             openSuccess('视频已提交审核。' + categorySentence('video') + getPublishPricingMessage('video'));
 
             return;
@@ -1327,6 +1344,8 @@
         }
 
         if (!requireCategory('image')) return;
+
+        if (window.FLCreatorWatermark) window.FLCreatorWatermark.rememberFromCreate();
 
         openSuccess(categorySentence('image') + getPublishPricingMessage('image'));
 
