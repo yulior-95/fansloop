@@ -72,8 +72,10 @@ body {
 .rp-avatar-wrap {
     display: flex; flex-direction: column; align-items: center;
     margin-bottom: 22px;
+    position: relative;
 }
 .rp-avatar {
+    padding: 0; cursor: pointer;
     width: 92px; height: 92px;
     border-radius: 50%;
     background-image: linear-gradient(135deg, rgba(168,85,247,0.4), rgba(236,72,153,0.3)),
@@ -165,6 +167,10 @@ body {
     display: flex; align-items: center; gap: 10px;
     cursor: pointer;
 }
+.rp-select-trigger { text-align: left; }
+.rp-select-trigger .flag:empty { display: none; }
+.rp-select-trigger.is-empty .text { color: var(--text-tertiary); }
+.region-sheet .none { padding: 24px 0; text-align: center; font-size: 12px; color: var(--text-tertiary); }
 .rp-select-trigger .flag { font-size: 18px; }
 .rp-select-trigger .text { flex: 1; color: #fff; font-size: 14px; }
 .rp-select-trigger .text .sub {
@@ -259,7 +265,7 @@ body {
 
 /* 地区选择半屏 */
 .region-sheet {
-    position: fixed; inset: 0;
+    position: absolute; inset: 0;
     background: rgba(0,0,0,0.6);
     backdrop-filter: blur(6px);
     z-index: 200;
@@ -274,7 +280,7 @@ body {
     border-radius: 20px 20px 0 0;
     padding: 14px 18px 26px;
     border-top: 1px solid rgba(255,255,255,0.08);
-    max-height: 70vh;
+    max-height: 70%;
     display: flex; flex-direction: column;
     animation: slideUp .28s cubic-bezier(0.16,1,0.3,1);
 }
@@ -344,6 +350,8 @@ body {
 
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
+<link rel="stylesheet" href="../css-web/dev-glass-note.css">
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 </head>
 <body>
 
@@ -362,7 +370,7 @@ body {
     </div>
     <div class="nav-title">完善资料</div>
     <div class="nav-right">
-        <span style="font-size: 13px; color: var(--text-secondary); cursor: pointer">跳过</span>
+        <button type="button" id="rpSkipTop" style="border:0;background:none;padding:6px 0;font-size: 13px; color: var(--text-secondary); cursor: pointer">跳过</button>
     </div>
 </div>
 
@@ -384,10 +392,21 @@ body {
 
     <!-- 头像 -->
     <div class="rp-avatar-wrap">
-        <div class="rp-avatar">
-            <div class="edit-btn"><i class="fa-solid fa-camera"></i></div>
-        </div>
+        <button type="button" class="rp-avatar" id="rpAvatar" aria-label="上传头像">
+            <span class="edit-btn"><i class="fa-solid fa-camera"></i></span>
+            <input type="file" accept="image/*" tabindex="-1" hidden>
+        </button>
         <div class="rp-avatar-tip">点击头像上传照片（推荐 ≥ 400×400）</div>
+        <div class="afk-dev afk-dev--h5 afk-dev--top">
+            <span class="dev-glass-wrap">
+                <span class="dev-glass-sphere" tabindex="0" aria-describedby="devH5ProfileTip"><span class="dev-glass-sphere-shine"></span><span class="dev-glass-sphere-txt">To 研发</span></span>
+                <span class="dev-glass-pop" id="devH5ProfileTip" role="tooltip">
+                    <p>地区由接口按 IP 返回，对不上选项、失败或超过 3 秒就留空。</p>
+                    <p><a href="?ip=ok">识别成功</a> · <a href="?ip=fail">识别失败</a> · <a href="?ip=slow">超过 3 秒</a></p>
+                    <p>两端保存相同的地区编码，如 <code>JP-TYO</code>。</p>
+                </span>
+            </span>
+        </div>
     </div>
 
     <!-- 昵称 -->
@@ -397,18 +416,18 @@ body {
             <span class="req">*</span>
             <span class="opt">2-20 字符</span>
         </label>
-        <input class="rp-input" value="Luna 🌙" placeholder="请输入你的昵称" maxlength="20" />
-        <div class="rp-help"><b><i class="fa-solid fa-circle-check"></i> 该昵称可用</b> · 显示在动态、评论、私信中</div>
+        <input class="rp-input" id="nick" value="Luna 🌙" placeholder="请输入你的昵称" maxlength="20" />
+        <div class="rp-help" id="nickHelp"><b><i class="fa-solid fa-circle-check"></i> 该昵称可用</b> · 显示在动态、评论、私信中</div>
     </div>
 
     <!-- 个人简介 -->
     <div class="rp-field">
         <label class="rp-label">
             <span>个人简介</span>
-            <span class="opt">选填 · 最多 120 字</span>
+            <span class="opt">选填 · 最多 200 字</span>
         </label>
         <textarea class="rp-textarea" id="bio" placeholder="介绍一下你自己，比如你的创作领域、风格、经历…">📷 旅行 / 美食 / 慢生活 摄影师 ｜ 📍现居东京</textarea>
-        <div class="rp-counter"><b id="bioCount">26</b> / 120</div>
+        <div class="rp-counter" id="bioCount">0/200</div>
     </div>
 
     <!-- 所在地区 -->
@@ -417,20 +436,17 @@ body {
             <span>所在地区</span>
             <span class="req">*</span>
         </label>
-        <div class="rp-select-trigger" onclick="document.getElementById('regionSheet').classList.add('show')">
-            <span class="flag">🇯🇵</span>
-            <div class="text">
-                日本 · 东京
-                <span class="sub">UTC+9 · 用于本地化时区与推荐</span>
-            </div>
+        <button type="button" class="rp-select-trigger" id="regionTrigger" aria-haspopup="dialog">
+            <span class="flag" id="regionFlag"></span>
+            <span class="text" id="regionText">请选择所在地区</span>
             <i class="fa-solid fa-chevron-right ic-caret"></i>
-        </div>
-        <div class="rp-region-chips">
-            <span class="rp-chip active">🇯🇵 东京</span>
-            <span class="rp-chip">🇨🇳 上海</span>
-            <span class="rp-chip">🇨🇳 北京</span>
-            <span class="rp-chip">🇺🇸 旧金山</span>
-            <span class="rp-chip"><i class="fa-solid fa-location-arrow" style="font-size:10px"></i>使用定位</span>
+        </button>
+        <div class="rp-region-chips" id="regionChips">
+            <button type="button" class="rp-chip" data-region="JP-TYO">🇯🇵 东京</button>
+            <button type="button" class="rp-chip" data-region="CN-SH">🇨🇳 上海</button>
+            <button type="button" class="rp-chip" data-region="CN-BJ">🇨🇳 北京</button>
+            <button type="button" class="rp-chip" data-region="US-SF">🇺🇸 旧金山</button>
+            <button type="button" class="rp-chip" id="regionLocate"><i class="fa-solid fa-location-arrow" style="font-size:10px"></i>使用定位</button>
         </div>
     </div>
 
@@ -442,15 +458,15 @@ body {
 
     <!-- 操作 -->
     <div class="rp-actions">
-        <button class="rp-btn-skip">稍后完善</button>
-        <button class="rp-btn-confirm">
+        <button type="button" class="rp-btn-skip" id="rpSkip">稍后完善</button>
+        <button type="button" class="rp-btn-confirm" id="rpDone">
             完成 · 进入 GOODFANS
             <i class="fa-solid fa-arrow-right"></i>
         </button>
     </div>
 
     <p class="rp-foot">
-        点击完成代表你已阅读并同意 <a>《用户协议》</a> · <a>《隐私政策》</a>
+        点击完成代表你已阅读并同意 <a href="settings-terms.html?doc=service">《用户协议》</a> · <a href="settings-terms.html?doc=privacy">《隐私政策》</a>
     </p>
 
 </div>
@@ -463,81 +479,89 @@ body {
         <div class="h-sub">影响推荐时区、直播开播提醒等本地化功能</div>
         <div class="search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input placeholder="搜索国家 / 城市" />
+            <input id="regionSearch" placeholder="搜索国家 / 城市" />
         </div>
-        <div class="list">
-            <div class="group-h">最近使用</div>
-            <div class="row active">
-                <span class="flag">🇯🇵</span>
-                <div class="info"><div class="n">日本 · 东京</div><div class="s">Tokyo · UTC+9</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇨🇳</span>
-                <div class="info"><div class="n">中国 · 上海</div><div class="s">Shanghai · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-
-            <div class="group-h">热门城市</div>
-            <div class="row">
-                <span class="flag">🇨🇳</span>
-                <div class="info"><div class="n">中国 · 北京</div><div class="s">Beijing · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇨🇳</span>
-                <div class="info"><div class="n">中国 · 深圳</div><div class="s">Shenzhen · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇨🇳</span>
-                <div class="info"><div class="n">中国 · 广州</div><div class="s">Guangzhou · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇭🇰</span>
-                <div class="info"><div class="n">中国 · 香港</div><div class="s">Hong Kong · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇸🇬</span>
-                <div class="info"><div class="n">新加坡</div><div class="s">Singapore · UTC+8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇺🇸</span>
-                <div class="info"><div class="n">美国 · 纽约</div><div class="s">New York · UTC-5</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇺🇸</span>
-                <div class="info"><div class="n">美国 · 旧金山</div><div class="s">San Francisco · UTC-8</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇬🇧</span>
-                <div class="info"><div class="n">英国 · 伦敦</div><div class="s">London · UTC+0</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
-            <div class="row">
-                <span class="flag">🇰🇷</span>
-                <div class="info"><div class="n">韩国 · 首尔</div><div class="s">Seoul · UTC+9</div></div>
-                <i class="fa-solid fa-circle-check check"></i>
-            </div>
+        <div class="list" id="regionList">
         </div>
     </div>
 </div>
 
 <div class="home-indicator"></div>
 
+<script src="../js/auth-form-kit.js"></script>
 <script>
-const bio = document.getElementById('bio');
-const cnt = document.getElementById('bioCount');
-if (bio && cnt) {
-    const update = () => cnt.textContent = bio.value.length;
-    bio.addEventListener('input', update);
-    update();
-}
+(function () {
+    var K = window.FLAuthForm;
+    var $ = function (id) { return document.getElementById(id); };
+    var nick = $('nick'), trigger = $('regionTrigger'), sheet = $('regionSheet');
+    var region = '', touched = false;
+
+    /* 刚注册进来的是新账号，昵称和简介为空；直接打开本页时保留示例内容 */
+    if (new URLSearchParams(location.search).get('source')) {
+        nick.value = ''; $('bio').value = ''; $('nickHelp').hidden = true;
+    }
+    K.bindCounter($('bio'), $('bioCount'), K.LIMIT.bioMax);
+    K.clearOnInput(nick);
+    nick.addEventListener('input', function () { $('nickHelp').hidden = !K.isNickValid(nick.value); });
+
+    function paintRegion() {
+        var r = K.getRegion(region);
+        $('regionFlag').textContent = r ? r.flag : '';
+        $('regionText').innerHTML = r ? r.name + '<span class="sub">' + r.sub.split(' · ')[1] + ' · 用于本地化时区与推荐</span>' : '请选择所在地区';
+        trigger.classList.toggle('is-empty', !r);
+        document.querySelectorAll('[data-region]').forEach(function (el) {
+            el.classList.toggle('active', el.getAttribute('data-region') === region);
+        });
+    }
+    function setRegion(code, byUser) {
+        if (byUser) touched = true;
+        region = code || '';
+        if (region) K.setError(trigger, '');
+        paintRegion();
+    }
+    function paintList(q) {
+        q = (q || '').trim().toLowerCase();
+        var rows = K.REGIONS.filter(function (r) { return !q || (r.name + r.sub).toLowerCase().indexOf(q) >= 0; });
+        $('regionList').innerHTML = rows.map(function (r) {
+            return '<div class="row" role="button" tabindex="0" data-region="' + r.code + '"><span class="flag">' + r.flag + '</span><div class="info"><div class="n">' + r.name + '</div><div class="s">' + r.sub + '</div></div><i class="fa-solid fa-circle-check check"></i></div>';
+        }).join('') || '<div class="none">没有找到相关地区</div>';
+        paintRegion();
+    }
+    trigger.addEventListener('click', function () { $('regionSearch').value = ''; paintList(); sheet.classList.add('show'); });
+    $('regionSearch').addEventListener('input', function () { paintList(this.value); });
+    $('regionList').addEventListener('click', function (e) {
+        var row = e.target.closest('[data-region]');
+        if (!row) return;
+        setRegion(row.getAttribute('data-region'), true);
+        sheet.classList.remove('show');
+    });
+    $('regionChips').addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-region]');
+        if (chip) setRegion(chip.getAttribute('data-region'), true);
+    });
+    $('regionLocate').addEventListener('click', function () {
+        setRegion('JP-TYO', true);
+        DigitalH5Nav.toast('已定位到日本 · 东京（原型）');
+    });
+    paintRegion();
+    K.detectRegion(function (code) { if (!touched) setRegion(code, false); });
+
+    K.bindAvatar($('rpAvatar'), function (dataUrl) { $('rpAvatar').style.backgroundImage = 'url(' + dataUrl + ')'; $('rpAvatar').style.backgroundBlendMode = 'normal'; });
+
+    function leave() {
+        try { sessionStorage.removeItem('fl_pending_onboard_email'); } catch (e) { /* ignore */ }
+        location.href = 'home.html';
+    }
+    $('rpSkip').addEventListener('click', leave);
+    $('rpSkipTop').addEventListener('click', leave);
+    $('rpDone').addEventListener('click', function () {
+        K.setError(nick, K.isNickValid(nick.value) ? '' : K.TEXT.nickError);
+        K.setError(trigger, region ? '' : K.TEXT.regionError);
+        if (document.querySelector('[aria-invalid="true"]')) { K.focusFirstError(); return; }
+        K.saveRegion(region);
+        leave();
+    });
+})();
 </script>
 
 <script src="../js/digital-h5-nav.js"></script>

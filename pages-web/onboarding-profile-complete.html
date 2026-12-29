@@ -5,33 +5,21 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>完善信息 · 注册后资料</title>
+<title>完善个人资料 · GOODFANS</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="../js-web/fl-theme-boot.js"></script>
 <link rel="stylesheet" href="../css-web/common-web.css">
 <link rel="stylesheet" href="../css-web/prototype-guest-first.css">
 <style>
-.avatar-upload {
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    margin: 0 auto 18px;
-    border: 2px dashed var(--border-strong);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 11px;
-    color: var(--t-tertiary);
-    cursor: pointer;
-    background-size: cover;
-    background-position: center;
-    background-image: url('https://images.unsplash.com/photo-1527980965255-d3b416303d12?auto=format&fit=crop&w=240&q=80');
-}
-.avatar-upload i { font-size: 18px; color: var(--brand-purple); }
+/* 头像：右下角相机角标，同线上 */
+.avatar-uploader { position: relative; display: block; width: 112px; height: 112px; margin: 0 auto 8px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.avatar-uploader input { display: none; }
+.avatar-uploader:focus-visible { outline: 2px solid var(--afk-link); outline-offset: 6px; }
+.avatar-upload { display: block; width: 100%; height: 100%; border-radius: 50%; background: center / cover url('https://images.unsplash.com/photo-1527980965255-d3b416303d12?auto=format&fit=crop&w=240&q=80'); box-shadow: 0 0 0 4px var(--bg-card), 0 0 0 5px var(--border-strong); }
+.avatar-camera { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 14px; box-shadow: 0 6px 16px rgba(236, 72, 153, 0.35); }
+.avatar-uploader:hover .avatar-camera { filter: brightness(1.12); }
 .top-bar {
-    padding: 16px 24px;
+    padding: 16px 150px 16px 24px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
@@ -42,10 +30,13 @@
     top: 0;
     z-index: 50;
 }
+html[data-fl-theme="light"] .top-bar { background: rgba(255,255,255,0.92); }
 .top-bar .brand { font-weight: 900; letter-spacing: -0.3px; display: flex; align-items: center; gap: 10px; }
 .top-bar .brand i { color: var(--brand-purple); }
 </style>
 
+<link rel="stylesheet" href="../css-web/dev-glass-note.css">
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 <link rel="stylesheet" href="../css-web/global-lang-switch.css">
 <script src="../js-web/ui-i18n.js" defer></script>
 <script src="../js-web/global-lang-switch.js" defer></script>
@@ -56,20 +47,24 @@
 <body>
 
 <header class="top-bar">
-<div class="brand"><i class="fa-solid fa-infinity"></i> GOODFANS · <span style="font-size:12px;font-weight:700;color:var(--t-tertiary);">Onboarding</span></div>
+<div class="brand"><img src="../images/brand/goodfans-mark.png" alt="" width="24" height="24" style="border-radius:50%;vertical-align:middle"> GOODFANS · <span style="font-size:12px;font-weight:700;color:var(--t-tertiary);">Onboarding</span></div>
     <button type="button" class="btn btn-secondary" style="padding:8px 14px;border-radius:var(--r-md);font-weight:700;" onclick="FL_finishOnboarding(true)">跳过（原型）</button>
 </header>
 
 <div class="onboard-wrap">
     <div class="onboard-card">
         <div style="text-align:center;margin-bottom:10px;">
-            <div class="avatar-upload"></div>
+            <button type="button" class="avatar-uploader" id="onboardAvatar" aria-label="上传头像" title="上传头像">
+                <span class="avatar-upload"></span>
+                <span class="avatar-camera"><i class="fa-solid fa-camera"></i></span>
+                <input type="file" accept="image/*" tabindex="-1" />
+            </button>
         </div>
-        <h1>完善你的创作者名片</h1>
-        <p class="sub" id="onboardSub">昵称为必填；邮箱与安全绑定可在稍后「设置」补齐。地区字段默认读取 IP 归属（示意）。</p>
+        <h1>完善个人资料</h1>
+        <p class="sub" id="onboardSub">设置昵称和简介，让大家更快认识你。其他信息可稍后在「设置」中补充。</p>
 
         <div id="inviteBoundBanner" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:var(--r-md);background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);font-size:12px;line-height:1.5;color:var(--success-light)">
-            <i class="fa-solid fa-link"></i> 已与邀请人 <strong id="inviteBoundName" style="color:#fff">—</strong> 建立永久关联 · 注册奖励已发放（原型）
+            <i class="fa-solid fa-link"></i> 已与邀请人 <strong id="inviteBoundName" style="color:var(--t-primary)">—</strong> 建立永久关联 · 注册奖励已发放（原型）
         </div>
 
         <div class="gf-field">
@@ -77,28 +72,24 @@
             <input type="text" id="onboardNickname" placeholder="例如：LoopKid" value="" maxlength="20" />
         </div>
         <div class="gf-field">
-            <label>个人简介（选填）</label>
-            <textarea rows="3" placeholder="一句话介绍你的内容与风格…"></textarea>
+            <label for="onboardBio">个人简介（选填）<span class="afk-count" id="onboardBioCount">0/200</span></label>
+            <textarea rows="4" id="onboardBio" placeholder="一句话介绍你的内容与风格…"></textarea>
         </div>
         <div class="gf-field">
-            <label>所在地区（默认 IP）</label>
-            <select>
-                <option>中国 · 上海（基于 IP 推断）</option>
-                <option>中国 · 北京</option>
-                <option>新加坡</option>
-                <option>美国 · 加州</option>
-            </select>
-            <div class="hint">服务端根据访问 IP 预选，可手动修改。</div>
+            <label for="onboardRegion">所在地区</label>
+            <select id="onboardRegion"><option value="">请选择所在地区</option></select>
+            <div class="hint" id="onboardRegionHint" hidden>已根据你的网络位置预选，可修改。</div>
         </div>
 
         <div class="gf-field" id="walletBindOptional">
             <label>邮箱 + 验证码（选填）</label>
-            <input type="email" placeholder="绑定邮箱有助于找回与安全验证" />
-            <div class="hint"><strong>引导文案：</strong>建议你绑定邮箱用于安全提醒与账单通知；也可稍后在「设置 · 安全绑定」完成。</div>
+            <input type="email" id="bindEmail" placeholder="绑定邮箱有助于找回与安全验证" />
+            <div class="hint">建议你绑定邮箱用于安全提醒与账单通知；也可稍后在「设置 · 安全绑定」完成。</div>
             <div class="gf-row2" style="margin-top:10px;">
-                <input type="text" placeholder="验证码" maxlength="6" />
-                <button type="button" class="btn-gf-ghost" style="white-space:nowrap;">获取验证码</button>
+                <input type="text" id="bindCode" placeholder="验证码" maxlength="6" />
+                <button type="button" class="btn-gf-ghost" id="bindSend" style="white-space:nowrap;min-width:118px">获取验证码</button>
             </div>
+            <p class="afk-proto">原型演示验证码 <code>123456</code></p>
         </div>
 
         <button type="button" class="btn-gf-primary" style="margin-top:8px;" onclick="FL_finishOnboarding(false)">
@@ -111,11 +102,24 @@
     配图：Unsplash 头像示例 · 静态原型
 </footer>
 
+<div class="afk-dev">
+    <span class="dev-glass-wrap">
+        <span class="dev-glass-sphere" tabindex="0" aria-describedby="devOnboardTip"><span class="dev-glass-sphere-shine"></span><span class="dev-glass-sphere-txt">To 研发</span></span>
+        <span class="dev-glass-pop" id="devOnboardTip" role="tooltip">
+            <p>对应线上 <code>/register/profile</code>。绑定邮箱只在钱包注册（<code>?source=wallet</code>）时显示。</p>
+            <p>地区由接口按 IP 返回，对不上选项、失败或超过 3 秒就留空。</p>
+            <p><a href="?source=email&amp;ip=ok">识别成功</a> · <a href="?source=email&amp;ip=fail">识别失败</a> · <a href="?source=email&amp;ip=slow">超过 3 秒</a></p>
+            <p>两端保存相同的地区编码，如 <code>JP-TYO</code>。</p>
+        </span>
+    </span>
+</div>
+
+<script src="../js/auth-form-kit.js"></script>
 <script>
 (function () {
+    var K = window.FLAuthForm;
     var source = new URLSearchParams(location.search).get('source') || 'wallet';
     var bindField = document.getElementById('walletBindOptional');
-    var sub = document.getElementById('onboardSub');
     var nickInput = document.getElementById('onboardNickname');
     var pendingEmail = '';
     try {
@@ -131,9 +135,6 @@
 
     if (source === 'email' && bindField) {
         bindField.style.display = 'none';
-        if (sub) {
-            sub.textContent = '昵称为必填；邮箱注册用户可稍后在「设置」补充安全绑定。地区字段默认读取 IP 归属（示意）。';
-        }
     }
     if (new URLSearchParams(location.search).get('invite') === 'bound') {
         var banner = document.getElementById('inviteBoundBanner');
@@ -145,11 +146,44 @@
         } catch (e) {}
     }
 
+    var bio = document.getElementById('onboardBio');
+    var region = document.getElementById('onboardRegion');
+    var regionHint = document.getElementById('onboardRegionHint');
+    var regionTouched = false;
+    K.bindCounter(bio, document.getElementById('onboardBioCount'), K.LIMIT.bioMax);
+    [nickInput, region].forEach(K.clearOnInput);
+    K.REGIONS.forEach(function (r) { region.add(new Option(r.name, r.code)); });
+    region.addEventListener('change', function () { regionTouched = true; regionHint.hidden = true; });
+    K.detectRegion(function (code, fromIp) {
+        if (regionTouched) return;
+        region.value = code;
+        regionHint.hidden = !fromIp;
+    });
+
+    var avatar = '';
+    K.bindAvatar(document.getElementById('onboardAvatar'), function (dataUrl) {
+        avatar = dataUrl;
+        document.querySelector('.avatar-upload').style.backgroundImage = 'url(' + dataUrl + ')';
+    });
+
+    var bindEmail = document.getElementById('bindEmail');
+    var bindCode = document.getElementById('bindCode');
+    [bindEmail, bindCode].forEach(K.clearOnInput);
+    K.codeButton({
+        btn: document.getElementById('bindSend'), email: bindEmail, code: bindCode,
+        validate: function () {
+            K.setError(bindEmail, K.isEmail(bindEmail.value) ? '' : K.TEXT.emailError);
+            return K.isEmail(bindEmail.value);
+        }
+    });
+
     window.FL_finishOnboarding = function (skip) {
         var name = nickInput ? nickInput.value.trim() : '';
-        if (!skip && !name) {
-            alert('请填写昵称');
-            return;
+        if (!skip) {
+            K.setError(nickInput, K.isNickValid(name) ? '' : K.TEXT.nickError);
+            K.setError(region, region.value ? '' : K.TEXT.regionError);
+            if (document.querySelector('[aria-invalid="true"]')) { K.focusFirstError(); return; }
+            K.saveRegion(region.value);
         }
         if (window.GoodfansAuth && pendingEmail) {
             if (!window.GoodfansAuth.isLoggedIn()) {
@@ -159,6 +193,9 @@
             }
         } else if (name && window.GoodfansAuth) {
             window.GoodfansAuth.updateProfile({ name: name, isNewUser: false });
+        }
+        if (!skip && window.GoodfansAuth) {
+            window.GoodfansAuth.updateProfile({ avatar: avatar || null, bio: bio.value.trim() || null, location: K.getRegion(region.value).name });
         }
         try { sessionStorage.removeItem('fl_pending_onboard_email'); } catch (e) {}
         location.href = 'home.html';

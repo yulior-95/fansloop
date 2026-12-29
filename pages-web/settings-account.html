@@ -255,6 +255,7 @@
 .save-bar { position: sticky; bottom: 0; padding: 14px 22px; background: linear-gradient(180deg, rgba(11,11,20,0), rgba(11,11,20,0.95) 30%); display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; backdrop-filter: blur(12px); border-top: 1px solid var(--border); border-radius: 0 0 var(--r-lg) var(--r-lg); }
 </style>
 
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 <link rel="stylesheet" href="../css-web/global-lang-switch.css">
 <script src="../js-web/ui-i18n.js" defer></script>
 <script src="../js-web/global-lang-switch.js" defer></script>
@@ -397,8 +398,8 @@
                         <div class="form-row">
                             <div class="label">昵称<span class="req">*</span><div class="desc">2-20 个字符，可包含 emoji</div></div>
                             <div class="control">
-                                <input type="text" value="Luna 🌙">
-                                <div class="help"><span><i class="fa-solid fa-circle-check" style="color:var(--success-light)"></i> 昵称可用</span><span>5/20</span></div>
+                                <input type="text" id="saName" value="Luna 🌙">
+                                <div class="help"><span><i class="fa-solid fa-circle-check" style="color:var(--success-light)"></i> 昵称可用</span><span id="saNameCount"></span></div>
                             </div>
                         </div>
                         <div class="form-row">
@@ -409,11 +410,11 @@
                             </div>
                         </div>
                         <div class="form-row">
-                            <div class="label">个人简介<div class="desc">最多 160 字，支持 emoji 与简单 Markdown</div></div>
+                            <div class="label">个人简介<div class="desc">最多 200 字，支持 emoji 与简单 Markdown</div></div>
                             <div class="control">
-                                <textarea>📷 摄影 · 🌍 旅行 · ☁️ 把云朵装进口袋
+                                <textarea id="saBio">📷 摄影 · 🌍 旅行 · ☁️ 把云朵装进口袋
 正在记录富士山的每一天，喜欢请打个招呼～</textarea>
-                                <div class="help"><span>支持 #话题 与 @ 提及</span><span>62/160</span></div>
+                                <div class="help"><span>支持 #话题 与 @ 提及</span><span id="saBioCount"></span></div>
                             </div>
                         </div>
                         <div class="form-row" id="creatorTaxRow">
@@ -601,5 +602,15 @@
 <script src="../js-web/settings-logout.js"></script>
 <script src="../js-web/page-back-nav.js"></script>
 <script src="../js-web/web-icons.js"></script>
+<script src="../js/auth-form-kit.js"></script>
+<script>
+(function () {
+    var K = window.FLAuthForm;
+    var name = document.getElementById('saName');
+    K.bindCounter(name, document.getElementById('saNameCount'), K.LIMIT.nickMax);
+    K.bindCounter(document.getElementById('saBio'), document.getElementById('saBioCount'), K.LIMIT.bioMax);
+    name.addEventListener('input', function () { K.setError(name, K.isNickValid(name.value) ? '' : K.TEXT.nickError); });
+})();
+</script>
 </body>
 </html>

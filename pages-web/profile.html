@@ -486,6 +486,7 @@
 <link rel="stylesheet" href="../css-web/home-points.css">
 <link rel="stylesheet" href="../css-web/profile-points.css">
 
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 <link rel="stylesheet" href="../css-web/global-lang-switch.css">
 <script src="../js-web/ui-i18n.js" defer></script>
 <script src="../js-web/global-lang-switch.js" defer></script>
@@ -1401,8 +1402,8 @@
     <div class="sh-panel">
         <div class="sh-head">编辑资料 <button type="button" class="sh-close" data-close="sheetEdit"><i class="fa-solid fa-xmark"></i></button></div>
         <div class="sh-body">
-            <div class="field"><label>昵称</label><input type="text" value="Luna 🌙" maxlength="20" /></div>
-            <div class="field"><label>简介</label><textarea>📷 旅行 / 美食 / 慢生活 摄影师｜📍现居东京</textarea></div>
+            <div class="field"><label for="peName">昵称 <span class="afk-count" id="peNameCount"></span></label><input type="text" id="peName" value="Luna 🌙" maxlength="20" /></div>
+            <div class="field"><label for="peBio">简介 <span class="afk-count" id="peBioCount"></span></label><textarea id="peBio">📷 旅行 / 美食 / 慢生活 摄影师｜📍现居东京</textarea></div>
             <div class="field"><label>个人站点</label><input type="text" value="https://luna.studio" /></div>
         </div>
         <div class="sh-actions">
@@ -1559,6 +1560,7 @@
     </div>
 </aside>
 
+<script src="../js/auth-form-kit.js"></script>
 <script>
 (function () {
     const tabs = document.querySelectorAll('#profileTabs .tb');
@@ -1624,7 +1626,34 @@
         });
     });
 
+    const K = window.FLAuthForm;
+    const peName = document.getElementById('peName');
+    const peBio = document.getElementById('peBio');
+    const homeBio = document.querySelector('.ph-row .info .bio');
+    const paintName = K.bindCounter(peName, document.getElementById('peNameCount'), K.LIMIT.nickMax);
+    const paintBio = K.bindCounter(peBio, document.getElementById('peBioCount'), K.LIMIT.bioMax);
+    K.clearOnInput(peName);
+    document.getElementById('btnEditProfile').addEventListener('click', () => {
+        const user = window.GoodfansAuth && window.GoodfansAuth.getUser();
+        if (user && user.name) peName.value = user.name;
+        if (homeBio) peBio.value = homeBio.textContent.trim();
+        K.setError(peName, '');
+        paintName();
+        paintBio();
+    });
     document.getElementById('btnSaveProfile').addEventListener('click', () => {
+        if (!K.isNickValid(peName.value)) {
+            K.setError(peName, K.TEXT.nickError);
+            peName.focus();
+            return;
+        }
+        if (homeBio) {
+            homeBio.textContent = peBio.value.trim() || '这个人很神秘，还没有填写简介。';
+            homeBio.classList.remove('bio--placeholder');
+        }
+        if (window.GoodfansAuth && window.GoodfansAuth.isLoggedIn()) {
+            window.GoodfansAuth.updateProfile({ name: peName.value.trim(), bio: peBio.value.trim() });
+        }
         showToast('资料已更新（原型）');
         closeSheet('sheetEdit');
     });
