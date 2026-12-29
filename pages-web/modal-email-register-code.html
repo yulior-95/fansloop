@@ -4,18 +4,105 @@
 <script src="../js/force-http-preview.js"></script>
 
 <meta charset="UTF-8">
-<title>跳转 · 邮箱注册</title>
-<script>
-(function () {
-    var q = new URLSearchParams(location.search);
-    var url = 'modal-login-main.html?tab=email&mode=register';
-    if (q.get('ref')) url += '&ref=' + encodeURIComponent(q.get('ref'));
-    location.replace(url);
-})();
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>邮箱注册 · GOODFANS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="../js-web/fl-theme-boot.js"></script>
+<link rel="stylesheet" href="../css-web/common-web.css">
+<link rel="stylesheet" href="../css-web/prototype-guest-first.css">
+<link rel="stylesheet" href="../css-web/auth-wizard-modal.css">
+<link rel="stylesheet" href="../css-web/invite-referral.css">
+<link rel="stylesheet" href="../css-web/global-lang-switch.css">
+<link rel="stylesheet" href="../css-web/dev-glass-note.css">
+<link rel="stylesheet" href="../css/auth-form-kit.css">
+<script src="../js-web/ui-i18n.js" defer></script>
+<script src="../js-web/global-lang-switch.js" defer></script>
+<script src="../js-web/user-prototype-registry.js"></script>
+<script src="../js-web/user-assets-store.js"></script>
+<script src="../js-web/auth-session.js"></script>
 </head>
 <body>
-<p>已合并至 <a href="modal-login-main.html?tab=email&mode=register">登录 / 注册一体</a>，正在跳转…</p>
+<div class="gf-modal-root">
+    <div class="gf-modal auth-wizard-modal">
+        <div class="gf-modal-head" style="padding-bottom:10px;">
+            <div class="aw-brand">
+                <img class="aw-logo" src="../images/brand/goodfans-mark.png" alt="GOODFANS">
+                <div><div class="aw-title">邮箱注册</div><p class="aw-head-sub">钱包注册/登录一体 · 邮箱验证码注册</p></div>
+            </div>
+            <a href="guest-home.html" class="close-x" title="关闭"><i class="fa-solid fa-xmark"></i></a>
+        </div>
+
+        <nav class="gf-tabs-fixed" aria-label="登录方式">
+            <a class="tab" href="modal-login-main.html">钱包登录 / 注册</a>
+            <span class="tab active">邮箱注册</span>
+        </nav>
+
+        <div class="auth-email-panel">
+            <form class="gf-modal-body-inner" id="regForm" style="padding-top:14px" novalidate>
+                <div class="gf-field">
+                    <label for="regEmail">邮箱</label>
+                    <input type="email" id="regEmail" placeholder="邮箱地址" autocomplete="email" />
+                </div>
+                <div class="gf-field">
+                    <label for="regOtp">验证码 <span style="color:var(--danger-light)">*</span></label>
+                    <div class="gf-row2">
+                        <input type="text" id="regOtp" placeholder="请输入 6 位验证码" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
+                        <button type="button" class="btn-gf-ghost" id="btnRegSendOtp" style="white-space:nowrap;min-width:118px">获取验证码</button>
+                    </div>
+                    <p class="afk-proto">原型演示验证码 <code>123456</code></p>
+                </div>
+                <div class="gf-field">
+                    <label for="regPwd">登录密码 <span style="color:var(--danger-light)">*</span></label>
+                    <div class="afk-pwd">
+                        <input type="password" id="regPwd" autocomplete="new-password" />
+                        <button type="button" class="afk-eye" id="btnRegEye" aria-label="显示密码" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+                    </div>
+                </div>
+                <div class="gf-field">
+                    <label for="regInviteCode">邀请码（选填）</label>
+                    <input type="text" id="regInviteCode" placeholder="例如 LUNA-8K3F" maxlength="16" autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase" />
+                    <div class="hint" id="regInviteHint">填写有效邀请码后，注册成功会建立邀请关联；也可以留空注册。</div>
+                    <div id="regInviteValid" class="invite-field-valid"></div>
+                    <div id="regInviteErr" class="invite-field-err"></div>
+                </div>
+                <div id="regErr"></div>
+                <button type="submit" class="btn-gf-primary" id="btnEmailRegDone" style="width:100%"><i class="fa-solid fa-check"></i> 验证并完成注册</button>
+                <p class="afk-legal">继续即表示同意<a href="settings-terms.html?doc=service" target="_blank" rel="noopener">《服务条款》</a>与<a href="settings-terms.html?doc=privacy" target="_blank" rel="noopener">《隐私政策》</a></p>
+                <div class="auth-login-links" style="justify-content:center"><span>已有账号？<a href="modal-email-login-password.html" id="linkGoLogin">去登录</a></span></div>
+            </form>
+
+            <div id="regAlreadyOverlay" class="auth-unreg-overlay" role="dialog" aria-modal="true" aria-labelledby="regAlreadyTitle">
+                <div class="sheet">
+                    <h3 id="regAlreadyTitle"><i class="fa-solid fa-circle-info" style="color:var(--info-light,#93C5FD);margin-right:6px"></i>邮箱已注册</h3>
+                    <p>该邮箱已绑定 GOODFANS 账号，是否前往邮箱登录？</p>
+                    <div class="dialog-actions">
+                        <button type="button" class="btn-gf-ghost" id="btnAlreadyCancel">取消</button>
+                        <button type="button" class="btn-gf-primary" id="btnAlreadyLogin">去登录</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="afk-dev" data-i18n-exclude>
+    <span class="dev-glass-wrap">
+        <span class="dev-glass-sphere" tabindex="0" aria-describedby="devRegTip"><span class="dev-glass-sphere-shine"></span><span class="dev-glass-sphere-txt">To 研发</span></span>
+        <span class="dev-glass-pop" id="devRegTip" role="tooltip">
+            <p>对应线上 <code>/register/email-code</code>。演示验证码 <code>123456</code>。</p>
+            <p>邮箱后缀不支持：<code>test@mycompany.com</code>；邮箱已注册：<code>registered@gmail.com</code>；发送失败：<code>fail@gmail.com</code>。</p>
+            <p>邮箱始终可改；改动后清空验证码、停止倒计时，按钮回到「获取验证码」。发送中邮箱暂不可编辑。</p>
+            <p>注册成功后回到邮箱登录页再输密码（线上现状，本次不改）。</p>
+            <button type="button" id="btnResetDemo">清除演示账号记录</button>
+        </span>
+    </span>
+</div>
+<script src="../js-web/risk-whitelist-store.js"></script>
+<script src="../js-web/invite-reward-config.js"></script>
+<script src="../js-web/invite-register-flow.js"></script>
+<script src="../js/auth-form-kit.js"></script>
+<script src="../js-web/auth-email-register.js"></script>
 <script src="../js-web/page-back-nav.js"></script>
+<script src="../js-web/web-icons.js"></script>
 </body>
 </html>

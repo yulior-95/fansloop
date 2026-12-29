@@ -1,0 +1,79 @@
+/* 注册 / 登录 / 资料编辑 · 两端共用样式（配合 js/auth-form-kit.js） */
+:root { --afk-danger: #FCA5A5; --afk-danger-line: #F87171; --afk-link: #C084FC; }
+html[data-fl-theme="light"], html[data-theme="light"] { --afk-danger: #B91C1C; --afk-danger-line: #DC2626; --afk-link: #7C3AED; }
+
+.afk-err { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--afk-danger); }
+.afk-invalid input[aria-invalid="true"]:not([type="checkbox"]),
+.afk-invalid textarea[aria-invalid="true"],
+.afk-invalid select[aria-invalid="true"],
+.afk-invalid button[aria-invalid="true"],
+.afk-invalid .form-input-group { border-color: var(--afk-danger-line) !important; }
+.afk-invalid .form-input-group input[aria-invalid="true"] { border-color: transparent !important; }
+
+.afk-pwd { position: relative; }
+.afk-pwd input { padding-right: 44px !important; }
+.afk-eye {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; border: 0; background: none; cursor: pointer;
+    color: var(--t-tertiary, var(--text-tertiary)); font-size: 14px;
+}
+.form-input-group .afk-eye { position: static; transform: none; margin-right: -10px; }
+/* H5 浅色：带按钮的输入框由外框显示聚焦，里面不再加光晕；:not(#_) 用来压过主题里的 !important */
+html[data-theme="light"] .form-input-group .form-input:not(#_):focus { box-shadow: none !important; background: transparent !important; }
+.afk-eye:focus-visible { outline: 2px solid var(--afk-link); border-radius: 6px; }
+
+.afk-legal { margin-top: 12px; text-align: center; font-size: 11.5px; line-height: 1.55; color: var(--t-tertiary, var(--text-tertiary)); }
+.afk-legal a, .aw-foot-note a, .foot-note a { color: var(--afk-link); font-weight: 600; text-decoration: none; }
+.afk-legal a:hover, .aw-foot-note a:hover, .foot-note a:hover { text-decoration: underline; }
+
+.afk-count { float: right; font-size: 11.5px; font-weight: 500; color: var(--t-tertiary, var(--text-tertiary)); letter-spacing: 0; }
+.afk-count-row { margin-top: 4px; text-align: right; font-size: 11.5px; color: var(--t-tertiary, var(--text-tertiary)); }
+
+
+/* 弹窗外的「To 研发」：不放进登录卡片 */
+.afk-dev { position: fixed; right: 18px; bottom: 18px; z-index: 500; }
+.afk-dev .dev-glass-pop { left: auto; right: 0; transform: none; text-align: left; }
+.afk-dev .dev-glass-wrap:hover .dev-glass-pop, .afk-dev .dev-glass-wrap:focus-within .dev-glass-pop { transform: none; }
+.afk-dev .dev-glass-pop::after { left: auto; right: 14px; transform: none; }
+/* 填上球和气泡之间的空隙，鼠标移过去气泡不消失 */
+.afk-dev .dev-glass-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; }
+.afk-dev .dev-glass-pop code { font-family: ui-monospace, monospace; color: #FCD34D; }
+.afk-dev .dev-glass-pop p { margin: 0 0 6px; }
+.afk-dev .dev-glass-pop button { margin: 2px 8px 0 0; padding: 0; border: 0; background: none; color: #C084FC; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.afk-risk { display: none; } .afk-risk.show { display: inline; font-weight: 700; color: #FCD34D; }
+.afk-dev .dev-glass-pop { color: rgba(255, 255, 255, 0.86); border-color: rgba(255, 255, 255, 0.2); text-transform: none; letter-spacing: 0; }
+.afk-dev .dev-glass-pop a { color: #C084FC; font-weight: 700; }
+/* H5：留在 375×812 手机框内 */
+.afk-dev--h5 { position: absolute; right: 12px; bottom: 26px; z-index: 50; }
+.afk-dev--h5 .dev-glass-pop { max-width: 260px; }
+
+button.get-code { border: 0; background: none; padding: 8px 0; font-size: 13px; white-space: nowrap; }
+.form-input-group .suffix button.get-code:disabled { color: var(--text-tertiary); cursor: default; }
+.form-input-group > .form-input { min-width: 0; }
+/* H5 提示条：桌面预览时也留在手机框内（body 即 375×812 手机框） */
+html body > .da-toast.da-toast { position: absolute !important; }
+/* 气泡向下展开：研发球放在页面上半部分时用 */
+.afk-dev--top { top: 24px; right: 0; bottom: auto; }
+.afk-dev--top .dev-glass-pop { top: calc(100% + 10px); bottom: auto; }
+.afk-dev--top .dev-glass-pop::after { top: -12px; bottom: auto; border-top-color: transparent; border-bottom-color: rgba(22, 22, 34, 0.96); }
+.afk-dev--top .dev-glass-pop::before { top: -14px; bottom: auto; }
+html[data-fl-theme="light"] .afk-dev .dev-glass-sphere-txt { color: #3B0764; text-shadow: none; }
+/* 密码强度条（H5 注册，同线上） */
+.afk-strength .bars { display: flex; gap: 6px; margin-top: 8px; }
+.afk-strength .bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+html[data-theme="light"] .afk-strength .bars span { background: rgba(15, 23, 42, 0.14); }
+.afk-strength .bars span.active, html[data-theme="light"] .afk-strength .bars span.active { background: var(--brand-gradient); }
+.afk-strength p { margin: 6px 0 0; font-size: 11px; color: var(--text-tertiary); }
+/* 原型演示提示：演示密码、验证码、模拟按钮。只在原型里有，研发不实现 */
+:root { --afk-proto: #FCD34D; --afk-proto-text: rgba(255, 255, 255, 0.72); }
+html[data-fl-theme="light"], html[data-theme="light"] { --afk-proto: #92400E; --afk-proto-text: #57534E; }
+.afk-proto { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--afk-proto-text); }
+.afk-proto code { padding: 1px 6px; border-radius: 4px; background: rgba(245, 158, 11, 0.14); color: var(--afk-proto); font: 700 11.5px ui-monospace, monospace; }
+.afk-proto button { padding: 2px 0; border: 0; background: none; color: var(--afk-link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.afk-sim { margin-top: 14px; padding: 12px; border: 1px dashed rgba(245, 158, 11, 0.55); border-radius: 12px; text-align: center; }
+.afk-sim > button { width: 100%; min-height: 42px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #7C3AED, #C026D3); color: #fff; font: 700 14px/1.4 inherit; font-family: inherit; cursor: pointer; }
+.afk-sim .afk-proto { margin: 0 0 8px; }
+/* 邀请码校验结果：H5 深色没有这几个变量，这里补上 */
+.app-content .invite-field-valid { border-radius: 10px; color: #6EE7B7; }
+html[data-theme="light"] .invite-field-valid { color: #047857; }
+.app-content .invite-field-err { color: var(--afk-danger); }

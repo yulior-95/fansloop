@@ -29,7 +29,7 @@
             validBox.classList.add('show');
             validBox.innerHTML =
                 '<div class="mini-av" style="background-image:url(\'' + inv.inviterAvatar + '\')"></div>' +
-                '<div><strong style="color:#fff;">' + inv.inviterName + '</strong> · 邀请码有效<br>' +
+                '<div><strong>' + inv.inviterName + '</strong> · 邀请码有效<br>' +
                 '<span style="opacity:0.85;">注册成功后将建立永久关联，不可自行解除</span></div>';
         }
 

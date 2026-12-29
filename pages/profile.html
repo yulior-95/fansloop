@@ -889,6 +889,7 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
 }
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 <link rel="stylesheet" href="../css/profile-works-h5.css">
 <link rel="stylesheet" href="../css-web/profile-creator-cert.css">
 </head>
@@ -1468,10 +1469,12 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
                 <div class="field">
                     <label for="pfEditName">昵称</label>
                     <input id="pfEditName" type="text" maxlength="20" placeholder="2–20 个字符，可包含 emoji" autocomplete="nickname">
+                    <div class="afk-count-row" id="pfEditNameCount"></div>
                 </div>
                 <div class="field">
                     <label for="pfEditBio">简介</label>
-                    <textarea id="pfEditBio" maxlength="160" placeholder="📷 摄影 · 🌍 旅行 · 支持 #话题 与 @ 提及"></textarea>
+                    <textarea id="pfEditBio" maxlength="200" placeholder="📷 摄影 · 🌍 旅行 · 支持 #话题 与 @ 提及"></textarea>
+                    <div class="afk-count-row" id="pfEditBioCount"></div>
                 </div>
                 <div class="field">
                     <label for="pfEditSite">个人站点</label>
@@ -1550,6 +1553,7 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
 <script src="../js-web/profile-owned-digital.js?v=3"></script>
 <script src="../js-web/mall-vouchers-store.js"></script>
 <script src="../js-web/mall-benefits-scenes.js"></script>
+<script src="../js/auth-form-kit.js"></script>
 <script>
 (function () {
     function toast(msg) {
@@ -1581,6 +1585,14 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
     var pfNameText = document.getElementById('pfNameText');
     if (pfNameText && pfNameText.textContent) pfNameText.setAttribute('title', pfNameText.textContent.trim());
     var pfBioText = document.getElementById('pfBioText');
+    var AFK = window.FLAuthForm;
+    var paintEditName = AFK.bindCounter(pfEditName, document.getElementById('pfEditNameCount'), AFK.LIMIT.nickMax);
+    var paintEditBio = AFK.bindCounter(pfEditBio, document.getElementById('pfEditBioCount'), AFK.LIMIT.bioMax);
+    AFK.clearOnInput(pfEditName);
+    // 演示：已有 21–24 字昵称的老用户
+    if (pfNameText && new URLSearchParams(location.search).get('longname') === '1') {
+        window.addEventListener('load', function () { pfNameText.textContent = '东京清晨五点的光与没有人的街道摄影师露娜日记本'; });
+    }
     var pfInviteOvl = document.getElementById('pfInviteOvl');
     var pfPointsOvl = document.getElementById('pfPointsOvl');
     var pfToolInvite = document.getElementById('pfToolInvite');
@@ -1633,6 +1645,9 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
             var bioRaw = (pfBioText ? pfBioText.textContent : '').trim();
             pfEditBio.value = bioRaw === '这个人很神秘，还没有填写简介。' ? '' : bioRaw;
         }
+        AFK.setError(pfEditName, '');
+        paintEditName();
+        paintEditBio();
         if (pfEditSite) pfEditSite.value = readProfileSite();
         if (window.FLProfileCoverSync && window.FLProfileCoverSync.apply) window.FLProfileCoverSync.apply();
         open(pfEditOvl);
@@ -1661,8 +1676,11 @@ body.page-profile-h5 #pfSectionMyContent { scroll-margin-top: 8px; }
         var name = pfEditName ? pfEditName.value.trim() : '';
         var bio = pfEditBio ? pfEditBio.value.trim() : '';
         var site = pfEditSite ? pfEditSite.value.trim() : '';
-        if (!name) return toast('请输入昵称');
-        if (name.length < 2) return toast('昵称至少 2 个字符');
+        if (!AFK.isNickValid(name)) {
+            AFK.setError(pfEditName, AFK.TEXT.nickError);
+            pfEditName.focus();
+            return;
+        }
         if (pfNameText) {
             pfNameText.textContent = name;
             pfNameText.setAttribute('title', name);

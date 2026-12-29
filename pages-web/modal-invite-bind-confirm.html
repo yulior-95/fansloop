@@ -17,13 +17,13 @@
 </head>
 <body>
 <div class="gf-modal-root">
-    <div class="gf-modal invite-bind-sheet" style="max-width:400px">
+    <div class="gf-modal inv-bind-sheet" style="max-width:400px">
         <div class="gf-modal-head">
             <div>
                 <h2 style="font-size:16px;font-weight:800">确认邀请关联</h2>
                 <p style="font-size:11px;color:var(--t-tertiary);margin-top:4px">注册前二次确认 · 关联不可取消</p>
             </div>
-            <a href="modal-email-register-code.html" class="close-x"><i class="fa-solid fa-xmark"></i></a>
+            <a href="modal-email-register-code.html" class="close-x" data-back-register><i class="fa-solid fa-xmark"></i></a>
         </div>
         <div class="gf-modal-body">
             <div class="inviter-preview">
@@ -36,10 +36,11 @@
                 <i class="fa-solid fa-lock"></i> 确认注册后，你将与上述用户建立<strong>永久邀请关联</strong>，平台不支持用户自行解绑或更换邀请人。请核对邀请码无误。
             </div>
             <button type="button" class="btn-gf-primary" id="btnConfirmBind" style="width:100%"><i class="fa-solid fa-check"></i> 确认并完成注册</button>
-            <button type="button" class="btn-gf-ghost" style="width:100%;margin-top:8px" onclick="location.href='modal-email-register-code.html'">返回修改邀请码</button>
+            <button type="button" class="btn-gf-ghost" style="width:100%;margin-top:8px" data-back-register>返回修改邀请码</button>
         </div>
     </div>
 </div>
+<script src="../js/auth-form-kit.js"></script>
 <script src="../js-web/invite-reward-config.js"></script>
 <script>
 (function () {
@@ -57,6 +58,13 @@
         document.getElementById('bindInviterAv').style.backgroundImage = "url('" + inv.inviterAvatar + "')";
     });
 
+    document.querySelectorAll('[data-back-register]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            location.href = 'modal-email-register-code.html?restore=1';
+        });
+    });
+
     document.getElementById('btnConfirmBind').addEventListener('click', function () {
         try {
             localStorage.setItem('fl_invite_relation', JSON.stringify({
@@ -65,7 +73,16 @@
                 boundAt: new Date().toISOString()
             }));
         } catch (e) {}
-        location.href = 'onboarding-profile-complete.html?source=email&invite=bound';
+        // 邮箱注册：确认后才算注册完成，回到邮箱登录页（同线上）
+        var pending = {};
+        try { pending = JSON.parse(sessionStorage.getItem('fl_pending_register') || '{}'); } catch (e) {}
+        if (!pending.email) {
+            location.href = 'onboarding-profile-complete.html?source=email&invite=bound';
+            return;
+        }
+        window.FLAuthForm.completeRegister(pending.email, pending.pwd);
+        try { sessionStorage.removeItem('fl_pending_register'); } catch (e) {}
+        location.href = 'modal-email-login-password.html?invite=bound&email=' + encodeURIComponent(pending.email);
     });
 })();
 </script>

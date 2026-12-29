@@ -44,7 +44,7 @@
     function riskKindFromUrl() {
         try {
             var p = new URLSearchParams(location.search).get('risk');
-            if (!p || p === '1' || p === 'true') return 'new';
+            if (p === '1' || p === 'true') return 'new';
             if (REASONS[p]) return p;
         } catch (e) { /* ignore */ }
         return null;

@@ -5,7 +5,7 @@
     var STORAGE_KEY = 'fl_security_contact_v1';
     var PWD_KEY = 'fl_security_login_pwd_v1';
     var PWD_CHANGED_KEY = 'fl_security_pwd_changed_at';
-    var DEFAULT_PWD = 'GOODFANS2024!';
+    var DEFAULT_PWD = 'abcd1234';
 
     var DEFAULT_CONTACT = {
         primaryEmail: 'luna@goodfans.io',
@@ -873,12 +873,11 @@
             ok = false;
         }
 
-        var level = scorePassword(newer);
         if (!newer) {
             showFieldError(errNew, pwdNew.closest('.control'), '请输入新密码');
             ok = false;
-        } else if (newer.length < 12 || level < 3) {
-            showFieldError(errNew, pwdNew.closest('.control'), '至少 12 位，且需含大小写、数字与符号');
+        } else if (!window.FLAuthForm.isPwdValid(newer)) {
+            showFieldError(errNew, pwdNew.closest('.control'), window.FLAuthForm.TEXT.pwdError);
             ok = false;
         } else if (newer === current) {
             showFieldError(errNew, pwdNew.closest('.control'), '新密码不能与当前密码相同');
@@ -1080,7 +1079,15 @@
             if (e.target === contactModal) closeContactModal();
         });
 
-        if (pwdNew) pwdNew.addEventListener('input', updatePwdStrength);
+        if (pwdNew) {
+            pwdNew.addEventListener('input', updatePwdStrength);
+            pwdNew.addEventListener('input', function () { clearFieldError(errNew, pwdNew.closest('.control')); });
+            pwdNew.addEventListener('blur', function () {
+                if (pwdNew.value && !window.FLAuthForm.isPwdValid(pwdNew.value)) {
+                    showFieldError(errNew, pwdNew.closest('.control'), window.FLAuthForm.TEXT.pwdError);
+                }
+            });
+        }
         if (btnPwdSave) btnPwdSave.addEventListener('click', savePassword);
         if (btnPwdCancel) btnPwdCancel.addEventListener('click', resetPwdForm);
         bindPwdToggles();

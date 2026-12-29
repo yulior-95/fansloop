@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>注册登录优化需求文档 · GOODFANS</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #f59e0b;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.badge-h5 { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; max-height: 420px; overflow: auto; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; color: var(--muted); }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+article h2 { font-size: 19px; font-weight: 700; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 15px; font-weight: 700; margin: 20px 0 10px; color: #fde68a; }
+article p, article li { font-size: 14px; color: var(--muted); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); color: var(--text); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article pre { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; color: #e9d5ff; line-height: 1.45; border: 1px solid var(--border); white-space: pre; }
+article a { color: #93c5fd; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(245,158,11,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+article strong { color: #fff; }
+footer a { color: #93c5fd; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>注册登录优化需求文档</h1>
+    <p>由 <a href="signup-login-requirements.md">signup-login-requirements.md</a> 导出，请改 Markdown 后重新导出，不要直接改本页。</p>
+    <span class="badge">注册登录</span>
+    <span class="badge badge-web">Web</span>
+    <span class="badge badge-h5">H5</span>
+</header>
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+<li><a href="#s1-一-目标与范围">一、目标与范围</a></li>
+<li style="margin-left:12px"><a href="#s2-1-1-问题">1.1 问题</a></li>
+<li style="margin-left:12px"><a href="#s3-1-2-本次要做">1.2 本次要做</a></li>
+<li style="margin-left:12px"><a href="#s4-1-3-不做">1.3 不做</a></li>
+<li><a href="#s5-二-角色与页面">二、角色与页面</a></li>
+<li><a href="#s6-三-注册页">三、注册页</a></li>
+<li style="margin-left:12px"><a href="#s7-3-1-邮箱可以修改-r1">3.1 邮箱可以修改（R1）</a></li>
+<li style="margin-left:12px"><a href="#s8-3-2-验证码按钮-r2">3.2 验证码按钮（R2）</a></li>
+<li style="margin-left:12px"><a href="#s9-3-3-协议说明-r3">3.3 协议说明（R3）</a></li>
+<li style="margin-left:12px"><a href="#s10-3-4-密码显示与错误位置-r4">3.4 密码显示与错误位置（R4）</a></li>
+<li><a href="#s11-四-密码规则-r5">四、密码规则（R5）</a></li>
+<li style="margin-left:12px"><a href="#s12-4-1-统一规则">4.1 统一规则</a></li>
+<li style="margin-left:12px"><a href="#s13-4-2-各页现状与改法">4.2 各页现状与改法</a></li>
+<li style="margin-left:12px"><a href="#s14-4-3-提示">4.3 提示</a></li>
+<li style="margin-left:12px"><a href="#s15-4-4-找回密码的确认新密码">4.4 找回密码的确认新密码</a></li>
+<li><a href="#s16-五-简介与昵称">五、简介与昵称</a></li>
+<li style="margin-left:12px"><a href="#s17-5-1-简介最多-200-字-r6">5.1 简介最多 200 字（R6）</a></li>
+<li style="margin-left:12px"><a href="#s18-5-2-昵称-2-20-字-r7">5.2 昵称 2–20 字（R7）</a></li>
+<li><a href="#s19-六-完善资料页">六、完善资料页</a></li>
+<li style="margin-left:12px"><a href="#s20-6-1-文案-r8">6.1 文案（R8）</a></li>
+<li style="margin-left:12px"><a href="#s21-6-2-地区预选-r9">6.2 地区预选（R9）</a></li>
+<li style="margin-left:12px"><a href="#s22-6-3-钱包注册后完善资料-r11">6.3 钱包注册后完善资料（R11）</a></li>
+<li style="margin-left:12px"><a href="#s23-6-4-登录页品牌-r12">6.4 登录页品牌（R12）</a></li>
+<li><a href="#s24-七-原型对齐线上-r10-r14">七、原型对齐线上（R10、R14）</a></li>
+<li style="margin-left:12px"><a href="#s25-7-1-原型怎么演示">7.1 原型怎么演示</a></li>
+<li style="margin-left:12px"><a href="#s26-7-2-原型已知缺口">7.2 原型已知缺口</a></li>
+<li><a href="#s27-八-规则与端对照">八、规则与端对照</a></li>
+<li><a href="#s28-九-待确认">九、待确认</a></li>
+<li><a href="#s29-十-与线上测试环境的差异">十、与线上测试环境的差异</a></li>
+<li style="margin-left:12px"><a href="#s30-10-1-核对方式">10.1 核对方式</a></li>
+<li style="margin-left:12px"><a href="#s31-10-2-线上现有的编码和字段">10.2 线上现有的编码和字段</a></li>
+<li style="margin-left:12px"><a href="#s32-10-3-进行中的开发">10.3 进行中的开发</a></li>
+<li><a href="#s33-十一-验收">十一、验收</a></li>
+<li style="margin-left:12px"><a href="#s34-11-1-web">11.1 Web</a></li>
+<li style="margin-left:12px"><a href="#s35-11-2-h5">11.2 H5</a></li>
+    </ol>
+</nav>
+<article>
+<blockquote>HTML：<code>docs/signup-login-requirements.html</code>（由本文件导出，重新导出：<code>node docs/_md2html-signup-login-req.js</code>）。<br>状态：2026-12-28 产品确认范围和数值，2026-12-29 增加 R14 并修改 R3；Web 和 H5 原型已按本文完成，待确认项见第九节。原型改动见 <a href="prototype-signup-login-2026-12-28.html">2026-12-28 变更记录</a>。<br>涉及线上页面：Web <code>/login</code>、<code>/register/email-code</code>、<code>/login/forgot-password</code>、<code>/register/profile</code>、<code>/profile</code>、<code>/settings/account</code>、<code>/settings/security</code> · H5 <code>/register</code>、<code>/login</code>、<code>/onboarding</code>、<code>/profile</code>、<code>/security</code>。<br>本文「线上」指测试环境 <code>web-test</code> / <code>h5-test</code>，没有查看正式环境。</blockquote>
+<h2 id="s1-一-目标与范围">一、目标与范围</h2>
+<h3 id="s2-1-1-问题">1.1 问题</h3>
+<ol>
+<li>Web 注册页带入的邮箱被锁定：输错了不能改；邮箱后缀不支持时，页面让用户换邮箱，但换不了。</li>
+<li>Web 注册页还没请求过验证码，按钮就显示「重新发送」。</li>
+<li>简介上限各处不同（80 / 120 / 160），且偏短。</li>
+<li>密码规则各页不同，提示和实际检查对不上；昵称上限有一处不同。</li>
+<li>Web 邮箱注册页没有协议说明；完善资料页出现「（示意）」「服务端根据访问 IP 预选」等内部说明。</li>
+<li>地区写着按 IP 预选，实际不是。</li>
+<li>H5 用钱包首次注册后直接进首页，没有完善资料；邮箱注册有这一步。</li>
+<li>H5 登录页的 logo 和标题下的说明与 Web 不一致。</li>
+<li>H5 邮箱注册要勾选协议，Web 不用。</li>
+</ol>
+<h3 id="s3-1-2-本次要做">1.2 本次要做</h3>
+<table><thead><tr><th>编号</th><th>端</th><th>内容</th><th>章节</th></tr></thead><tbody>
+<tr><td>R1</td><td>Web</td><td>注册页带入的邮箱可以修改</td><td>3.1</td></tr>
+<tr><td>R2</td><td>Web、H5</td><td>验证码按钮按发送状态显示文案</td><td>3.2</td></tr>
+<tr><td>R3</td><td>Web、H5</td><td>注册时显示一行协议说明和链接，不用勾选框</td><td>3.3</td></tr>
+<tr><td>R4</td><td>Web、H5</td><td>注册、邮箱登录、重置密码的密码框都可以显示 / 隐藏；Web 注册页的错误显示在对应输入框下</td><td>3.4</td></tr>
+<tr><td>R5</td><td>Web、H5</td><td>密码统一为 8–20 位字母与数字组合；H5 找回密码增加「确认新密码」</td><td>第四节</td></tr>
+<tr><td>R6</td><td>Web、H5</td><td>简介统一为最多 200 字</td><td>5.1</td></tr>
+<tr><td>R7</td><td>H5</td><td>主页编辑的昵称上限由 24 改为 20</td><td>5.2</td></tr>
+<tr><td>R8</td><td>Web</td><td>完善资料页文案</td><td>6.1</td></tr>
+<tr><td>R9</td><td>Web、H5</td><td>地区按 IP 预选，识别不到就留空</td><td>6.2</td></tr>
+<tr><td>R10</td><td>原型</td><td>钱包和邮箱的登录弹窗对齐线上，不需要研发改线上</td><td>第七节</td></tr>
+<tr><td>R11</td><td>H5</td><td>首次连接的钱包注册后进入完善资料</td><td>6.3</td></tr>
+<tr><td>R12</td><td>H5</td><td>登录页使用品牌 logo，修改标题下的说明</td><td>6.4</td></tr>
+<tr><td>R14</td><td>原型</td><td>完善资料页头像加相机角标，点击可换，不需要研发改线上</td><td>第七节</td></tr>
+</tbody></table>
+<h3 id="s4-1-3-不做">1.3 不做</h3>
+<p>以下各项保持线上现状：</p>
+<ul>
+<li>Web 注册成功后自动登录：仍回到登录页输入密码。</li>
+<li>Web 验证码发送成功提示、发送过于频繁的原因提示。</li>
+<li>Web 登录弹窗和登录页对未注册邮箱的不同处理：弹窗仍直接进注册页并自动发码，登录页仍先确认。</li>
+<li>H5 注册页打开协议再返回后，已填内容会清空。</li>
+<li>邮箱后缀限制的两端统一和后台配置：Web 仍有限制，H5 前端没有。</li>
+<li>完善资料页的默认头像。</li>
+<li>登录后返回原页面：仍进首页。</li>
+<li>钱包登录和注册的入口、邀请码填写方式：与开发确认后另行处理。目前 Web 是同一个入口，邀请码只来自邀请链接；H5 分「钱包登录 / 钱包注册」，注册时可填邀请码；两端首次连接的钱包签名后都自动注册。</li>
+</ul>
+<h2 id="s5-二-角色与页面">二、角色与页面</h2>
+<ul>
+<li>访客：注册、登录、找回密码。</li>
+<li>已登录用户：完善资料、编辑资料、修改密码。</li>
+<li>后台：本次没有改动。所有规则都在用户端和接口生效，不新增后台配置。</li>
+</ul>
+<table><thead><tr><th>端</th><th>线上页面</th><th>本次改动</th></tr></thead><tbody>
+<tr><td>Web</td><td>邮箱注册 <code>/register/email-code</code></td><td>R1、R2、R3、R4、R5</td></tr>
+<tr><td>Web</td><td>找回密码 <code>/login/forgot-password</code></td><td>R2、R4、R5</td></tr>
+<tr><td>Web</td><td>登录弹窗 <code>/login</code></td><td>R3</td></tr>
+<tr><td>Web</td><td>登录弹窗、邮箱登录 <code>/login/email</code></td><td>R4、R5（只改登录时的检查和提示）</td></tr>
+<tr><td>Web</td><td>完善资料 <code>/register/profile</code></td><td>R2（绑定邮箱的验证码）、R6、R8、R9</td></tr>
+<tr><td>Web</td><td>我的主页编辑资料 <code>/profile</code></td><td>R6</td></tr>
+<tr><td>Web</td><td>设置 › 编辑账号 <code>/settings/account</code></td><td>R6</td></tr>
+<tr><td>Web</td><td>设置 › 修改密码 <code>/settings/security</code></td><td>R5</td></tr>
+<tr><td>H5</td><td>注册、找回密码 <code>/register</code>、<code>/login</code></td><td>R2、R4、R5</td></tr>
+<tr><td>H5</td><td>登录 / 注册 <code>/login</code></td><td>R3、R11、R12</td></tr>
+<tr><td>H5</td><td>完善资料 <code>/onboarding</code></td><td>R6、R9</td></tr>
+<tr><td>H5</td><td>我的主页编辑资料 <code>/profile</code></td><td>R6、R7</td></tr>
+<tr><td>H5</td><td>安全中心修改密码 <code>/security</code></td><td>R5</td></tr>
+</tbody></table>
+<h2 id="s6-三-注册页">三、注册页</h2>
+<h3 id="s7-3-1-邮箱可以修改-r1">3.1 邮箱可以修改（R1）</h3>
+<p>生效页面：Web <code>/register/email-code</code>。H5 注册页的邮箱本来就能改，不涉及。</p>
+<ol>
+<li>从登录页、登录弹窗带入的邮箱自动填好，但始终可以编辑。</li>
+<li>去掉输入框下的「来自上一步输入」。</li>
+<li>邮箱改动后：清空已填的验证码，停止倒计时，按钮回到「获取验证码」；密码和邀请码保留。</li>
+<li>改动后需要给新邮箱重新获取验证码才能注册。</li>
+<li>邮箱后缀不支持时，线上提示「该邮箱后缀不在注册白名单内，暂不支持注册。请使用常见邮箱服务或联系客服。」文案不变，改为显示在邮箱输入框下，用户可以直接换邮箱。</li>
+<li>验证码正在发送时邮箱暂不可编辑，发送结束后恢复。</li>
+</ol>
+<h3 id="s8-3-2-验证码按钮-r2">3.2 验证码按钮（R2）</h3>
+<p>生效页面：Web 注册页、找回密码页、完善资料页的绑定邮箱；H5 注册页、找回密码。</p>
+<table><thead><tr><th>状态</th><th>按钮文案</th><th>能否点击</th></tr></thead><tbody>
+<tr><td>本页还没有给当前邮箱成功发过</td><td>获取验证码</td><td>能</td></tr>
+<tr><td>正在发送</td><td>发送中…</td><td>不能</td></tr>
+<tr><td>发送成功，倒计时中</td><td>{s} 秒后可重发</td><td>不能</td></tr>
+<tr><td>倒计时结束</td><td>重新发送</td><td>能</td></tr>
+</tbody></table>
+<ul>
+<li>倒计时 60 秒，同线上。</li>
+<li>发送失败：回到发送前的文案。从没成功过显示「获取验证码」，成功过显示「重新发送」。</li>
+<li>从登录弹窗进来会自动发码（线上现状，保留）：按钮直接进入「发送中…」，成功后倒计时；失败则显示「获取验证码」。</li>
+<li>接口返回发送过于频繁时，按线上现状倒计时 30 秒，不新增原因提示；倒计时结束后显示「重新发送」。</li>
+<li>H5 注册和找回密码各自计时，不共用倒计时；切换后按各自的状态显示。</li>
+</ul>
+<h3 id="s9-3-3-协议说明-r3">3.3 协议说明（R3）</h3>
+<p>生效页面：Web <code>/register/email-code</code>、登录弹窗 <code>/login</code> 的钱包标签；H5 <code>/login</code>、<code>/register</code>。</p>
+<ol>
+<li>Web 注册页：在「验证并完成注册」按钮下方、「已有账号？去登录」上方显示一行：<strong style="color:#fff">继续即表示同意《服务条款》与《隐私政策》</strong>。</li>
+<li>H5 邮箱注册：去掉勾选框「我已阅读并同意用户协议与隐私政策」，「注册并登录」不再因为没勾选而禁用。按钮下方显示页面底部已有的一行：<strong style="color:#fff">继续即表示同意 服务条款 与 隐私政策</strong>。钱包、邮箱登录、邮箱注册都显示同一行。</li>
+<li>Web 登录弹窗的「登录即表示我已阅读并同意 服务协议 与 隐私政策」改为：<strong style="color:#fff">继续即表示同意 服务条款 与 隐私政策</strong>。首次连接的钱包会在这里注册，只写「登录」不准确。</li>
+<li>两端都不加勾选框，也不因此禁用按钮。</li>
+<li>Web 的「服务条款」打开 <code>/legal/terms</code>，「隐私政策」打开 <code>/legal/privacy</code>，在新标签页打开，避免已填内容丢失。H5 打开现有的协议页。</li>
+</ol>
+<h3 id="s10-3-4-密码显示与错误位置-r4">3.4 密码显示与错误位置（R4）</h3>
+<p><strong style="color:#fff">显示 / 隐藏密码</strong></p>
+<table><thead><tr><th>端</th><th>页面</th><th>密码框</th><th>线上现状</th></tr></thead><tbody>
+<tr><td>Web</td><td>注册 <code>/register/email-code</code></td><td>密码</td><td>没有，要加</td></tr>
+<tr><td>Web</td><td>登录弹窗 <code>/login</code>、邮箱登录 <code>/login/email</code></td><td>登录密码</td><td>没有，要加</td></tr>
+<tr><td>Web</td><td>找回密码 <code>/login/forgot-password</code></td><td>新密码、确认新密码</td><td>没有，要加</td></tr>
+<tr><td>H5</td><td>注册、邮箱登录</td><td>密码</td><td>已有，不改</td></tr>
+<tr><td>H5</td><td>找回密码</td><td>新密码、确认新密码（新增，见 4.4）</td><td>没有，要加</td></tr>
+</tbody></table>
+<ul>
+<li>密码框右侧加眼睛按钮，默认隐藏，点击切换显示和隐藏，已填内容不变。样式同 H5 注册页。</li>
+<li>新密码和确认新密码各自切换，互不影响。</li>
+</ul>
+<p><strong style="color:#fff">错误位置</strong></p>
+<p>生效页面：Web <code>/register/email-code</code>。错误显示在对应输入框下方，输入框变为红色边框；用户修改该输入框后错误消失。</p>
+<table><thead><tr><th>错误</th><th>显示位置</th></tr></thead><tbody>
+<tr><td>邮箱格式不对、邮箱后缀不支持</td><td>邮箱下方</td></tr>
+<tr><td>验证码不是 6 位、验证码错误或过期</td><td>验证码下方</td></tr>
+<tr><td>密码不符合规则</td><td>密码下方</td></tr>
+<tr><td>网络失败等无法对应到输入框的错误</td><td>注册按钮上方（线上现有位置）</td></tr>
+</tbody></table>
+<ul>
+<li>点「验证并完成注册」时有多个错误，全部显示，并定位到第一个。</li>
+<li>邮箱已注册仍弹「邮箱已注册，去登录」，同线上。</li>
+</ul>
+<h2 id="s11-四-密码规则-r5">四、密码规则（R5）</h2>
+<h3 id="s12-4-1-统一规则">4.1 统一规则</h3>
+<p><strong style="color:#fff">8–20 位字母与数字组合</strong>：长度 8 到 20 位，至少包含 1 个字母和 1 个数字，区分大小写。</p>
+<ul>
+<li>能否同时使用符号，见第九节 Q2。确认前，前端不拦截符号，由接口判断。</li>
+<li>只影响新设置的密码，已有密码不要求修改。</li>
+</ul>
+<h3 id="s13-4-2-各页现状与改法">4.2 各页现状与改法</h3>
+<table><thead><tr><th>端</th><th>页面</th><th>线上现状</th><th>改为</th></tr></thead><tbody>
+<tr><td>Web</td><td>注册</td><td>只检查至少 8 位</td><td>统一规则</td></tr>
+<tr><td>Web</td><td>找回密码</td><td>只检查至少 8 位</td><td>统一规则</td></tr>
+<tr><td>Web</td><td>修改密码</td><td>满 12 位、大小写都有、有数字、有符号，4 项满足 3 项；<code>Aa1!</code> 只有 4 位也能通过</td><td>统一规则；强度条只作参考，不决定能否提交</td></tr>
+<tr><td>Web</td><td>登录（弹窗、登录页）</td><td>登录页要求至少 6 位；提示写「至少 8 位字母与数字组合」</td><td>只检查是否为空；提示改为「请输入密码」</td></tr>
+<tr><td>H5</td><td>注册</td><td>输入框最多 20 位，提交时只检查是否为空</td><td>统一规则</td></tr>
+<tr><td>H5</td><td>找回密码</td><td>同上</td><td>统一规则</td></tr>
+<tr><td>H5</td><td>修改密码</td><td>只检查是否为空、两次是否一致</td><td>统一规则</td></tr>
+<tr><td>H5</td><td>登录</td><td>只检查是否为空</td><td>不变</td></tr>
+</tbody></table>
+<h3 id="s14-4-3-提示">4.3 提示</h3>
+<p>生效页面：Web、H5 的注册、找回密码、修改密码。</p>
+<ol>
+<li>新密码输入框的占位文字：「8–20 位字母与数字组合」。</li>
+<li>离开输入框时检查，不符合就在下方显示「密码需为 8–20 位字母与数字组合」；提交时再检查一次。</li>
+<li>超过 20 位可以继续输入，但提示错误，不自动截断。自动截断会让粘贴的密码和用户以为的不一样。H5 输入框现有的 20 位限制因此去掉。</li>
+<li>Web 修改密码标题旁的「至少 12 字符，含大小写、数字与符号」改为「8–20 位字母与数字组合」。安全评分里「强登录密码」一项的「至少 12 位…」是加分建议，不是提交条件，保持线上文案。</li>
+<li>接口返回 <code>40003 PASSWORD_INVALID</code> 时，也在密码框下显示第 2 条的文案。</li>
+<li>H5 注册页的 4 段强度条线上已有，不是本次新增，保留：满 8 位、同时有字母和数字、有符号、满 12 位各得 1 分，0–1 分为弱、2 分为中、3–4 分为强。它只作参考，不决定能否提交。</li>
+</ol>
+<h3 id="s15-4-4-找回密码的确认新密码">4.4 找回密码的确认新密码</h3>
+<p>生效页面：H5 <code>/login</code> 的找回密码。线上只有一个密码框，改为和 Web <code>/login/forgot-password</code> 一样有「新密码」「确认新密码」两个框，占位文字为「再次输入」。</p>
+<ul>
+<li>两次不一致时不提交，在确认新密码下方显示「两次密码不一致」，修改后错误消失。</li>
+<li>Web 线上已有两个框和这项检查，只把提示从表单提示条移到确认新密码下方，两端相同。</li>
+<li>确认新密码只在前端比对，不传给接口。</li>
+</ul>
+<h2 id="s16-五-简介与昵称">五、简介与昵称</h2>
+<h3 id="s17-5-1-简介最多-200-字-r6">5.1 简介最多 200 字（R6）</h3>
+<table><thead><tr><th>端</th><th>编辑位置</th><th>线上上限</th><th>线上计数</th><th>改为</th></tr></thead><tbody>
+<tr><td>Web</td><td>完善资料</td><td>120</td><td>无</td><td>200，显示计数</td></tr>
+<tr><td>Web</td><td>我的主页编辑资料</td><td>160</td><td>有</td><td>200</td></tr>
+<tr><td>Web</td><td>设置 › 编辑账号</td><td>160</td><td>有</td><td>200</td></tr>
+<tr><td>H5</td><td>完善资料</td><td>120</td><td>有</td><td>200，标签旁改为「选填 · 最多 200 字」</td></tr>
+<tr><td>H5</td><td>我的主页编辑资料</td><td>80</td><td>有</td><td>200</td></tr>
+</tbody></table>
+<ol>
+<li>计数写成「已输入字数/200」，显示在输入框右侧或右下。达到 200 后不能继续输入，粘贴超出的部分截掉。</li>
+<li>字母、汉字、标点、空格、换行都各算 1 个字；计数方式两端相同。</li>
+<li>简介选填，可以换行。</li>
+<li>已有简介都不超过 160 字，不需要处理旧数据。</li>
+</ol>
+<h3 id="s18-5-2-昵称-2-20-字-r7">5.2 昵称 2–20 字（R7）</h3>
+<ol>
+<li>线上各处都是最多 20 字，只有 H5 主页编辑资料是 24，改为 20，计数改为「/20」。</li>
+<li>H5 提示「昵称至少 2 个字符，最多 24 个字符」改为「昵称需为 2-20 个字符」，与 H5 完善资料页相同。</li>
+<li>已有的 21–24 字昵称照常显示。用户下次编辑资料时，昵称超过 20 字不能保存，在昵称下显示第 2 条的提示；不自动截断。</li>
+</ol>
+<h2 id="s19-六-完善资料页">六、完善资料页</h2>
+<h3 id="s20-6-1-文案-r8">6.1 文案（R8）</h3>
+<p>生效页面：Web <code>/register/profile</code>。H5 完善资料页没有这些文案，不涉及。</p>
+<table><thead><tr><th>位置</th><th>线上文案</th><th>改为</th></tr></thead><tbody>
+<tr><td>标题</td><td>完善你的创作者名片</td><td>完善个人资料</td></tr>
+<tr><td>副标题（邮箱、钱包两种进入方式）</td><td>昵称为必填；……地区字段默认读取 IP 归属（示意）。</td><td>设置昵称和简介，让大家更快认识你。其他信息可稍后在「设置」中补充。</td></tr>
+<tr><td>地区标签</td><td>所在地区（默认 IP）</td><td>所在地区</td></tr>
+<tr><td>地区说明</td><td>服务端根据访问 IP 预选，可手动修改。</td><td>预选成功时：已根据你的网络位置预选，可修改。没有预选时不显示</td></tr>
+<tr><td>绑定邮箱说明（只在钱包进入时有）</td><td>引导文案：建议你绑定邮箱用于……</td><td>去掉「引导文案：」，后面的内容不变</td></tr>
+</tbody></table>
+<ul>
+<li>线上本页有 17 种语言的文案，都要按同样的意思修改，不只改简体中文。原型只写了简体中文。</li>
+</ul>
+<h3 id="s21-6-2-地区预选-r9">6.2 地区预选（R9）</h3>
+<p>生效页面：Web <code>/register/profile</code>、H5 <code>/onboarding</code>。</p>
+<p>线上现状：Web 没有已保存的地区时，直接选中列表第一项；H5 默认选中上海。两端都不是按 IP 识别。</p>
+<ol>
+<li>已保存过地区：显示已保存的地区，不重新识别。</li>
+<li>没有保存过：由接口按 IP 返回地区，在选项里能对上就预选；用户可以改。</li>
+<li>识别失败、超过 3 秒没有返回、或选项里没有对应地区：留空，显示「请选择所在地区」，不影响用户填写其他内容。</li>
+<li>用户已经手动选过地区，之后才返回的识别结果不覆盖用户的选择。</li>
+<li>地区仍是必填。留空提交时，在地区下显示「请选择所在地区」。H5 的「跳过」不受影响。</li>
+<li>H5 现有的「定位」按钮保留，由用户主动点击时才请求定位权限。</li>
+<li>两端保存相同的地区编码。线上 Web 保存字典值，H5 保存当前语言的地区名称，会造成一端保存、另一端对不上。旧数据怎么兼容见 Q5。</li>
+</ol>
+<h3 id="s22-6-3-钱包注册后完善资料-r11">6.3 钱包注册后完善资料（R11）</h3>
+<p>生效页面：H5 <code>/login</code>。Web 线上已经是这样，不需要改。</p>
+<p>线上现状：H5 钱包签名成功后，新老账号都直接进首页；邮箱注册成功后会查询 <code>onboardingStatus</code>，没完成的进 <code>/onboarding</code>。</p>
+<ol>
+<li>钱包签名成功后，和邮箱注册一样查询 <code>onboardingStatus</code>：没有完成的进 <code>/onboarding</code>，已完成或已跳过的进首页。</li>
+<li>按账号状态判断，不按用户选的是「钱包登录」还是「钱包注册」。用没有账号的钱包点「钱包登录」，线上会自动注册，也进入完善资料。</li>
+<li>查询失败时进首页，不阻挡登录。</li>
+<li>完善资料页的内容、「跳过」都和邮箱注册相同。H5 没有绑定邮箱区域，本次不加。</li>
+</ol>
+<h3 id="s23-6-4-登录页品牌-r12">6.4 登录页品牌（R12）</h3>
+<p>生效页面：H5 <code>/login</code>、<code>/register</code>。Web 登录弹窗线上已经是这样，不需要改。</p>
+<table><thead><tr><th>位置</th><th>H5 线上现状</th><th>改为</th></tr></thead><tbody>
+<tr><td>logo</td><td>紫粉色的 ∞ 图标</td><td>品牌 logo，和 Web 登录弹窗相同（Web 仓库 <code>public/brand/mark.png</code>）</td></tr>
+<tr><td>标题下的说明</td><td>登录与注册同一入口 · 钱包或邮箱</td><td>选择你的 Web3 钱包，即可一键登录或注册</td></tr>
+</tbody></table>
+<ul>
+<li>切到邮箱标签时，说明不变。</li>
+<li>线上有多种语言，都要按同样的意思修改。Web 已有这句文案的翻译，可以直接用。</li>
+</ul>
+<h2 id="s24-七-原型对齐线上-r10-r14">七、原型对齐线上（R10、R14）</h2>
+<p>只改原型，不需要研发改线上。</p>
+<table><thead><tr><th>项</th><th>原型改前</th><th>线上</th><th>原型现在</th></tr></thead><tbody>
+<tr><td>验证码登录 / 密码登录切换</td><td>Web、H5 都有</td><td>都没有，邮箱只能用密码登录</td><td>已去掉，只保留密码登录</td></tr>
+<tr><td>登录 / 注册切换</td><td>Web、H5 都有</td><td>Web 没有，H5 有</td><td>Web 已去掉，H5 保留</td></tr>
+<tr><td>Web 去注册、忘记密码</td><td>切换按钮、密码框下的链接</td><td>登录按钮下方两个链接</td><td>照线上，去注册进入注册页</td></tr>
+<tr><td>注册密码</td><td>选填，「不设密码则后续仅用验证码登录」</td><td>必填</td><td>必填，按第四节规则</td></tr>
+<tr><td>Web 钱包各步</td><td>只有简单的连接和签名</td><td>扫码、选择钱包、唤起钱包、签名、等待、成功各步</td><td>照线上</td></tr>
+<tr><td>Web 完善资料的头像（R14）</td><td>看不出能换头像</td><td>右下角有相机角标，点击上传</td><td>照线上，选图后立即预览；H5 角标原来就有，补上点击</td></tr>
+<tr><td>H5 邮箱注册的邀请关系确认</td><td>没有</td><td>填了邀请码先弹「确认绑定邀请关系」</td><td>照线上，另显示邀请人</td></tr>
+<tr><td>H5 钱包登录</td><td>各步文案和按钮与线上不同</td><td>保留「钱包登录 / 钱包注册」切换，注册时可填邀请码</td><td>照线上，另加 R11、R12</td></tr>
+<tr><td>Web 登录、注册、找回密码的 logo</td><td>∞ 图标</td><td>品牌 logo</td><td>品牌 logo</td></tr>
+<tr><td>H5 注册密码强度条</td><td>没有</td><td>有</td><td>照线上</td></tr>
+<tr><td>演示说明</td><td>混在登录卡片里</td><td>没有</td><td>演示密码、演示验证码、模拟连接和签名保留在页面上，以「原型演示」开头；试用邮箱、风险模拟在「To 研发」里</td></tr>
+</tbody></table>
+<p>原型文件：</p>
+<ul>
+<li>两端共用：<code>js/auth-form-kit.js</code>（规则、文案、倒计时、地区编码）、<code>css/auth-form-kit.css</code>。</li>
+<li>品牌 logo：<code>images/brand/goodfans-mark.png</code>。</li>
+<li>Web 脚本和样式：<code>js-web/auth-wallet-flow.js</code>、<code>css-web/auth-wallet-flow.css</code>、<code>js-web/auth-email-login.js</code>、<code>js-web/auth-email-register.js</code>。</li>
+<li>Web：<code>pages-web/modal-login-main.html</code>、<code>pages-web/modal-email-login-password.html</code>、<code>pages-web/modal-email-register-code.html</code>、<code>pages-web/modal-email-forgot-password.html</code>、<code>pages-web/onboarding-profile-complete.html</code>、<code>pages-web/profile.html</code>、<code>pages-web/settings-account.html</code>、<code>pages-web/settings-security.html</code>。</li>
+<li>H5：<code>pages/login.html</code>、<code>pages/register.html</code>、<code>pages/register-profile-app.html</code>、<code>pages/profile.html</code>、<code>pages/goodfans-account-security.html</code>。</li>
+</ul>
+<h3 id="s25-7-1-原型怎么演示">7.1 原型怎么演示</h3>
+<table><thead><tr><th>要看的情况</th><th>做法</th></tr></thead><tbody>
+<tr><td>未注册邮箱</td><td><code>new-user@gmail.com</code>，验证码 <code>123456</code></td></tr>
+<tr><td>已注册邮箱</td><td><code>registered@gmail.com</code></td></tr>
+<tr><td>验证码发送失败</td><td><code>fail@gmail.com</code></td></tr>
+<tr><td>邮箱后缀不支持（只有 Web）</td><td><code>test@mycompany.com</code></td></tr>
+<tr><td>登录</td><td>其他邮箱，密码 <code>abcd1234</code>；本机注册过的邮箱用注册时设的密码。Web 设置页的当前密码也是 <code>abcd1234</code></td></tr>
+<tr><td>连接、扫码、签名</td><td>点虚线框里的「模拟 · 已连接」「模拟 · 已扫码」「模拟 · 签名完成」</td></tr>
+<tr><td>钱包有没有账号</td><td>钱包列表下方的「原型演示钱包」可以切换；Web 也可以在地址加 <code>?wallet=new</code></td></tr>
+<tr><td>邀请码</td><td>有效 <code>LUNA-8K3F</code>，其他都无效；地址加 <code>?ref=LUNA-8K3F</code> 演示邀请链接。钱包注册照线上，签名前不校验邀请码</td></tr>
+<tr><td>Web 没装 MetaMask</td><td>登录弹窗地址加 <code>?mm=none</code></td></tr>
+<tr><td>地区识别成功、失败、超过 3 秒</td><td>完善资料页地址加 <code>?ip=ok</code>、<code>?ip=fail</code>、<code>?ip=slow</code></td></tr>
+<tr><td>旧的 21–24 字昵称</td><td>H5「我的」地址加 <code>?longname=1</code></td></tr>
+</tbody></table>
+<p>这些邮箱、参数和「原型演示」提示只用于原型，研发不需要实现。「To 研发」里的「清除演示账号记录」可以恢复初始状态。</p>
+<h3 id="s26-7-2-原型已知缺口">7.2 原型已知缺口</h3>
+<ul>
+<li>Web 唤起钱包页的「我已点击连接 · 进入下一步」在原型里由「模拟 · 已连接」代替，研发保留线上按钮。</li>
+<li>H5 换头像只在当前页预览，不带到「我的」。</li>
+<li>Web 完善资料页的新文案和钱包各步的文案只有简体中文。</li>
+<li>钱包连接、扫码和签名都是模拟，二维码不能真的扫。</li>
+</ul>
+<h2 id="s27-八-规则与端对照">八、规则与端对照</h2>
+<table><thead><tr><th>规则</th><th>Web</th><th>H5</th><th>后台</th></tr></thead><tbody>
+<tr><td>R1 邮箱可改</td><td>要改</td><td>不涉及：线上已可编辑</td><td>不涉及</td></tr>
+<tr><td>R2 验证码按钮</td><td>要改</td><td>要改：倒计时文案、倒计时结束后的文案、分开计时</td><td>不涉及</td></tr>
+<tr><td>R3 协议说明</td><td>要改</td><td>要改：去掉勾选框</td><td>不涉及</td></tr>
+<tr><td>R4 密码显示、错误位置</td><td>要改</td><td>找回密码要加；注册、登录线上已有。错误位置本次不改</td><td>不涉及</td></tr>
+<tr><td>R5 密码规则</td><td>要改</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R6 简介 200 字</td><td>要改</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R7 昵称 20 字</td><td>不涉及：线上已是 20</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R8 完善资料文案</td><td>要改</td><td>不涉及：没有这些文案</td><td>不涉及</td></tr>
+<tr><td>R9 地区预选</td><td>要改</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R10 原型对齐</td><td>只改原型</td><td>只改原型</td><td>不涉及</td></tr>
+<tr><td>R11 钱包注册后完善资料</td><td>不涉及：线上已有</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R12 登录页品牌</td><td>不涉及：线上已是</td><td>要改</td><td>不涉及</td></tr>
+<tr><td>R14 头像角标</td><td>只改原型</td><td>只改原型</td><td>不涉及</td></tr>
+</tbody></table>
+<p>表中「要改」的格子，原型都已完成。</p>
+<h2 id="s28-九-待确认">九、待确认</h2>
+<table><thead><tr><th>编号</th><th>问题</th><th>谁确认</th><th>确认前按什么写</th></tr></thead><tbody>
+<tr><td>Q2</td><td>密码能否包含符号。错误码说明写「8~20 位字母数字」，但接口文档示例里有带 <code>!</code> 的密码</td><td>研发</td><td>前端不拦截符号，由接口判断</td></tr>
+<tr><td>Q3</td><td>后端能否保存 200 字简介，字数怎么计算</td><td>研发</td><td>按 200 字</td></tr>
+<tr><td>Q4</td><td>后端昵称上限是否为 20</td><td>研发</td><td>按 20 字</td></tr>
+<tr><td>Q5</td><td>后端能否按 IP 返回地区；H5 已保存的地区名称怎么转成编码</td><td>研发</td><td>接口没有前，新用户的地区留空</td></tr>
+</tbody></table>
+<h2 id="s29-十-与线上测试环境的差异">十、与线上测试环境的差异</h2>
+<p>2026-12-29 增加 R14 时重新拉取源码：Web <code>dev</code> <code>9fe4567</code>、H5 <code>dev</code> <code>86dfe8c</code>。注册、登录、完善资料的代码和上次相同，本次没有重新打开线上页面。两端钱包签名后都自动注册新账号，Web 仓库的接口说明也这样写；后端已定义错误码 <code>41002 WALLET_NOT_REGISTERED</code>，但钱包登录没有使用。两端钱包注册都没有「确认邀请关联并完成注册」按钮，签名后直接完成；只有邮箱注册填了邀请码才弹「确认绑定邀请关系」，按钮是「确认绑定」。</p>
+<p>核对时间 2026-12-28，两次：写本文前、原型完成后。两次读取的源码都是 Web <code>dev</code> <code>0fa7f27</code>、H5 <code>dev</code> <code>e7ff667</code>，期间没有新提交。没有后端源码。</p>
+<h3 id="s30-10-1-核对方式">10.1 核对方式</h3>
+<table><thead><tr><th>内容</th><th>方式</th></tr></thead><tbody>
+<tr><td>Web 注册页邮箱锁定、首次显示「重新发送」、不支持的邮箱后缀</td><td>打开页面操作过</td></tr>
+<tr><td>Web 完善资料页（邮箱、钱包两种进入方式）</td><td>打开页面看过</td></tr>
+<tr><td>Web 设置页简介 160、H5 主页编辑简介 80 和昵称 24</td><td>打开页面看过</td></tr>
+<tr><td>H5 注册、登录、找回密码</td><td>打开页面看过</td></tr>
+<tr><td>Web 登录弹窗、扫码、选择钱包、签名页；H5 登录页的钱包登录和钱包注册</td><td>打开页面看过，没有连接钱包</td></tr>
+<tr><td>Web 等待签名、登录成功、唤起钱包页；H5 签名、等待、成功步骤；两端钱包登录后的跳转</td><td>只读源码</td></tr>
+<tr><td>密码检查逻辑、地区默认值、H5 完善资料页、修改密码规则</td><td>只读源码</td></tr>
+</tbody></table>
+<p>没有核对：真实发送验证码、提交注册、真实钱包签名、接口对密码、昵称、简介的实际限制、后台。</p>
+<h3 id="s31-10-2-线上现有的编码和字段">10.2 线上现有的编码和字段</h3>
+<ul>
+<li>错误码：<code>40003 PASSWORD_INVALID</code>、<code>40901</code> 邮箱已注册、<code>40904 NICKNAME_TAKEN</code>、<code>40906 NICKNAME_INVALID</code>、<code>41101</code> / <code>41102</code> 验证码错误或过期。</li>
+<li>资料字段：<code>nickName</code>、<code>bio</code>、<code>region</code>、<code>avatar</code>；Web 另传 <code>regionLabel</code>。</li>
+<li>Web 地区选项来自字典，依次尝试 <code>app_region</code>、<code>user_region</code>、<code>region</code>；H5 是写在前端的 11 个城市，每个都有对应的 <code>dictValue</code>，但保存时没有使用。</li>
+</ul>
+<h3 id="s32-10-3-进行中的开发">10.3 进行中的开发</h3>
+<p>两个仓库的开放 PR 标题里没有注册、登录、资料编辑相关的内容。</p>
+<h2 id="s33-十一-验收">十一、验收</h2>
+<h3 id="s34-11-1-web">11.1 Web</h3>
+<ol>
+<li>在 <code>/login/email</code> 填邮箱，点「去注册」：邮箱已带入，可以修改；按钮显示「获取验证码」。</li>
+<li>点「获取验证码」：依次显示「发送中…」「60 秒后可重发」，结束后显示「重新发送」。</li>
+<li>倒计时中修改邮箱：验证码清空，按钮回到「获取验证码」。</li>
+<li>填不支持的邮箱后缀：错误在邮箱下方，换邮箱后错误消失。</li>
+<li>注册页显示「继续即表示同意《服务条款》与《隐私政策》」，没有勾选框；两个链接都在新标签页打开，已填内容还在。</li>
+<li>注册、找回密码、修改密码分别输入 <code>abc1234</code>（7 位）、<code>12345678</code>（没有字母）、<code>abcdefgh</code>（没有数字）、21 位字母与数字：都提示「密码需为 8–20 位字母与数字组合」。输入 <code>abcd1234</code> 通过检查。</li>
+<li>登录时输入短密码：前端不拦截，由接口返回结果。</li>
+<li>完善资料页：5 处文案按 6.1；用邮箱方式进入时没有绑定邮箱区域。</li>
+<li>三处简介都能输入 200 字并显示计数。</li>
+<li>IP 识别失败时地区留空，提交时提示「请选择所在地区」。</li>
+<li>登录弹窗的钱包标签没有「钱包登录 / 钱包注册」切换和邀请码输入框；用首次连接的钱包签名后进完善资料，从邀请链接进入的建立邀请关系。</li>
+<li>注册、登录弹窗、邮箱登录、找回密码的每个密码框，点眼睛按钮能显示和隐藏；找回密码的两个框互不影响；两次不一致时，确认新密码下方提示「两次密码不一致」。</li>
+</ol>
+<h3 id="s35-11-2-h5">11.2 H5</h3>
+<ol>
+<li>注册页点「获取验证码」：按钮文案和 Web 第 2 步相同；切到找回密码，显示「获取验证码」，不受注册倒计时影响。</li>
+<li>注册、找回密码、修改密码用 Web 第 6 步的 5 个密码测试，结果相同。</li>
+<li>完善资料、主页编辑的简介都能输入 200 字。</li>
+<li>主页编辑的昵称计数为「/20」；原来 21–24 字的昵称能显示，不缩短不能保存。</li>
+<li>完善资料页没有保存过地区时不再默认上海；识别失败时留空，点「跳过」仍能离开。</li>
+<li>用首次连接的钱包签名：进入完善资料页，点「跳过」或完成后进首页。分别从「钱包登录」「钱包注册」进入，结果相同。</li>
+<li>用已完成资料的钱包签名：进入首页，不出现完善资料。</li>
+<li>登录页显示品牌 logo，标题下为「选择你的 Web3 钱包，即可一键登录或注册」；切到邮箱标签后不变。</li>
+<li>注册密码输入 <code>abc</code>、<code>abcd1234</code>、<code>abcd1234!</code>：强度依次为弱、中、强；强度为中时可以提交。</li>
+<li>邮箱注册没有勾选框，按钮可以直接点；底部显示「继续即表示同意 服务条款 与 隐私政策」。</li>
+<li>打开带 <code>ref</code> 的邀请链接：邀请码已填好，仍停在「钱包登录」，同线上。</li>
+<li>找回密码有「新密码」「确认新密码」两个框，点各自的眼睛按钮能显示和隐藏；两次不一致时，确认新密码下方提示「两次密码不一致」，不提交。</li>
+<li>邮箱可改、完善资料文案不需要在 H5 验收：线上 H5 没有这两个问题。</li>
+</ol>
+</article>
+<footer>
+    由 signup-login-requirements.md 导出 · 2026-12-28 · 原型更新记录：<a href="prototype-signup-login-2026-12-28.html">2026-12-28 注册登录优化</a> · 重新导出：<code>node docs/_md2html-signup-login-req.js</code>
+</footer>
+</div>
+</body>
+</html>
