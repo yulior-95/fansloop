@@ -337,18 +337,55 @@
   }
 
   function bindEvents() {
-    document.getElementById('repCsv').addEventListener('click', function () {
+    function exportCoreMetrics() {
       if (!window.AdminExport) return;
-      var activeTab = document.querySelector('#repTabs button.active');
-      var tabLabel = activeTab ? activeTab.textContent.trim() : '报表统计';
+      var startEl = document.getElementById('repDateStart');
+      var endEl = document.getElementById('repDateEnd');
+      var start = startEl && startEl.value ? startEl.value : '';
+      var end = endEl && endEl.value ? endEl.value : '';
       AdminExport.confirm({
-        title: '导出报表',
-        body: '<p style="margin:0">按当前时间范围导出「' + esc(tabLabel) + '」聚合指标 Excel 表。</p>',
-        exportType: '报表统计',
+        title: '导出核心经营指标',
+        body: '<p style="margin:0">导出「核心经营指标」表 Excel，列为日期、注册、DAU、充值、提现、新增订阅、机审通过率。</p>',
+        exportType: '核心经营指标',
         sourcePage: 'reports.html',
-        conditionsText: '时间范围：当前页选择范围 · 维度：' + tabLabel
+        getConditions: function () {
+          return AdminExport.conditions([
+            { label: '开始日期', value: start },
+            { label: '结束日期', value: end }
+          ]);
+        },
+        getSheet: function () {
+          return {
+            sheetName: '核心经营指标',
+            headers: [
+              '日期',
+              '注册',
+              'DAU',
+              '充值金额',
+              '提现金额',
+              '新增订阅',
+              '机审通过率(%)'
+            ],
+            rows: OVERVIEW_ROWS.map(function (r) {
+              return [
+                r.date,
+                r.reg,
+                r.dau,
+                r.recharge,
+                r.withdraw,
+                r.subs,
+                r.passRate
+              ];
+            })
+          };
+        }
       });
-    });
+    }
+
+    var repCsv = document.getElementById('repCsv');
+    if (repCsv) repCsv.addEventListener('click', exportCoreMetrics);
+    var repCore = document.getElementById('repCoreExport');
+    if (repCore) repCore.addEventListener('click', exportCoreMetrics);
 
     document.getElementById('repApply').addEventListener('click', function () {
       M.toast('时间范围已应用，图表将刷新（原型）');

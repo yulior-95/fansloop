@@ -37,7 +37,10 @@
   var pagerMount = document.getElementById("ledgerPager");
   var filterType = document.getElementById("ledgerFilterType");
   var filterUid = document.getElementById("ledgerFilterUid");
-  var filterDate = document.getElementById("ledgerFilterDate");
+  var filterOrder = document.getElementById("ledgerFilterOrder");
+  var filterIo = document.getElementById("ledgerFilterIo");
+  var filterDateFrom = document.getElementById("ledgerFilterDateFrom");
+  var filterDateTo = document.getElementById("ledgerFilterDateTo");
   var pager = null;
 
   var BASE_ROWS = [
@@ -259,14 +262,25 @@
     });
   }
 
+  function rowDate(r) {
+    return String(r.time || "").slice(0, 10);
+  }
+
   function getFiltered() {
     var type = filterType ? String(filterType.value || "").trim() : "";
     var uid = filterUid ? String(filterUid.value || "").trim() : "";
-    var date = filterDate ? String(filterDate.value || "").trim() : "";
+    var order = filterOrder ? String(filterOrder.value || "").trim().toLowerCase() : "";
+    var io = filterIo ? String(filterIo.value || "").trim() : "";
+    var dateFrom = filterDateFrom ? String(filterDateFrom.value || "").trim() : "";
+    var dateTo = filterDateTo ? String(filterDateTo.value || "").trim() : "";
     return allRows().filter(function (r) {
       if (type && r.type !== type) return false;
       if (uid && String(r.uid).indexOf(uid) < 0) return false;
-      if (date && String(r.time).indexOf(date) !== 0) return false;
+      if (order && String(r.orderId || "").toLowerCase().indexOf(order) < 0) return false;
+      if (io && r.io !== io) return false;
+      var d = rowDate(r);
+      if (dateFrom && d && d < dateFrom) return false;
+      if (dateTo && d && d > dateTo) return false;
       return true;
     });
   }
@@ -362,7 +376,10 @@
       FT.onReset("ledgerReset", function () {
         if (filterType) filterType.value = "";
         if (filterUid) filterUid.value = "";
-        if (filterDate) filterDate.value = "";
+        if (filterOrder) filterOrder.value = "";
+        if (filterIo) filterIo.value = "";
+        if (filterDateFrom) filterDateFrom.value = "";
+        if (filterDateTo) filterDateTo.value = "";
         if (pager) pager.resetPage();
         renderTable();
       });
@@ -376,15 +393,21 @@
       if (reset) reset.onclick = function () {
         if (filterType) filterType.value = "";
         if (filterUid) filterUid.value = "";
-        if (filterDate) filterDate.value = "";
+        if (filterOrder) filterOrder.value = "";
+        if (filterIo) filterIo.value = "";
+        if (filterDateFrom) filterDateFrom.value = "";
+        if (filterDateTo) filterDateTo.value = "";
         if (pager) pager.resetPage();
         renderTable();
       };
     }
-    if (filterType) filterType.addEventListener("change", function () {
-      if (pager) pager.setPage(1);
-      renderTable();
-    });
+    if (filterType && !filterType.dataset.ioBound) {
+      filterType.dataset.ioBound = "1";
+      filterType.addEventListener("change", function () {
+        if (pager) pager.setPage(1);
+        renderTable();
+      });
+    }
   }
 
   function bindExport() {
@@ -401,7 +424,10 @@
           return AdminExport.conditions([
             { label: "账变类型", value: (filterType && filterType.value) || "全部" },
             { label: "用户 UID", el: filterUid },
-            { label: "日期", el: filterDate }
+            { label: "订单号", el: filterOrder },
+            { label: "收支类型", value: (filterIo && filterIo.value) || "全部" },
+            { label: "开始日期", el: filterDateFrom },
+            { label: "结束日期", el: filterDateTo }
           ]);
         }
       });
@@ -417,7 +443,8 @@
   }
 
   fillTypeOptions();
-  bindFilters();
+  if (window.AdminFilterToolbar) bindFilters();
+  else window.addEventListener("load", bindFilters);
   bindExport();
   renderTable();
 })();

@@ -11,9 +11,33 @@
 
   var MOCK_USERS = [
     {
+      uid: "100000",
+      nickname: "平台结算",
+      username: "system_settlement",
+      userType: "系统账户",
+      email: "settlement@goodfans.vip",
+      inviteCode: "",
+      kycStatus: "已认证",
+      updatedAt: "2026-12-01 00:00:00",
+      registeredAt: "2025-01-01 00:00:00",
+      regLocation: "系统",
+      regIp: "—",
+      accountStatus: "正常",
+      walletStatus: "启用",
+      regChannel: "系统",
+      regDevice: "—",
+      payPasswordSet: true,
+      ledger: [],
+      loginLogs: [],
+      opLogs: [
+        { time: "2025-01-01 00:00:00", operator: "system", action: "创建系统账户", detail: "平台结算账户", result: "成功" }
+      ]
+    },
+    {
       uid: "960671",
       nickname: "Test01 🎯",
       username: "test01",
+      userType: "创作者",
       email: "test01@qq.com",
       inviteCode: "T01960",
       kycStatus: "已认证",
@@ -45,6 +69,7 @@
       uid: "882910",
       nickname: "小岛日和",
       username: "xiaodao_rihe",
+      userType: "创作者",
       email: "island.day@example.com",
       inviteCode: "FL2025A",
       kycStatus: "已认证",
@@ -78,6 +103,7 @@
       uid: "102938",
       nickname: "Alex Chen",
       username: "alex_chen",
+      userType: "普通账户",
       email: "",
       inviteCode: "",
       kycStatus: "尚未认证",
@@ -105,6 +131,7 @@
       uid: "556677",
       nickname: "林小鹿",
       username: "lin_xiaolu",
+      userType: "普通账户",
       email: "xiaolu.lin@qq.com",
       inviteCode: "VIP88",
       kycStatus: "尚未认证",
@@ -132,6 +159,7 @@
       uid: "771201",
       nickname: "John Smith",
       username: "john_smith",
+      userType: "普通账户",
       email: "john.smith@example.com",
       inviteCode: "",
       kycStatus: "已认证",
@@ -158,6 +186,7 @@
       uid: "339011",
       nickname: "李明辉",
       username: "li_minghui",
+      userType: "创作者",
       email: "minghui.lee@example.com",
       inviteCode: "SG2026",
       kycStatus: "已认证",
@@ -182,6 +211,7 @@
       uid: "445201",
       nickname: "王磊",
       username: "wang_lei",
+      userType: "普通账户",
       email: "wanglei@example.com",
       inviteCode: "",
       kycStatus: "尚未认证",
@@ -206,6 +236,7 @@
       uid: "661204",
       nickname: "陈静",
       username: "chen_jing",
+      userType: "创作者",
       email: "chenjing@example.com",
       inviteCode: "FL6612",
       kycStatus: "已认证",
@@ -231,6 +262,7 @@
       uid: "771002",
       nickname: "匿名用户",
       username: "user_771002",
+      userType: "普通账户",
       email: "",
       inviteCode: "",
       kycStatus: "尚未认证",
@@ -270,6 +302,12 @@
   function walletTag(status) {
     if (status === "禁用") return '<span class="ant-tag ant-tag-red">禁用</span>';
     return '<span class="ant-tag ant-tag-green">启用</span>';
+  }
+
+  function userTypeTag(type) {
+    if (type === "系统账户") return '<span class="ant-tag ant-tag-purple">系统账户</span>';
+    if (type === "创作者") return '<span class="ant-tag ant-tag-gold">创作者</span>';
+    return '<span class="ant-tag">普通账户</span>';
   }
 
   var KYC_COUNTRIES = [
@@ -553,6 +591,7 @@
       uid: uid,
       nickname: latest.realName || "—",
       username: "user_" + uid,
+      userType: "普通账户",
       email: "",
       inviteCode: "",
       kycStatus: kycStatus,
@@ -582,6 +621,7 @@
     var kw = (document.getElementById("filterKeyword") || {}).value || "";
     var email = (document.getElementById("filterEmail") || {}).value || "";
     var wallet = (document.getElementById("filterWallet") || {}).value || "";
+    var userType = (document.getElementById("filterUserType") || {}).value || "";
     var acct = (document.getElementById("filterAccountStatus") || {}).value || "";
     var kyc = (document.getElementById("filterKycStatus") || {}).value || "";
     kw = kw.trim().toLowerCase();
@@ -598,6 +638,7 @@
       }
       if (email && (!u.email || u.email.toLowerCase().indexOf(email) < 0)) return false;
       if (wallet) return false;
+      if (userType && (u.userType || "普通账户") !== userType) return false;
       if (acct && u.accountStatus !== acct) return false;
       if (kyc && u.kycStatus !== kyc) return false;
       return true;
@@ -610,7 +651,7 @@
     if (!users.length) {
       if (pager) pager.setTotal(0);
       tbody.innerHTML =
-        '<tr><td colspan="13" style="text-align:center;padding:32px;color:rgba(0,0,0,.45)">暂无匹配用户</td></tr>';
+        '<tr><td colspan="14" style="text-align:center;padding:32px;color:rgba(0,0,0,.45)">暂无匹配用户</td></tr>';
       return;
     }
     if (pager) pager.setTotal(users.length);
@@ -632,6 +673,9 @@
           "</td>" +
           "<td>" +
           M.esc(u.username) +
+          "</td>" +
+          "<td>" +
+          userTypeTag(u.userType || "普通账户") +
           "</td>" +
           '<td class="col-wrap">' +
           M.esc(dash(u.email)) +
@@ -907,6 +951,7 @@
       "<table class='fl-info-table'>" +
       infoRow("用户昵称", M.esc(user.nickname)) +
       infoRow("用户名", M.esc(user.username)) +
+      infoRow("用户类型", userTypeTag(user.userType || "普通账户")) +
       infoRow(
         "邮箱地址",
         user.email
@@ -1148,8 +1193,9 @@
     getUserByUid: getUserByUid
   };
 
-  var FT = window.AdminFilterToolbar;
-  if (FT) {
+  function bindUserFilters() {
+    var FT = window.AdminFilterToolbar;
+    if (!FT) return false;
     FT.onQuery("btnQueryUsers", function () {
       if (pager) pager.resetPage();
       renderTable();
@@ -1158,6 +1204,84 @@
     FT.onReset("btnResetUsers", function () {
       if (pager) pager.resetPage();
       renderTable();
+    });
+    return true;
+  }
+  if (!bindUserFilters()) window.addEventListener("load", bindUserFilters);
+
+  var expUsers = document.getElementById("btnExportUsers");
+  if (expUsers) {
+    expUsers.addEventListener("click", function () {
+      if (!window.AdminExport) return;
+      AdminExport.confirm({
+        title: "导出用户列表",
+        body: "<p style='margin:0'>按当前筛选导出用户明细 Excel（不含操作列）。任务写入导出任务列表，并立即下载文件。</p>",
+        exportType: "用户列表",
+        sourcePage: "users-list.html",
+        getConditions: function () {
+          function val(id) {
+            var el = document.getElementById(id);
+            return el ? String(el.value || "").trim() : "";
+          }
+          function selText(id) {
+            var el = document.getElementById(id);
+            if (!el || !el.options || el.selectedIndex < 0) return "";
+            return el.options[el.selectedIndex].text || "";
+          }
+          return AdminExport.conditions([
+            { label: "UID / 昵称", value: val("filterKeyword") },
+            { label: "邮箱", value: val("filterEmail") },
+            { label: "钱包地址", value: val("filterWallet") },
+            { label: "用户类型", value: val("filterUserType") ? selText("filterUserType") : "全部" },
+            { label: "账号状态", value: val("filterAccountStatus") ? selText("filterAccountStatus") : "全部" },
+            { label: "KYC 状态", value: val("filterKycStatus") ? selText("filterKycStatus") : "全部" }
+          ]);
+        },
+        getSheet: function () {
+          var users = getFilteredUsers();
+          return {
+            sheetName: "用户列表",
+            headers: [
+              "UID",
+              "用户昵称",
+              "用户名",
+              "用户类型",
+              "邮箱地址",
+              "KYC 审核状态",
+              "邀请码",
+              "更新时间",
+              "注册时间",
+              "注册地",
+              "注册 IP",
+              "账号状态",
+              "钱包状态",
+              "注册渠道",
+              "注册设备",
+              "支付密码"
+            ],
+            rows: users.map(function (u) {
+              return [
+                u.uid,
+                u.nickname,
+                u.username,
+                u.userType || "普通账户",
+                u.email || "",
+                u.kycStatus || "",
+                u.inviteCode || "",
+                u.updatedAt || "",
+                u.registeredAt || "",
+                u.regLocation || "",
+                u.regIp || "",
+                u.accountStatus || "",
+                u.walletStatus || "",
+                u.regChannel || "",
+                u.regDevice || "",
+                u.payPasswordSet ? "已设置" : "未设置"
+              ];
+            })
+          };
+        }
+      });
     });
   }
 

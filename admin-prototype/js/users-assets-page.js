@@ -9,6 +9,7 @@
   var pagerMount = document.getElementById("assetsPager");
   var pager = null;
   var filterUid = document.getElementById("filterAssetUid");
+  var filterWallet = document.getElementById("filterAssetWallet");
 
   var MOCK_ASSETS = [
     {
@@ -54,9 +55,17 @@
 
   function getFilteredAssets() {
     var kw = filterUid ? String(filterUid.value || "").trim() : "";
-    if (!kw) return MOCK_ASSETS;
+    var wallet = filterWallet ? String(filterWallet.value || "").trim().toLowerCase() : "";
     return MOCK_ASSETS.filter(function (u) {
-      return u.uid.indexOf(kw) >= 0 || u.nickname.indexOf(kw) >= 0;
+      if (kw && u.uid.indexOf(kw) < 0 && u.nickname.indexOf(kw) < 0) return false;
+      if (wallet) {
+        var wallets = u.wallets || [];
+        var hit = wallets.some(function (w) {
+          return String(w.address || "").toLowerCase().indexOf(wallet) >= 0;
+        });
+        if (!hit) return false;
+      }
+      return true;
     });
   }
 
@@ -113,18 +122,35 @@
     tbody.innerHTML = html;
   }
 
-  var FT = window.AdminFilterToolbar;
-  if (FT) {
-    FT.onQuery("btnAstQuery", function () {
+  function bindFilters() {
+    function doQuery() {
       if (pager) pager.resetPage();
       renderTable();
       M.toast("已查询 " + getFilteredAssets().length + " 条用户");
-    });
-    FT.onReset("btnAstReset", function () {
+    }
+    function doReset() {
       if (pager) pager.resetPage();
       renderTable();
-    });
+    }
+    var FT = window.AdminFilterToolbar;
+    if (FT) {
+      FT.onQuery("btnAstQuery", doQuery);
+      FT.onReset("btnAstReset", doReset);
+      return;
+    }
+    var q = document.getElementById("btnAstQuery");
+    var reset = document.getElementById("btnAstReset");
+    if (q) q.addEventListener("click", doQuery);
+    if (reset) {
+      reset.addEventListener("click", function () {
+        if (filterUid) filterUid.value = "";
+        if (filterWallet) filterWallet.value = "";
+        doReset();
+      });
+    }
   }
+  if (window.AdminFilterToolbar) bindFilters();
+  else window.addEventListener("load", bindFilters);
 
   if (pagerMount && window.AdminPager) {
     pager = window.AdminPager.create({

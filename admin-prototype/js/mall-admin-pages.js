@@ -304,13 +304,17 @@
       return '平台 ' + fee + '% / 创作者 ' + creator + '%';
     }
 
-    function render() {
+    function filteredOrders() {
       var q = (qEl && qEl.value || '').trim().toLowerCase();
-      var list = Orders.listOrders().filter(function (o) {
+      return Orders.listOrders().filter(function (o) {
         if (!q) return true;
-        var blob = ((o.id || '') + ' ' + (o.productId || '') + ' ' + (o.productTitle || '') + ' ' + (o.buyerId || '')).toLowerCase();
+        var blob = ((o.id || '') + ' ' + (o.productId || '') + ' ' + (o.productTitle || '') + ' ' + (o.buyerId || '') + ' ' + (o.creatorName || '') + ' ' + (o.creatorId || '')).toLowerCase();
         return blob.indexOf(q) >= 0;
       });
+    }
+
+    function render() {
+      var list = filteredOrders();
       body.innerHTML = list.map(function (o, i) {
         return '<tr>' +
           '<td>' + (i + 1) + '</td>' +
@@ -327,6 +331,70 @@
       }).join('') || '<tr><td colspan="11" style="text-align:center;padding:24px;color:rgba(0,0,0,.45)">暂无销售记录</td></tr>';
     }
     if (qEl) qEl.addEventListener('input', render);
+
+    var expBtn = document.getElementById('btnMallOrderExport');
+    if (expBtn) {
+      expBtn.addEventListener('click', function () {
+        if (!window.AdminExport) return;
+        var ASSET = { video: '视频', image: '图文', bundle: '作品包' };
+        var STATUS = { completed: '已完成', refunded: '已退款', pending: '处理中' };
+        AdminExport.confirm({
+          title: '导出数字销售记录',
+          body: '<p style="margin:0">按当前搜索条件导出数字商品成交明细 Excel。任务写入导出任务列表，并立即下载文件。</p>',
+          exportType: '数字销售记录',
+          sourcePage: 'mall-digital-orders.html',
+          getConditions: function () {
+            var q = (qEl && qEl.value || '').trim();
+            return AdminExport.conditions([
+              { label: '关键词', value: q || '全部' }
+            ]);
+          },
+          getSheet: function () {
+            var list = filteredOrders();
+            return {
+              sheetName: '数字销售记录',
+              headers: [
+                '序号',
+                '订单号',
+                '商品 ID',
+                '商品类型',
+                '商品标题',
+                '创作者 UID',
+                '创作者',
+                '买家 UID',
+                '成交额(USDT)',
+                '平台费(USDT)',
+                '创作者实得(USDT)',
+                '平台抽成(%)',
+                '创作者分成(%)',
+                '订单状态',
+                '成交时间'
+              ],
+              rows: list.map(function (o, i) {
+                var fee = o.feePercent != null ? Number(o.feePercent) : (o.priceUsdt ? Math.round(o.platformFee / o.priceUsdt * 100) : 10);
+                return [
+                  i + 1,
+                  o.id || '',
+                  o.productId || '',
+                  ASSET[o.assetType] || o.assetType || '',
+                  o.productTitle || '',
+                  o.creatorId || '',
+                  o.creatorName || '',
+                  o.buyerId || '',
+                  Number(o.priceUsdt || 0),
+                  Number(o.platformFee || 0),
+                  Number(o.creatorNet || 0),
+                  fee,
+                  100 - fee,
+                  STATUS[o.status] || o.status || '',
+                  o.createdAt || ''
+                ];
+              })
+            };
+          }
+        });
+      });
+    }
     render();
   }
 

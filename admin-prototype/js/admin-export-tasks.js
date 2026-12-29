@@ -230,7 +230,11 @@
       status: "正在导出",
       fileName: "",
       sourcePage: opts.sourcePage || "",
-      errorMsg: ""
+      errorMsg: "",
+      sheetName: opts.sheetName || "",
+      headers: Array.isArray(opts.headers) ? opts.headers : null,
+      dataRows: Array.isArray(opts.dataRows) ? opts.dataRows : null,
+      meta: Array.isArray(opts.meta) ? opts.meta : null
     };
     var safeName = exportType.replace(/[\\/:*?"<>|]/g, "_");
     var stamp =
@@ -239,11 +243,21 @@
       pad(now.getDate()) +
       pad(now.getHours()) +
       pad(now.getMinutes());
-    task.fileName = safeName + "_" + stamp + ".xlsx";
+    task.fileName = safeName + "_" + stamp + ".xls";
+
+    var completeNow = opts.completeNow === true || (task.headers && task.dataRows);
+    if (completeNow && !opts.simulateFail) {
+      task.status = "导出成功";
+      task.doneAt = nowStr(now);
+    }
 
     var list = loadTasks();
     list.unshift(task);
     saveTasks(list);
+
+    if (completeNow && !opts.simulateFail) {
+      return task;
+    }
 
     var delay =
       PROCESS_MS_MIN +
@@ -283,37 +297,108 @@
     })[0];
   }
 
-  function toExcelBlob(task) {
-    var rows = [
-      ["导出任务单号", task.id],
-      ["导出类型", task.exportType],
-      ["导出条件", task.conditions],
-      ["导出时间", task.exportTime],
-      ["导出人", task.exporter],
-      [],
-      ["说明", "GOODFANS 运营后台导出文件（原型演示）"]
-    ];
+  function xmlEscape(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function excelCell(val) {
+    if (typeof val === "number" && isFinite(val)) {
+      return '<Cell><Data ss:Type="Number">' + val + "</Data></Cell>";
+    }
+    return (
+      '<Cell><Data ss:Type="String">' +
+      xmlEscape(val) +
+      "</Data></Cell>"
+    );
+  }
+
+  function excelRow(cells) {
+    var xml = "<Row>";
+    (cells || []).forEach(function (cell) {
+      xml += excelCell(cell);
+    });
+    return xml + "</Row>\n";
+  }
+
+  function workbookBlob(opts) {
+    opts = opts || {};
+    var sheetName = String(opts.sheetName || "导出数据")
+      .replace(/[\\/*?:\[\]]/g, "_")
+      .slice(0, 31);
+    var headers = opts.headers || [];
+    var dataRows = opts.rows || [];
+    var meta = opts.meta || [];
     var xml =
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<?mso-application progid="Excel.Sheet"?>\n' +
       '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
       'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
-      '<Worksheet ss:Name="导出数据"><Table>\n';
-    rows.forEach(function (row) {
-      xml += "<Row>";
-      row.forEach(function (cell) {
-        xml +=
-          '<Cell><Data ss:Type="String">' +
-          String(cell || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;") +
-          "</Data></Cell>";
-      });
-      xml += "</Row>\n";
+      '<Worksheet ss:Name="' +
+      xmlEscape(sheetName) +
+      '"><Table>\n';
+    meta.forEach(function (row) {
+      xml += excelRow(row);
+    });
+    if (meta.length) xml += excelRow([]);
+    if (headers.length) xml += excelRow(headers);
+    dataRows.forEach(function (row) {
+      xml += excelRow(row);
     });
     xml += "</Table></Worksheet></Workbook>";
-    return new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" });
+    return new Blob(["\uFEFF" + xml], {
+      type: "application/vnd.ms-excel;charset=utf-8"
+    });
+  }
+
+  function toExcelBlob(task) {
+    var headers = task.headers;
+    var dataRows = task.dataRows;
+    if (headers && dataRows) {
+      return workbookBlob({
+        sheetName: task.sheetName || task.exportType || "导出数据",
+        headers: headers,
+        rows: dataRows,
+        meta: task.meta && task.meta.length
+          ? task.meta
+          : [
+              ["导出任务单号", task.id],
+              ["导出类型", task.exportType],
+              ["导出条件", task.conditions],
+              ["导出时间", task.exportTime],
+              ["导出人", task.exporter],
+              ["记录数", dataRows.length]
+            ]
+      });
+    }
+    return workbookBlob({
+      sheetName: "导出说明",
+      headers: [],
+      rows: [],
+      meta: [
+        ["导出任务单号", task.id],
+        ["导出类型", task.exportType],
+        ["导出条件", task.conditions],
+        ["导出时间", task.exportTime],
+        ["导出人", task.exporter],
+        ["说明", "该任务未附带明细表，仅保留导出记录"]
+      ]
+    });
+  }
+
+  function triggerDownload(blob, fileName) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName || "export.xls";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+    }, 800);
   }
 
   function downloadTask(id) {
@@ -321,16 +406,10 @@
     if (!task) return { ok: false, message: "任务不存在" };
     if (task.status !== "导出成功") return { ok: false, message: "任务尚未完成" };
     if (isExpired(task)) return { ok: false, message: "文件已过期删除" };
-    var blob = toExcelBlob(task);
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = task.fileName || task.exportType + ".xlsx";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () {
-      URL.revokeObjectURL(a.href);
-    }, 800);
+    triggerDownload(
+      toExcelBlob(task),
+      task.fileName || task.exportType + ".xls"
+    );
     return { ok: true };
   }
 
@@ -357,20 +436,43 @@
     });
   }
 
+  function resolveSheet(opts) {
+    if (typeof opts.getSheet === "function") {
+      try {
+        return opts.getSheet() || {};
+      } catch (e) {
+        return {};
+      }
+    }
+    return opts.sheet || {};
+  }
+
   function runExportAfterVerify(opts) {
     var conditions = opts.conditions;
     if (typeof opts.getConditions === "function") {
       conditions = opts.getConditions();
     }
     var exportType = opts.exportType || "数据导出";
-    createTask({
+    var sheet = resolveSheet(opts);
+    var headers = Array.isArray(sheet.headers) ? sheet.headers : null;
+    var dataRows = Array.isArray(sheet.rows) ? sheet.rows : null;
+    var hasSheet = !!(headers && dataRows);
+    var task = createTask({
       exportType: exportType,
       conditions: conditions,
       conditionsText: opts.conditionsText,
       sourcePage: opts.sourcePage || global.location.pathname.split("/").pop(),
       simulateFail: opts.simulateFail,
-      failMessage: opts.failMessage
+      failMessage: opts.failMessage,
+      sheetName: sheet.sheetName || exportType,
+      headers: headers,
+      dataRows: dataRows,
+      meta: sheet.meta,
+      completeNow: hasSheet
     });
+    if (hasSheet && opts.downloadNow !== false) {
+      downloadTask(task.id);
+    }
     showExportSuccess(exportType);
   }
 
@@ -430,7 +532,12 @@
   global.AdminExport = {
     confirm: confirm,
     conditions: conditionsFromElements,
-    create: createTask
+    create: createTask,
+    downloadWorkbook: function (opts) {
+      opts = opts || {};
+      var blob = workbookBlob(opts);
+      triggerDownload(blob, opts.fileName || "export.xls");
+    }
   };
 
   function resumePendingExports() {

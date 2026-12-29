@@ -361,6 +361,68 @@
     else if (act === 'reopen') updateStatus(id, 'pending', '');
   });
 
+  var crExport = document.getElementById('crExport');
+  if (crExport) {
+    crExport.addEventListener('click', function () {
+      if (!window.AdminExport) return;
+      function selText(id) {
+        var el = document.getElementById(id);
+        if (!el || !el.options || el.selectedIndex < 0) return '';
+        return el.options[el.selectedIndex].text || '';
+      }
+      AdminExport.confirm({
+        title: '导出举报记录',
+        body: '<p style="margin:0">按当前筛选导出举报明细 Excel（含内容 ID、处理备注等，不含操作列）。任务写入导出任务列表，并立即下载文件。</p>',
+        exportType: '举报记录',
+        sourcePage: 'content-reports.html',
+        getConditions: function () {
+          var f = filters();
+          return AdminExport.conditions([
+            { label: '类型', value: f.type ? selText('crFilterType') : '全部' },
+            { label: '状态', value: f.status ? selText('crFilterStatus') : '全部' },
+            { label: '原因', value: f.reason ? selText('crFilterReason') : '全部' },
+            { label: '关键词', value: f.kw || '' }
+          ]);
+        },
+        getSheet: function () {
+          var list = filtered();
+          return {
+            sheetName: '举报记录',
+            headers: [
+              '举报单号',
+              '提交时间',
+              '内容类型',
+              '内容 ID',
+              '被举报内容',
+              '举报原因',
+              '补充说明',
+              '举报人',
+              '状态',
+              '处理时间',
+              '处理备注'
+            ],
+            rows: list.map(function (row) {
+              var st = STATUS_META[row.status];
+              return [
+                row.id || '',
+                fmtTime(row.at),
+                TYPE_LABEL[row.type] || row.type || '',
+                row.contentId || '',
+                row.contentTitle || '',
+                row.reasonLabel || '',
+                row.desc || '',
+                row.reporter || '',
+                st ? st.text : (row.status || ''),
+                row.handledAt ? fmtTime(row.handledAt) : '',
+                row.handledNote || ''
+              ];
+            })
+          };
+        }
+      });
+    });
+  }
+
   document.getElementById('crQuery').addEventListener('click', render);
   document.getElementById('crRefresh').addEventListener('click', render);
   document.getElementById('crSeed').addEventListener('click', seedDemo);
