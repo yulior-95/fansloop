@@ -417,8 +417,13 @@
     function loginWallet(walletAddress, isRegister) {
         var addr = String(walletAddress || '0x7c5A8D93a1b2c3d4e5f6789012345678901234').toLowerCase();
         var email = 'wallet+' + addr + '@goodfans.io';
-        if (isRegister) return registerEmail(email, {});
-        return loginEmail(email);
+        var account = isRegister ? registerEmail(email, {}) : loginEmail(email);
+        /* 默认昵称用短地址，完整地址超过 20 字存不了 */
+        if (account && account.isNewUser && String(account.name).length > 20) {
+            account.name = walletShort(addr);
+            saveAccount(account);
+        }
+        return account;
     }
 
     function updateProfile(email, patch) {
