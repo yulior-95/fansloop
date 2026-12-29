@@ -4,6 +4,7 @@
 <script src="../js/force-http-preview.js"></script>
 
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>登录 / 注册 · GOODFANS</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="../css/common.css">
@@ -33,14 +34,7 @@
     display: flex; align-items: center; gap: 12px;
     margin-bottom: 22px;
 }
-.aw-logo {
-    width: 52px; height: 52px;
-    border-radius: 16px;
-    background: var(--brand-gradient);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; color: #fff;
-    box-shadow: 0 8px 28px rgba(168,85,247,0.4);
-}
+.aw-logo { display: block; width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; }
 .aw-title { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
 .aw-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
 
@@ -148,14 +142,6 @@
     margin-top: 6px;
     line-height: 1.4;
 }
-.demo-tip {
-    margin-top: 12px;
-    font-size: 11px;
-    color: var(--text-quaternary, var(--text-tertiary));
-    text-align: center;
-    line-height: 1.45;
-}
-.demo-tip code { color: #FBBF24; }
 .wiz-panel { display: none; }
 .wiz-panel.active { display: block; }
 .spinner {
@@ -195,26 +181,21 @@
 .unreg-sheet p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px; }
 .dialog-actions { display: flex; gap: 10px; }
 .dialog-actions .btn { flex: 1; }
-.risk-on {
-    display: none;
-    margin-top: 10px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: rgba(251,191,36,0.12);
-    border: 1px solid rgba(251,191,36,0.3);
-    font-size: 11px;
-    color: #FBBF24;
-}
-.risk-on.show { display: block; }
-.auth-risk-sim-link {
-    background: none; border: none; color: var(--brand-purple);
-    font-size: inherit; padding: 0; cursor: pointer; text-decoration: underline;
-}
+.forgot-link { display: block; margin: 8px 0 0 auto; padding: 4px 0; border: 0; background: none; color: var(--afk-link); font-size: 12px; font-weight: 600; cursor: pointer; }
+.bind-steps { margin: 0 0 16px; padding-left: 18px; list-style: decimal; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.wiz-title { font-size: 14px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+.wc-box { height: 160px; margin-bottom: 16px; border: 1px dashed var(--border-color); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--text-tertiary); }
+.wc-box .spinner { margin: 0 0 12px; }
+.wallet-mono { margin-bottom: 12px; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-card); font: 11px/1.5 ui-monospace, monospace; color: var(--text-secondary); word-break: break-all; }
 [data-wallet-reg-only] { display: none; }
 body[data-wallet-mode="register"] [data-wallet-reg-only] { display: block; }
+body[data-wallet-mode="register"] .reg-banner[data-wallet-reg-only] { display: flex; }
 body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
 </style>
 <link rel="stylesheet" href="../css/h5-light-theme.css">
+<link rel="stylesheet" href="../css-web/dev-glass-note.css">
+<link rel="stylesheet" href="../css-web/invite-referral.css">
+<link rel="stylesheet" href="../css/auth-form-kit.css">
 </head>
 <body data-auth-tab="wallet" data-wallet-mode="login">
 
@@ -233,10 +214,10 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
 <div class="login-wrap">
 
     <div class="aw-brand">
-        <div class="aw-logo"><i class="fa-solid fa-infinity"></i></div>
+        <img class="aw-logo" src="../images/brand/goodfans-mark.png" alt="GOODFANS">
         <div>
             <div class="aw-title">GOODFANS</div>
-            <p class="aw-sub">登录与注册同一入口 · 钱包或邮箱</p>
+            <p class="aw-sub">选择你的 Web3 钱包，即可一键登录或注册</p>
         </div>
     </div>
 
@@ -255,7 +236,7 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
         <div id="walletStep0" class="wiz-panel active">
             <div class="reg-banner" data-wallet-reg-only>
                 <i class="fa-solid fa-user-plus" style="color:#FBBF24;margin-top:2px"></i>
-                <div><strong>钱包注册</strong>：首次连接该钱包将创建账号。可先填写邀请码（选填）。</div>
+                <div><strong>钱包注册</strong>：首次连接该钱包将创建账号。</div>
             </div>
             <p data-wallet-login-only class="hint" style="margin-bottom:12px">选择钱包并签名，登录已有账号。</p>
             <p data-wallet-reg-only class="hint" style="margin-bottom:12px">选择钱包完成注册；邀请码可在下方填写（选填）。</p>
@@ -263,57 +244,56 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
             <div class="form-group" data-wallet-reg-only>
                 <label class="form-label" style="font-size:12px">邀请码 <span style="color:var(--text-tertiary)">(选填)</span></label>
                 <input class="form-input" type="text" id="walletInviteCode" placeholder="例如 LUNA-8K3F" autocomplete="off" style="text-transform:uppercase;letter-spacing:1px;font-family:ui-monospace,monospace">
+                <p class="hint">填写有效邀请码后，注册成功会建立邀请关联；也可以留空注册。</p>
             </div>
 
-            <button type="button" class="wallet-card" data-wallet-go="sign">
+            <button type="button" class="wallet-card" data-wallet="metamask">
                 <span class="ic mm"><i class="fa-brands fa-ethereum"></i></span>
                 <span class="grow"><span>MetaMask</span><span class="sub">浏览器 / App 签名</span></span>
                 <i class="fa-solid fa-chevron-right chev"></i>
             </button>
-            <button type="button" class="wallet-card" data-wallet-go="wc">
-                <span class="ic wc"><i class="fa-solid fa-qrcode"></i></span>
+            <button type="button" class="wallet-card" data-wallet="wc">
+                <span class="ic wc"><i class="fa-solid fa-link"></i></span>
                 <span class="grow"><span>WalletConnect</span><span class="sub">移动端扫码</span></span>
                 <i class="fa-solid fa-chevron-right chev"></i>
             </button>
-            <button type="button" class="wallet-card" data-wallet-go="sign">
+            <button type="button" class="wallet-card" data-wallet="more">
                 <span class="ic more"><i class="fa-solid fa-wallet"></i></span>
                 <span class="grow"><span>更多钱包</span><span class="sub">OKX / Coinbase 等</span></span>
                 <i class="fa-solid fa-chevron-right chev"></i>
             </button>
-            <div class="foot-note">继续即表示同意服务条款与隐私政策</div>
+            <p class="afk-proto" style="text-align:center">原型演示钱包：<b id="demoWalletState"></b> <button type="button" id="btnDemoWallet"></button></p>
         </div>
 
         <div id="walletStepWc" class="wiz-panel">
-            <p style="font-size:14px;font-weight:700;text-align:center;margin-bottom:8px">WalletConnect</p>
-            <p class="hint" style="text-align:center;margin-bottom:16px">使用手机钱包扫码</p>
-            <div style="height:160px;border-radius:16px;border:1px dashed var(--border-color);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text-tertiary);margin-bottom:16px">
-                <i class="fa-solid fa-qrcode" style="font-size:48px"></i>
-                <span style="font-size:12px">二维码区域</span>
-            </div>
-            <button type="button" class="btn btn-primary btn-block" id="btnWcContinue">已扫码 · 继续</button>
-            <button type="button" class="btn btn-ghost btn-block mt-2" data-wallet-back="0">返回</button>
+            <p class="wiz-title" id="walletConnectTitle">WalletConnect</p>
+            <p class="hint" id="walletConnectHint" style="text-align:center;margin-bottom:12px">请选择币安等钱包，系统将唤起 App 确认连接</p>
+            <div class="wc-box"><div class="spinner"></div><span>正在连接钱包…</span></div>
+            <div class="afk-sim" style="margin-bottom:12px"><p class="afk-proto">原型演示：不会真的唤起钱包</p><button type="button" id="btnSimConnect">模拟 · 已连接</button></div>
+            <button type="button" class="btn btn-ghost btn-block" data-wallet-back>返回</button>
         </div>
 
         <div id="walletStepSign" class="wiz-panel">
-            <p style="font-size:14px;font-weight:700;text-align:center;margin-bottom:8px">签名请求</p>
-            <div style="font-size:11px;font-family:ui-monospace,monospace;padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-                goodfans.io wants you to sign in with your Ethereum account…<br>URI: https://goodfans.io<br>Version: 1 · Chain ID: 1
-            </div>
-            <button type="button" class="btn btn-primary btn-block" id="btnWalletSign">签名并继续</button>
-            <button type="button" class="btn btn-ghost btn-block mt-2" data-wallet-back="0">返回</button>
+            <p class="wiz-title">签名验证</p>
+            <div class="wallet-mono">0x7c5A8D93a1b2c3d4e5f6789012345678901234</div>
+            <div class="wallet-mono">goodfans.io wants you to sign in with your Ethereum account…<br>URI: https://goodfans.io<br>Version: 1 · Chain ID: 1</div>
+            <button type="button" class="btn btn-primary btn-block" id="btnWalletSign">签名并登录</button>
+            <button type="button" class="btn btn-ghost btn-block mt-2" data-wallet-back>返回</button>
         </div>
 
         <div id="walletStepWait" class="wiz-panel">
-            <p style="font-size:14px;font-weight:700;text-align:center">等待签名</p>
+            <p class="wiz-title">等待签名</p>
             <div class="spinner"></div>
-            <button type="button" class="btn btn-primary btn-block" id="btnWalletSigned">模拟 · 签名完成</button>
+            <p class="hint" style="text-align:center">请在钱包中确认连接与签名请求</p>
+            <div class="afk-sim"><p class="afk-proto">原型演示：不会真的签名</p><button type="button" id="btnSimSign">模拟 · 签名完成</button></div>
+            <button type="button" class="btn btn-ghost btn-block mt-2" data-wallet-back>返回</button>
         </div>
 
         <div id="walletStepOk" class="wiz-panel">
             <div class="success-box">
                 <div class="ok"><i class="fa-solid fa-circle-check"></i></div>
-                <p style="font-size:16px;font-weight:800" id="walletSuccessTitle">登录成功</p>
-                <p class="hint" id="walletSuccessSub">欢迎回来</p>
+                <p style="font-size:16px;font-weight:800" id="walletOkTitle">登录成功</p>
+                <p class="hint" id="walletOkSub">欢迎回来</p>
             </div>
             <a href="home.html" class="btn btn-primary btn-block" style="text-decoration:none;margin-top:12px">进入首页</a>
         </div>
@@ -327,63 +307,55 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
         </div>
 
         <div id="emailLoginPanel">
-            <div class="toggle-sub login-method-toggle">
-                <button type="button" class="on" id="btnLoginByOtp">验证码登录</button>
-                <button type="button" id="btnLoginByPwd">密码登录</button>
-            </div>
             <div class="form-group">
                 <label class="form-label" style="font-size:12px">邮箱</label>
-                <input class="form-input" type="email" id="emailLoginInput" placeholder="name@company.com" value="creator@example.com" autocomplete="username">
+                <input class="form-input" type="email" id="emailLoginInput" placeholder="name@example.com" value="creator@example.com" autocomplete="username">
             </div>
-            <div class="form-group" id="loginOtpField">
-                <label class="form-label" style="font-size:12px">验证码</label>
-                <div class="form-input-group">
-                    <input class="form-input" type="text" id="loginOtp" placeholder="6 位验证码" maxlength="6">
-                    <span class="suffix"><span class="get-code" id="btnLoginSendOtp">获取验证码</span></span>
-                </div>
-                <div class="hint">已注册用户使用验证码登录（原型：非 new-user 邮箱直接登录）</div>
-            </div>
-            <div class="form-group" id="loginPwdField" style="display:none">
+            <div class="form-group">
                 <label class="form-label" style="font-size:12px">登录密码</label>
-                <input class="form-input" type="password" id="emailLoginPwd" placeholder="输入登录密码" autocomplete="current-password">
-                <div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <span>原型演示密码 <code style="color:#FBBF24">123456</code></span>
-                    <button type="button" class="auth-risk-sim-link" id="btnForgotPwd">忘记密码</button>
+                <div class="form-input-group">
+                    <input class="form-input" type="password" id="emailLoginPwd" placeholder="请输入密码" autocomplete="current-password">
+                    <button type="button" class="afk-eye" id="btnLoginEye" aria-label="显示密码" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
                 </div>
+                <p class="afk-proto">原型演示密码 <code>abcd1234</code>（本机注册过的邮箱用注册时设的密码）</p>
+                <button type="button" class="forgot-link" id="btnForgotPwd">忘记密码</button>
             </div>
             <button type="button" class="btn btn-primary btn-block" id="btnEmailLogin"><i class="fa-solid fa-right-to-bracket"></i> 登录</button>
-            <p class="demo-tip">试用未注册邮箱 <code>new-user@example.com</code> 将提示转入注册</p>
-            <p class="demo-tip">
-                体验二次验证：<button type="button" class="auth-risk-sim-link" id="btnSimRiskLogin">关闭风险模拟</button>
-                <span>（新设备 / 异地）</span>
-            </p>
-            <div class="risk-on show" id="authRiskSimOn"><i class="fa-solid fa-triangle-exclamation"></i> 风险模拟已开启 · 下次登录将要求动态码</div>
         </div>
 
         <div id="emailRegisterPanel" style="display:none">
             <div class="form-group">
                 <label class="form-label" style="font-size:12px">邮箱</label>
-                <input class="form-input" type="email" id="regEmail" placeholder="name@company.com" value="new-user@example.com">
+                <input class="form-input" type="email" id="regEmail" placeholder="name@example.com" value="new-user@gmail.com" autocomplete="email">
             </div>
             <div class="form-group">
                 <label class="form-label" style="font-size:12px">验证码 <span style="color:var(--danger)">*</span></label>
                 <div class="form-input-group">
                     <input class="form-input" type="text" id="regOtp" placeholder="6 位验证码" maxlength="6">
-                    <span class="suffix"><span class="get-code" id="btnRegSendOtp">获取验证码</span></span>
+                    <span class="suffix"><button type="button" class="get-code" id="btnRegSendOtp">获取验证码</button></span>
                 </div>
+                <p class="afk-proto">原型演示验证码 <code>123456</code></p>
             </div>
             <div class="form-group">
-                <label class="form-label" style="font-size:12px">登录密码 <span style="color:var(--text-tertiary)">(选填)</span></label>
-                <input class="form-input" type="password" id="regPwd" placeholder="不设密码则后续仅用验证码登录" autocomplete="new-password">
+                <label class="form-label" style="font-size:12px">登录密码 <span style="color:var(--danger)">*</span></label>
+                <div class="form-input-group">
+                    <input class="form-input" type="password" id="regPwd" autocomplete="new-password">
+                    <button type="button" class="afk-eye" id="btnRegEye" aria-label="显示密码" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+                </div>
+                <div class="afk-strength" id="regStrength"></div>
             </div>
             <div class="form-group">
                 <label class="form-label" style="font-size:12px">邀请码 <span style="color:var(--text-tertiary)">(选填)</span></label>
                 <input class="form-input" type="text" id="regInviteCode" placeholder="例如 LUNA-8K3F" autocomplete="off" style="text-transform:uppercase;letter-spacing:1px;font-family:ui-monospace,monospace">
+                <p class="hint">填写有效邀请码后，注册成功会建立邀请关联；也可以留空注册。</p>
+                <div id="regInviteValid" class="invite-field-valid"></div>
+                <div id="regInviteErr" class="invite-field-err" role="alert"></div>
             </div>
             <button type="button" class="btn btn-primary btn-block" id="btnEmailRegDone"><i class="fa-solid fa-user-plus"></i> 注册并登录</button>
-            <p class="demo-tip">原型：验证码填 <code>123456</code> 完成注册</p>
         </div>
     </div>
+
+    <div class="foot-note" id="authFootNote">继续即表示同意 <a href="settings-terms.html?doc=service">服务条款</a> 与 <a href="settings-terms.html?doc=privacy">隐私政策</a></div>
 
 </div>
 </div>
@@ -399,10 +371,23 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
     </div>
 </div>
 
+<div class="unreg-sheet" id="inviteBindOverlay" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="inviteBindTitle">
+        <h3 id="inviteBindTitle">确认绑定邀请关系</h3>
+        <p style="margin-bottom:8px">绑定后不可随意更改。请确认邀请人无误。</p>
+        <p style="margin-bottom:8px">邀请人：<strong style="color:var(--text-primary)" id="inviteBindName"></strong></p>
+        <ol class="bind-steps"><li>确认邀请码来自可信来源</li><li>绑定成功后可在设置中查看关系</li><li>如有异常请联系客服</li></ol>
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" id="btnInviteBindCancel">取消</button>
+            <button type="button" class="btn btn-primary" id="btnInviteBindOk">确认绑定</button>
+        </div>
+    </div>
+</div>
+
 <div class="unreg-sheet" id="forgotPwdOverlay" aria-hidden="true">
     <div class="sheet">
         <h3><i class="fa-solid fa-key" style="color:var(--brand-purple);margin-right:6px"></i>重置登录密码</h3>
-        <p>验证邮箱后设置新密码。原型验证码 <code style="color:#FBBF24">123456</code>。</p>
+        <p>通过验证码重置登录密码</p>
         <div class="form-group">
             <label class="form-label" style="font-size:12px">邮箱</label>
             <input class="form-input" type="email" id="fpEmail" placeholder="注册时使用的邮箱">
@@ -411,16 +396,23 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
             <label class="form-label" style="font-size:12px">验证码</label>
             <div class="form-input-group">
                 <input class="form-input" type="text" id="fpOtp" placeholder="6 位验证码" maxlength="6">
-                <span class="suffix"><span class="get-code" id="btnFpSendOtp">获取验证码</span></span>
+                <span class="suffix"><button type="button" class="get-code" id="btnFpSendOtp">获取验证码</button></span>
             </div>
+            <p class="afk-proto">原型演示验证码 <code>123456</code></p>
         </div>
         <div class="form-group">
             <label class="form-label" style="font-size:12px">新密码</label>
-            <input class="form-input" type="password" id="fpNew1" placeholder="不少于 8 位" autocomplete="new-password">
+            <div class="form-input-group">
+                <input class="form-input" type="password" id="fpNew1" autocomplete="new-password">
+                <button type="button" class="afk-eye" id="btnFpEye1" aria-label="显示密码" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+            </div>
         </div>
         <div class="form-group">
             <label class="form-label" style="font-size:12px">确认新密码</label>
-            <input class="form-input" type="password" id="fpNew2" placeholder="再次输入" autocomplete="new-password">
+            <div class="form-input-group">
+                <input class="form-input" type="password" id="fpNew2" placeholder="再次输入" autocomplete="new-password">
+                <button type="button" class="afk-eye" id="btnFpEye2" aria-label="显示密码" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button>
+            </div>
         </div>
         <div class="dialog-actions">
             <button type="button" class="btn btn-ghost" id="btnFpCancel">取消</button>
@@ -429,14 +421,34 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
     </div>
 </div>
 
+<div class="afk-dev afk-dev--h5">
+    <span class="dev-glass-wrap">
+        <span class="dev-glass-sphere" tabindex="0" aria-describedby="devH5LoginTip"><span class="dev-glass-sphere-shine"></span><span class="dev-glass-sphere-txt">To 研发</span></span>
+        <span class="dev-glass-pop" id="devH5LoginTip" role="tooltip">
+            <p>钱包照线上，只改一处：首次连接的钱包注册后先进完善资料（需求 6.3），从「钱包登录」「钱包注册」进入都一样。</p>
+            <p>邀请链接 <code>?ref=</code> 只填好邀请码，不切换到「钱包注册」。虚线框里的「模拟」按钮只用于演示。</p>
+            <p>演示密码 <code>abcd1234</code>；本机注册过的邮箱用注册时的密码。演示验证码 <code>123456</code>。</p>
+            <p>未注册 <code>new-user@gmail.com</code>；已注册 <code>registered@gmail.com</code>；发送失败 <code>fail@gmail.com</code>。</p>
+            <p>注册和找回密码的验证码各自计时。邮箱注册不再勾选协议，改为底部一行说明，同 Web（需求 3.3）。</p>
+            <p>二次验证（新设备 / 异地）：<span id="authRiskSimOn" class="afk-risk show">已开启</span></p>
+            <button type="button" id="btnSimRiskLogin">关闭风险模拟</button><button type="button" id="btnResetDemo">清除演示账号记录</button>
+        </span>
+    </span>
+</div>
+
 <div class="home-indicator"></div>
 <script src="../js/digital-h5-nav.js"></script>
+<script src="../js-web/invite-reward-config.js"></script>
+<script src="../js-web/invite-register-flow.js"></script>
+<script src="../js/auth-form-kit.js"></script>
 <script>
 (function () {
     var tabWallet = document.getElementById('tabAuthWallet');
     var tabEmail = document.getElementById('tabAuthEmail');
     var walletWrap = document.getElementById('walletAuthWrap');
     var emailPanel = document.getElementById('emailAuthPanel');
+    var K = window.FLAuthForm;
+    var $ = function (id) { return document.getElementById(id); };
     var riskOn = true;
 
     function toast(msg) {
@@ -455,51 +467,66 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
     tabWallet.addEventListener('click', function () { showAuthTab('wallet'); });
     tabEmail.addEventListener('click', function () { showAuthTab('email'); });
 
-    // Wallet mode
-    var btnWLogin = document.getElementById('btnWalletModeLogin');
-    var btnWReg = document.getElementById('btnWalletModeRegister');
-    function setWalletMode(mode) {
-        document.body.setAttribute('data-wallet-mode', mode);
-        btnWLogin.classList.toggle('on', mode === 'login');
-        btnWReg.classList.toggle('on', mode === 'register');
-        showWalletStep('0');
-        var title = document.getElementById('walletSuccessTitle');
-        var sub = document.getElementById('walletSuccessSub');
-        if (title) title.textContent = mode === 'register' ? '注册成功' : '登录成功';
-        if (sub) sub.textContent = mode === 'register' ? '账号已创建，欢迎加入 GOODFANS' : '欢迎回来';
+    function invite(prefix) {
+        return window.FL_attachInviteField && FL_attachInviteField({ inputId: prefix + 'InviteCode', validBoxId: prefix + 'InviteValid', errBoxId: prefix + 'InviteErr' });
     }
-    btnWLogin.addEventListener('click', function () { setWalletMode('login'); });
-    btnWReg.addEventListener('click', function () { setWalletMode('register'); });
+    var regInvite = invite('reg');
+    function sheet(id, open) {
+        $(id).classList.toggle('open', open);
+        $(id).setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
 
-    var walletSteps = {
-        '0': document.getElementById('walletStep0'),
-        'wc': document.getElementById('walletStepWc'),
-        'sign': document.getElementById('walletStepSign'),
-        'wait': document.getElementById('walletStepWait'),
-        'ok': document.getElementById('walletStepOk')
-    };
-    function showWalletStep(key) {
-        Object.keys(walletSteps).forEach(function (k) {
-            walletSteps[k].classList.toggle('active', k === key);
-        });
+    // 钱包：登录 / 注册切换；演示钱包默认跟着切换走，也可以单独改
+    var walletMode = 'login';
+    var newWallet = false;
+    function paintDemoWallet() {
+        $('demoWalletState').textContent = newWallet ? '没有账号' : '已注册';
+        $('btnDemoWallet').textContent = newWallet ? '改为已注册' : '改为没有账号';
     }
-    document.querySelectorAll('[data-wallet-go]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            showWalletStep(btn.getAttribute('data-wallet-go'));
-        });
+    $('btnDemoWallet').addEventListener('click', function () { newWallet = !newWallet; paintDemoWallet(); });
+    function setWalletMode(mode) {
+        walletMode = mode;
+        document.body.setAttribute('data-wallet-mode', mode);
+        $('btnWalletModeLogin').classList.toggle('on', mode === 'login');
+        $('btnWalletModeRegister').classList.toggle('on', mode === 'register');
+        showWalletStep('0');
+        newWallet = mode === 'register';
+        paintDemoWallet();
+    }
+    $('btnWalletModeLogin').addEventListener('click', function () { setWalletMode('login'); });
+    $('btnWalletModeRegister').addEventListener('click', function () { setWalletMode('register'); });
+
+    var walletSteps = { '0': $('walletStep0'), wc: $('walletStepWc'), sign: $('walletStepSign'), wait: $('walletStepWait'), ok: $('walletStepOk') };
+    function showWalletStep(key) {
+        Object.keys(walletSteps).forEach(function (k) { walletSteps[k].classList.toggle('active', k === key); });
+    }
+    function connectWallet(kind) {
+        $('walletConnectTitle').textContent = kind === 'metamask' ? 'MetaMask' : 'WalletConnect';
+        $('walletConnectHint').textContent = kind === 'metamask' ? '请在 MetaMask 中确认连接' : '请选择币安等钱包，系统将唤起 App 确认连接';
+        showWalletStep('wc');
+    }
+    document.querySelectorAll('[data-wallet]').forEach(function (btn) {
+        btn.addEventListener('click', function () { connectWallet(btn.getAttribute('data-wallet')); });
     });
     document.querySelectorAll('[data-wallet-back]').forEach(function (btn) {
         btn.addEventListener('click', function () { showWalletStep('0'); });
     });
-    document.getElementById('btnWcContinue').addEventListener('click', function () {
-        showWalletStep('sign');
-    });
-    document.getElementById('btnWalletSign').addEventListener('click', function () {
-        showWalletStep('wait');
-    });
-    document.getElementById('btnWalletSigned').addEventListener('click', function () {
+    $('btnSimConnect').addEventListener('click', function () { showWalletStep('sign'); });
+    $('btnWalletSign').addEventListener('click', function () { showWalletStep('wait'); });
+    $('btnSimSign').addEventListener('click', function () {
+        // 按账号状态：没有账号自动注册并进完善资料（R11）；已注册进首页。成功文案跟切换走，同线上
+        if (newWallet) { K.findInvite($('walletInviteCode').value, function (inv) { registered('wallet', inv); }); return; }
+        $('walletOkTitle').textContent = walletMode === 'register' ? '注册成功' : '登录成功';
+        $('walletOkSub').textContent = walletMode === 'register' ? '账号已创建，欢迎加入 GOODFANS' : '欢迎回来';
         showWalletStep('ok');
     });
+    /* 注册完成：两种方式都进完善资料 */
+    function registered(source, inv) {
+        if (source === 'wallet') K.clearRegion();
+        if (inv) K.saveInvite(inv);
+        toast(inv ? '注册成功，已与 ' + inv.inviterName + ' 建立邀请关联' : '注册成功');
+        setTimeout(function () { location.href = 'register-profile-app.html?source=' + source; }, inv ? 1200 : 400);
+    }
 
     // Email mode
     var btnELogin = document.getElementById('btnAuthModeLogin');
@@ -514,66 +541,36 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
         loginPanel.style.display = mode === 'login' ? '' : 'none';
         regPanel.style.display = mode === 'register' ? '' : 'none';
     }
-    function setLoginMethod(method) {
-        var isPwd = method === 'password';
-        var btnOtp = document.getElementById('btnLoginByOtp');
-        var btnPwd = document.getElementById('btnLoginByPwd');
-        var otpField = document.getElementById('loginOtpField');
-        var pwdField = document.getElementById('loginPwdField');
-        if (btnOtp) btnOtp.classList.toggle('on', !isPwd);
-        if (btnPwd) btnPwd.classList.toggle('on', isPwd);
-        if (otpField) otpField.style.display = isPwd ? 'none' : '';
-        if (pwdField) pwdField.style.display = isPwd ? '' : 'none';
-        document.body.setAttribute('data-email-login-method', isPwd ? 'password' : 'otp');
-    }
-    function saveEmailPwd(email, pwd) {
-        if (!email || !pwd) return;
-        try {
-            var map = JSON.parse(localStorage.getItem('fl_email_pwds') || '{}');
-            map[String(email).toLowerCase()] = pwd;
-            localStorage.setItem('fl_email_pwds', JSON.stringify(map));
-        } catch (e) {}
-    }
-    function checkEmailPwd(email, pwd) {
-        if (!pwd) return false;
-        if (pwd === '123456') return true;
-        try {
-            var map = JSON.parse(localStorage.getItem('fl_email_pwds') || '{}');
-            return map[String(email).toLowerCase()] === pwd;
-        } catch (e) {
-            return false;
-        }
-    }
     btnELogin.addEventListener('click', function () { setEmailMode('login'); });
     btnEReg.addEventListener('click', function () { setEmailMode('register'); });
-    var btnLoginByOtp = document.getElementById('btnLoginByOtp');
-    var btnLoginByPwd = document.getElementById('btnLoginByPwd');
-    if (btnLoginByOtp) btnLoginByOtp.addEventListener('click', function () { setLoginMethod('otp'); });
-    if (btnLoginByPwd) btnLoginByPwd.addEventListener('click', function () { setLoginMethod('password'); });
 
-    function bindOtp(btnId) {
-        var btn = document.getElementById(btnId);
-        if (!btn) return;
-        btn.addEventListener('click', function () {
-            toast('验证码已发送（原型：123456）');
-            var left = 60;
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.5';
-            var t = setInterval(function () {
-                left -= 1;
-                btn.textContent = left + 's';
-                if (left <= 0) {
-                    clearInterval(t);
-                    btn.textContent = '获取验证码';
-                    btn.style.pointerEvents = '';
-                    btn.style.opacity = '';
-                }
-            }, 1000);
+    K.bindEye($('btnLoginEye'), $('emailLoginPwd'));
+    K.bindEye($('btnRegEye'), $('regPwd'));
+    K.bindEye($('btnFpEye1'), $('fpNew1'));
+    K.bindEye($('btnFpEye2'), $('fpNew2'));
+    K.bindPwdField($('regPwd'));
+    K.bindStrength($('regPwd'), $('regStrength'));
+    K.bindPwdField($('fpNew1'));
+    K.clearOnInput($('fpNew2'));
+
+    // 注册、找回密码各自计时
+    function bindCode(btnId, emailId, codeId, check) {
+        var email = $(emailId);
+        return K.codeButton({
+            btn: $(btnId), email: email, code: $(codeId),
+            validate: function () {
+                if (K.isEmail(email.value)) return true;
+                toast(K.TEXT.emailError);
+                return false;
+            },
+            check: function () { return email.value.trim().toLowerCase() === 'fail@gmail.com' ? '发送失败，请稍后重试' : check(email.value); },
+            onFail: toast,
+            onSent: function () { toast('验证码已发送（原型：' + K.DEMO_CODE + '）'); }
         });
     }
-    bindOtp('btnLoginSendOtp');
-    bindOtp('btnRegSendOtp');
-    bindOtp('btnFpSendOtp');
+    bindCode('btnRegSendOtp', 'regEmail', 'regOtp', function (v) { return K.isRegistered(v) ? '该邮箱已注册，请直接登录' : ''; });
+    bindCode('btnFpSendOtp', 'fpEmail', 'fpOtp', function (v) { return K.isUnregistered(v) ? '该邮箱未注册' : ''; });
+    $('btnResetDemo').addEventListener('click', function () { K.resetDemo(); toast('已清除演示账号记录'); });
 
     var riskBtn = document.getElementById('btnSimRiskLogin');
     var riskBanner = document.getElementById('authRiskSimOn');
@@ -589,21 +586,15 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
 
     document.getElementById('btnEmailLogin').addEventListener('click', function () {
         var email = (document.getElementById('emailLoginInput').value || '').trim().toLowerCase();
-        if (!email) { toast('请输入邮箱'); return; }
-        if (email === 'new-user@example.com') {
+        var pwd = $('emailLoginPwd').value;
+        if (!K.isEmail(email)) { toast(K.TEXT.emailError); return; }
+        if (!pwd) { toast('请输入密码'); return; }
+        if (K.isUnregistered(email)) {
             unreg.classList.add('open');
             unreg.setAttribute('aria-hidden', 'false');
             return;
         }
-        var usePwd = document.body.getAttribute('data-email-login-method') === 'password';
-        if (usePwd) {
-            var pwd = (document.getElementById('emailLoginPwd') && document.getElementById('emailLoginPwd').value) || '';
-            if (!pwd) { toast('请输入登录密码'); return; }
-            if (!checkEmailPwd(email, pwd)) { toast('邮箱或密码不正确'); return; }
-        } else {
-            var otp = (document.getElementById('loginOtp') && document.getElementById('loginOtp').value || '').trim();
-            if (otp && otp !== '123456') { toast('验证码不正确'); return; }
-        }
+        if (!K.checkPwd(email, pwd)) { toast('邮箱或密码不正确'); return; }
         if (riskOn) {
             toast('二次验证通过（原型）');
         }
@@ -618,27 +609,45 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
     document.getElementById('btnUnregToRegister').addEventListener('click', function () {
         unreg.classList.remove('open');
         var email = document.getElementById('emailLoginInput').value;
-        document.getElementById('regEmail').value = email;
+        $('regEmail').value = email;
+        $('regEmail').dispatchEvent(new Event('input'));
         setEmailMode('register');
     });
 
+    /* 填了邀请码：先确认绑定，再完成注册（同线上） */
+    var emailInviter = null;
+    function finishEmail(inv) {
+        K.completeRegister($('regEmail').value.trim(), $('regPwd').value);
+        registered('email', inv);
+    }
+    $('btnInviteBindCancel').addEventListener('click', function () { sheet('inviteBindOverlay', false); });
+    $('btnInviteBindOk').addEventListener('click', function () { sheet('inviteBindOverlay', false); finishEmail(emailInviter); });
     document.getElementById('btnEmailRegDone').addEventListener('click', function () {
-        var otp = (document.getElementById('regOtp').value || '').trim();
-        var email = (document.getElementById('regEmail').value || '').trim();
-        var pwd = (document.getElementById('regPwd') && document.getElementById('regPwd').value) || '';
-        if (otp !== '123456') {
-            toast('请填写验证码 123456');
-            return;
-        }
-        saveEmailPwd(email, pwd);
-        toast('注册成功');
-        setTimeout(function () { location.href = 'home.html'; }, 400);
+        var email = $('regEmail').value.trim();
+        var code = $('regOtp').value.trim();
+        var pwd = $('regPwd');
+        K.setError(pwd, K.isPwdValid(pwd.value) ? '' : K.TEXT.pwdError);
+        if (!K.isEmail(email)) { toast(K.TEXT.emailError); return; }
+        if (!/^\d{6}$/.test(code)) { toast(K.TEXT.codeFormatError); return; }
+        if (!K.isPwdValid(pwd.value)) { pwd.focus(); return; }
+        if (K.isRegistered(email)) { toast('该邮箱已注册，请直接登录'); return; }
+        if (code !== K.DEMO_CODE) { toast(K.TEXT.codeWrongError); return; }
+        K.checkInvite(regInvite, $('regInviteCode'), function (ok, inv) {
+            if (!ok) { $('regInviteCode').focus(); return; }
+            if (!inv) { finishEmail(null); return; }
+            emailInviter = inv;
+            $('inviteBindName').textContent = inv.inviterName + '（' + inv.code + '）';
+            sheet('inviteBindOverlay', true);
+        });
     });
 
     var forgot = document.getElementById('forgotPwdOverlay');
     function openForgot() {
         var email = (document.getElementById('emailLoginInput').value || '').trim();
-        document.getElementById('fpEmail').value = email;
+        if (!$('fpEmail').value) {
+            $('fpEmail').value = email;
+            $('fpEmail').dispatchEvent(new Event('input'));
+        }
         forgot.classList.add('open');
         forgot.setAttribute('aria-hidden', 'false');
     }
@@ -654,21 +663,29 @@ body[data-wallet-mode="register"] [data-wallet-login-only] { display: none; }
         var otp = (document.getElementById('fpOtp').value || '').trim();
         var p1 = document.getElementById('fpNew1').value;
         var p2 = document.getElementById('fpNew2').value;
-        if (!em) { toast('请输入邮箱'); return; }
-        if (em === 'new-user@example.com') { toast('该邮箱未注册'); return; }
-        if (otp !== '123456') { toast('请填写验证码 123456'); return; }
-        if (!p1 || p1.length < 8) { toast('密码不少于 8 位'); return; }
-        if (p1 !== p2) { toast('两次密码不一致'); return; }
-        saveEmailPwd(em, p1);
+        K.setError($('fpNew1'), K.isPwdValid(p1) ? '' : K.TEXT.pwdError);
+        if (!K.isEmail(em)) { toast(K.TEXT.emailError); return; }
+        if (!/^\d{6}$/.test(otp)) { toast(K.TEXT.codeFormatError); return; }
+        if (!K.isPwdValid(p1)) { $('fpNew1').focus(); return; }
+        if (p1 !== p2) { K.setError($('fpNew2'), '两次密码不一致'); $('fpNew2').focus(); return; }
+        if (K.isUnregistered(em)) { toast('该邮箱未注册'); return; }
+        if (otp !== K.DEMO_CODE) { toast(K.TEXT.codeWrongError); return; }
+        K.savePwd(em, p1);
         document.getElementById('emailLoginInput').value = em;
         closeForgot();
-        setLoginMethod('password');
+        $('emailLoginPwd').value = '';
         toast('密码已重置，请用新密码登录');
     });
 
     setWalletMode('login');
-    showAuthTab(location.hash === '#pwd' || location.search.indexOf('tab=email') >= 0 ? 'email' : 'wallet');
-    setLoginMethod(location.hash === '#pwd' ? 'password' : 'otp');
+    var params = new URLSearchParams(location.search);
+    showAuthTab(location.hash === '#pwd' || params.get('tab') === 'email' ? 'email' : 'wallet');
+    if (params.get('mode') === 'register' || params.get('ref')) {
+        if (params.get('tab') === 'email') setEmailMode('register');
+        else if (params.get('mode') === 'register') setWalletMode('register');
+    }
+    if (params.get('ref')) $('walletInviteCode').value = params.get('ref').toUpperCase();
+    if (params.get('email')) $('emailLoginInput').value = params.get('email');
 })();
 </script>
 </body>
