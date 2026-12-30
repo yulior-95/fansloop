@@ -303,7 +303,7 @@ ${tocHtml}
 ${html.join('\n')}
 </article>
 <footer>
-    由 content-appeal-requirements.md 导出 · 2026-12-25 定稿（待决项已确认）· 变更记录：<a href="prototype-content-appeal-2026-12-25.html">prototype-content-appeal-2026-12-25.html</a> · 重新导出：<code>node docs/_md2html-content-appeal-req.js</code>
+    由 content-appeal-requirements.md 导出 · 2026-12-25 定稿（待决项已确认）· 变更记录：<a href="prototype-content-appeal-2026-12-25.html">prototype-content-appeal-2026-12-25.html</a>、<a href="prototype-after-sales-entry-2026-12-30.html">prototype-after-sales-entry-2026-12-30.html</a> · 重新导出：<code>node docs/_md2html-content-appeal-req.js</code>
 </footer>
 </div>
 </body>
