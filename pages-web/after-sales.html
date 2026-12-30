@@ -54,16 +54,16 @@
                     <div class="m"><div class="t">我的申诉</div><div class="s">交易争议、作品与商品下架、分类申诉 · 查看进度</div></div>
                     <i class="fa-solid fa-chevron-right chev"></i>
                 </a>
-                <a class="as-web-row" href="transactions.html">
-                    <div class="ic" style="background:linear-gradient(135deg,#a855f7,#ec4899)"><i class="fa-solid fa-receipt"></i></div>
-                    <div class="m"><div class="t">账变记录</div><div class="s">从单条交易发起申诉或联系客服</div></div>
-                    <i class="fa-solid fa-chevron-right chev"></i>
-                </a>
+                <button class="as-web-row" type="button" role="switch" aria-checked="false" id="asLiveDiag">
+                    <span class="ic" style="background:linear-gradient(135deg,#22c55e,#0ea5e9)"><i class="fa-solid fa-stethoscope"></i></span>
+                    <span class="m"><span class="t">播放诊断</span><span class="s">排查黑屏、卡死、卡顿、声画不同步，开启后观看直播时显示诊断面板并自动上传报告</span></span>
+                    <span class="switch" aria-hidden="true"></span>
+                </button>
             </div>
 
             <div class="as-web-card">
                 <div class="hd">说明</div>
-                <div class="as-web-tip">链上交易提交后一般不可撤销。严重违规可配合平台风控处理；客服与申诉入口与 H5 一致，均从本页进入。</div>
+                <div class="as-web-tip">链上交易提交后一般不可撤销。严重违规可配合平台风控处理；请从相关交易详情提交申诉，客服会根据实际情况处理。</div>
             </div>
         </div>
     </main>
@@ -77,6 +77,44 @@
         var link = document.getElementById('asSupportLink');
         if (link) link.click();
     }
+})();
+
+/* 播放诊断开关：键名和提示同线上（fansloop.live_diag），直播间诊断面板由线上播放器提供，原型不演示 */
+(function () {
+    var KEY = 'fansloop.live_diag';
+    var row = document.getElementById('asLiveDiag');
+    var sw = row.querySelector('.switch');
+    var on = false;
+    var toastEl = null;
+    var timer = null;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+
+    function render() {
+        row.setAttribute('aria-checked', String(on));
+        sw.classList.toggle('on', on);
+    }
+    function toast(msg) {
+        if (!toastEl) {
+            toastEl = document.createElement('div');
+            toastEl.className = 'as-web-toast';
+            toastEl.setAttribute('role', 'status');
+            document.body.appendChild(toastEl);
+        }
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+    }
+    row.addEventListener('click', function () {
+        on = !on;
+        try {
+            if (on) localStorage.setItem(KEY, '1');
+            else localStorage.removeItem(KEY);
+        } catch (e) {}
+        render();
+        toast(on ? '播放诊断已开启，进入直播间即可看到诊断面板' : '播放诊断已关闭');
+    });
+    render();
 })();
 </script>
 </body>

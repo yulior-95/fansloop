@@ -1,8 +1,8 @@
 # 内容申诉优化需求文档
 
 > HTML：`docs/content-appeal-requirements.html`（由本文件导出，重新导出：`node docs/_md2html-content-appeal-req.js`）。
-> 状态：2026-12-24 初稿；2026-12-25 产品确认待定问题（第十节），按本文完成两端原型和后台；2026-12-25 第二轮确认：调整我的主页显示、文案、H5 橱窗样式和「我的申诉」（第十节第二轮）；2026-12-26 第三轮：本期不做「修改后申请恢复」，我的主页「下架」改为平台下架和自己下架的作品在同一个网格（第十节第三轮）；2026-12-26 第四轮：平台下架的数字商品详情不能编辑（4.5 第 8 条），后台内容审核栏位照线上（9.2 第 1 条）；同轮追加：橱窗商品卡不加长（R15），分类申诉状态与处理、分级复审「详情」、内容详情弹窗照线上（R16）；分级审核本期不做调整，用户端改动删除（R17）；原型分类调整通知补「申诉」按钮（R18）；第五轮：Web 创建页发布类型卡片移到最上方、下架申诉加凭证图片、分类调整「申诉」按钮和弹窗文案照线上（R19–R21）。变更记录：`docs/prototype-content-appeal-2026-12-25.html`。
-> 涉及页面：Web `pages-web/profile.html`、`pages-web/create.html`、`pages-web/creator-showcase.html?owner=1`、`pages-web/my-appeals.html`、`pages-web/after-sales.html`、`pages-web/notifications.html` · H5 `pages/profile.html`、`pages/content-detail.html`、`pages/create.html`、`pages/creator-showcase-manage.html`、`pages/my-appeals.html`、`pages/after-sales.html`、`pages/notifications.html` · 后台 `admin-prototype/content-review.html`、`admin-prototype/content-taxonomy-appeals.html`（新）、`admin-prototype/mall-digital-products.html`。
+> 状态：2026-12-24 初稿；2026-12-25 产品确认待定问题（第十节），按本文完成两端原型和后台；2026-12-25 第二轮确认：调整我的主页显示、文案、H5 橱窗样式和「我的申诉」（第十节第二轮）；2026-12-26 第三轮：本期不做「修改后申请恢复」，我的主页「下架」改为平台下架和自己下架的作品在同一个网格（第十节第三轮）；2026-12-26 第四轮：平台下架的数字商品详情不能编辑（4.5 第 8 条），后台内容审核栏位照线上（9.2 第 1 条）；同轮追加：橱窗商品卡不加长（R15），分类申诉状态与处理、分级复审「详情」、内容详情弹窗照线上（R16）；分级审核本期不做调整，用户端改动删除（R17）；原型分类调整通知补「申诉」按钮（R18）；第五轮：Web 创建页发布类型卡片移到最上方、下架申诉加凭证图片、分类调整「申诉」按钮和弹窗文案照线上（R19–R21）。变更记录：`docs/prototype-content-appeal-2026-12-25.html`。2026-12-30 第六轮：「售后与帮助」删除「账变记录」入口，其余入口和 Web 说明照线上补齐（R22、R23），变更记录：`docs/prototype-after-sales-entry-2026-12-30.html`。
+> 涉及页面：Web `pages-web/profile.html`、`pages-web/create.html`、`pages-web/creator-showcase.html?owner=1`、`pages-web/my-appeals.html`、`pages-web/after-sales.html`、`pages-web/notifications.html` · H5 `pages/profile.html`、`pages/content-detail.html`、`pages/create.html`、`pages/creator-showcase-manage.html`、`pages/my-appeals.html`、`pages/after-sales.html`、`pages/settings.html`、`pages/notifications.html` · 后台 `admin-prototype/content-review.html`、`admin-prototype/content-taxonomy-appeals.html`（新）、`admin-prototype/mall-digital-products.html`。
 > 相关文档：分类与分级规则以 [`discover-taxonomy-spec.md`](./discover-taxonomy-spec.md) §7.2 为准；我的主页作品页签以 [`profile-requirements.md`](./profile-requirements.md) 第二节为准；通知按钮以通知中心方案为准，下架和申诉类按钮的落点以本文为准。
 
 ---
@@ -62,7 +62,7 @@
 | Web | 创建内容 `create.html` | 新增「平台强制下架」面板 |
 | Web | 通知中心 `notifications.html` | 下架、申诉结果的按钮落点 |
 | Web | 我的申诉 `my-appeals.html` | 分「交易申诉 / 内容申诉」两个标签；页面路径改为「设置 › 售后与帮助 › 我的申诉」，侧栏高亮「设置」 |
-| Web | 售后与帮助 `after-sales.html` | 「我的申诉」入口的说明文字 |
+| Web | 售后与帮助 `after-sales.html` | 「我的申诉」入口的说明文字；删除「账变记录」入口（R22）；补「播放诊断」、改说明文案（R23） |
 | H5 | 我的 `profile.html`「作品 › 下架」 | 同 Web |
 | H5 | 内容详情 `content-detail.html?unlisted=1` | 同 Web 详情抽屉 |
 | H5 | 橱窗管理 `creator-showcase-manage.html` | 「尝试上架」换成申诉；按数字商品库渲染，样式照线上 `ShowcaseView.vue` |
@@ -70,7 +70,8 @@
 | H5 | 创建 `create.html` | 新增「平台强制下架」面板 |
 | H5 | 通知 `notifications.html` | 同 Web |
 | H5 | 我的申诉 `my-appeals.html` | 同 Web（返回到「售后与帮助」） |
-| H5 | 售后与帮助 `after-sales.html` | 同 Web |
+| H5 | 售后与帮助 `after-sales.html` | 「我的申诉」入口的说明文字、删除「账变记录」入口同 Web；补「资产与内容」两个入口（R23） |
+| H5 | 设置 `settings.html` | 「帮助」补「播放诊断」开关（R23） |
 | H5 | 全部页面（`js/digital-h5-nav.js`、`css/common.css`） | 带 `data-go` 的按钮、标题不再出现链接下划线，图片不再被替换成空链接（同线上，无下划线） |
 | 后台 | 内容审核 `content-review.html` | 照线上补「强制下架」「下架申诉」两个标签（线上已有，原型改前没有）；三个标签和分级复审的「详情」都用线上的「内容详情」弹窗；分级复审列名、驳回必填原因照线上（9.2 第 2 条） |
 | 后台 | 分类申诉 `content-taxonomy-appeals.html`（原型新页面） | 照线上（线上已有） |
@@ -304,6 +305,12 @@
 11. Web 页面路径「设置 › 售后与帮助 › 我的申诉」，侧栏高亮「设置」，返回到「售后与帮助」；H5 左上返回到「售后与帮助」（线上 Web 路由也在 `/settings/support/appeals`）。
 12. 「售后与帮助」里「我的申诉」入口的说明（两端）：线上「账变 / 提现 / 打赏争议 · 查看进度」改为「交易争议、作品与商品下架、分类申诉 · 查看进度」。
 13. 原型演示记录（内容申诉）：作品下架 2 条（处理中、未通过）、数字商品下架 3 条（处理中 `da_ca_vid_07`、未通过 `da_ca_img_08`、已通过 `da_seed_img_03`）、分类申诉 2 条（处理中、已通过）。海边日落写真（作品，处理中）带 2 张凭证图片、夜市街拍（商品，处理中）带 1 张。
+14. 「售后与帮助」删除「账变记录」入口（R22）。生效页面：Web `after-sales.html`、H5 `after-sales.html`。账变记录页面和其他入口不变：Web 侧栏「资产 › 账变记录」、H5 我的主页「账变」、两端「我的申诉 › 交易申诉」提示条的「账变记录 ›」。
+15. 线上研发：第 14 条要和第 2 条的「账变记录 ›」同一版上线，或在它之后上线，否则用户在售后路径里找不到发起交易申诉的地方。
+16. Web `after-sales.html`「快速处理」照线上（R23）：联系客服、我的申诉、播放诊断。「播放诊断」是开关，默认关，说明「排查黑屏、卡死、卡顿、声画不同步，开启后观看直播时显示诊断面板并自动上传报告」；点整行切换，状态存在本机（`fansloop.live_diag`）；开启提示「播放诊断已开启，进入直播间即可看到诊断面板」，关闭提示「播放诊断已关闭」。
+17. Web `after-sales.html`「说明」文案照线上（R23）：「链上交易提交后一般不可撤销。严重违规可配合平台风控处理；请从相关交易详情提交申诉，客服会根据实际情况处理。」
+18. H5 `after-sales.html` 照线上（R23）：「快速处理」为联系客服、我的申诉；「资产与内容」为充提记录（「链上充值 / 提现状态查询」，进充提记录）、订阅管理（「续费、权益未开通、自动扣款」，进订阅页）。「说明」文案不变，与线上 H5 相同。H5 线上的「播放诊断」在设置首页，不在本页（第 19 条）。
+19. H5 设置首页 `settings.html`「帮助」照线上（R23）：售后与帮助、播放诊断。「播放诊断」的说明、默认值、存储和开关提示与 Web 相同（第 16 条）。
 
 ---
 
@@ -410,6 +417,13 @@
 | R20 | 下架申诉凭证图片 | 加：选填，最多 6 张、单张 ≤ 5MB，JPG / PNG / WebP，规则照线上交易申诉；作品和数字商品下架申诉都有，创作者端和后台都能看（3.2） |
 | R21 | 分类调整「申诉」按钮和弹窗 | 按钮照线上用粉色主按钮；弹窗标题照线上「申诉分类调整」，说明去掉「（选填）」（7.2） |
 
+第六轮（2026-12-30）：
+
+| # | 问题 | 决定 |
+|---|---|---|
+| R22 | 「售后与帮助」要不要保留「账变记录」 | 删除入口（两端）。交易申诉的发起和进度已由「我的申诉」承接，账变记录从资产入口进；账变记录页面本次不改（8.2 第 14、15 条） |
+| R23 | 「售后与帮助」其他入口和说明 | 照线上：Web 补「播放诊断」、换说明文案；H5 补「充提记录」「订阅管理」，设置首页「帮助」补「播放诊断」（8.2 第 16–19 条） |
+
 ---
 
 ## 十一、与线上测试环境的差异
@@ -431,6 +445,8 @@
 | 下架申诉凭证图片 | 接口 `removal-appeal` 只有 `version`、`reason`，表单没有图片；交易申诉有「证据材料」最多 6 张 | 改前没有 | 加凭证图片，规则照交易申诉（R20）；研发需给 `removal-appeal` 和数字商品申诉加图片字段，后台详情显示 |
 | 分类调整「申诉」按钮与弹窗 | 主按钮（粉色）；弹窗「申诉分类调整」，说明带「（选填）」 | 改前紫色描边按钮，标题「申诉 ·《作品名》」 | 按钮、标题照线上；说明去掉「（选填）」（R21） |
 | 我的申诉页面位置 | Web `/settings/support/appeals`（设置下） | 改前挂在「我的钱包 › 账变记录」下 | 改到「设置 › 售后与帮助」，与线上一致 |
+| 「售后与帮助」的「账变记录」入口（2026-12-30 查看） | 两端都有，Web 进 `/wallet/transactions`，H5 进 `/transaction` | 改前两端都有 | 两端删除（R22） |
+| 「售后与帮助」其他入口和说明（2026-12-30 查看） | Web 有「播放诊断」；H5 有「充提记录」「订阅管理」，「播放诊断」在设置首页「帮助」 | 改前都没有，Web 说明文案也不同 | 照线上补（R23） |
 | H5 橱窗管理 | `ShowcaseView.vue`，强制下架有「编辑」「尝试上架」 | 改前静态页，有下划线 | 样式照线上；强制下架去掉编辑和尝试上架（R5） |
 | 数字商品详情（本人） | H5 `DigitalDetailView` 本人视图「我的商品 · 管理橱窗」，不能编辑；Web「查看」打开素材查看弹窗 | Web 弹窗对强制下架商品有「编辑商品」；H5 详情页不认 `owner` | 照线上不能编辑，加平台下架状态块（4.5 第 8 条） |
 | 后台内容审核栏位 | 四个标签列相同，标签即状态筛选 | 改前「强制下架」「下架申诉」各有一套自定的列 | 照线上，「下架申诉」多两列（9.2 第 1 条） |
@@ -450,3 +466,4 @@
 | 内容详情里的演示数据 | 强制下架作品和分级复审帖子的邮箱、注册时间、机审结果是原型演示值；分级复审里不是演示账号 Luna 的帖子，用户 UID、邮箱、注册时间显示「—」。 |
 | 分类申诉的「已忽略」怎么通知创作者 | 线上前端代码只有处置选项，看不到忽略后是否通知、用户端显示什么；原型按「未通过」+ 备注通知，需研发按线上接口确认。 |
 | H5 商品详情的统计格 | 本人视图第一格改为「素材」数量，其余页面结构仍是三个静态详情页（图片 / 视频 / 图视合集）。 |
+| 播放诊断面板 | 原型只演示开关和提示（Web「售后与帮助」、H5 设置首页）；直播间的诊断面板、上传报告由线上播放器提供，原型没有。 |
