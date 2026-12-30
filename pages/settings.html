@@ -41,6 +41,12 @@
 .subtitle{font-size:11px;color:var(--text-tertiary);margin-top:3px;line-height:1.45}
 .value{font-size:11px;color:var(--text-secondary)}
 .logout-row { color: #fca5a5; }
+button.list-item{width:100%;border-width:0 0 1px;background:transparent;color:inherit;font:inherit;text-align:left}
+button.list-item .title,button.list-item .subtitle{display:block}
+.st-switch{position:relative;flex-shrink:0;width:38px;height:22px;border-radius:999px;background:rgba(148,163,184,.4);transition:background .2s}
+.st-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.st-switch.on{background:var(--brand-gradient)}
+.st-switch.on::after{left:18px}
 .set-ovl{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;background:var(--bg-overlay);z-index:250}
 .set-ovl.show{display:flex}
 .set-sheet{width:100%;max-width:100%;border-top-left-radius:16px;border-top-right-radius:16px;border:1px solid var(--border-color);border-bottom:0;background:var(--bg-sheet);padding:12px 12px 20px}
@@ -136,6 +142,11 @@
             <div class="main"><div class="title">售后与帮助</div></div>
             <i class="fa-solid fa-chevron-right"></i>
         </div>
+        <button type="button" class="list-item" id="stLiveDiag" role="switch" aria-checked="false">
+            <span class="icon-box"><i class="fa-solid fa-stethoscope"></i></span>
+            <span class="main"><span class="title">播放诊断</span><span class="subtitle">排查黑屏、卡死、卡顿、声画不同步，开启后观看直播时显示诊断面板并自动上传报告</span></span>
+            <span class="st-switch" aria-hidden="true"></span>
+        </button>
     </div>
 
     <div class="list-group-title">关于</div>
@@ -236,6 +247,27 @@
     if (stSubSetting) stSubSetting.addEventListener('click', function () { location.href = 'settings-subscription.html'; });
     if (stAdCenter) stAdCenter.addEventListener('click', function () { location.href = 'settings-ad.html'; });
     if (stAfterSales) stAfterSales.addEventListener('click', function () { location.href = 'after-sales.html'; });
+
+    /* 播放诊断开关：键名和提示同线上，与 Web 售后与帮助共用；直播间诊断面板由线上播放器提供，原型不演示 */
+    var LS_DIAG = 'fansloop.live_diag';
+    var stLiveDiag = document.getElementById('stLiveDiag');
+    var diagOn = false;
+    try { diagOn = localStorage.getItem(LS_DIAG) === '1'; } catch (e) {}
+    function renderDiag() {
+        stLiveDiag.setAttribute('aria-checked', String(diagOn));
+        stLiveDiag.querySelector('.st-switch').classList.toggle('on', diagOn);
+    }
+    stLiveDiag.addEventListener('click', function () {
+        diagOn = !diagOn;
+        try {
+            if (diagOn) localStorage.setItem(LS_DIAG, '1');
+            else localStorage.removeItem(LS_DIAG);
+        } catch (e) {}
+        renderDiag();
+        toast(diagOn ? '播放诊断已开启，进入直播间即可看到诊断面板' : '播放诊断已关闭');
+    });
+    renderDiag();
+
     if (stAbout) stAbout.addEventListener('click', function () { location.href = 'settings-about.html'; });
     if (stTerms) stTerms.addEventListener('click', function () { location.href = 'settings-terms.html'; });
 
