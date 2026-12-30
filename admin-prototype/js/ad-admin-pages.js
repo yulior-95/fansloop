@@ -294,8 +294,8 @@
         if (window.confirm(msg)) fn();
     }
 
-    function toast(msg) {
-        if (window.AdminModal && AdminModal.toast) AdminModal.toast(msg);
+    function toast(msg, type) {
+        if (window.AdminModal && AdminModal.toast) AdminModal.toast(msg, type);
         else alert(msg);
     }
 
@@ -374,7 +374,8 @@
 
     var expandedBatches = {};
     function manageRowHtml(a, no, cls) {
-        /* 列与操作照线上后台广告列表：广告 ID、广告标题、广告位、来源、审核、投放、计划开始时间；操作 详情 / 审核（待审核）/ 暂停 / 恢复 */
+        /* 列与操作照线上后台广告列表：广告 ID、广告标题、广告位、来源、审核、投放、计划开始时间；操作 详情 / 编辑 / 提审 / 暂停 / 恢复。
+         * 编辑、提审照线上 editable、canSubmitCampaign（2026-12-30） */
         var live = a.deliveryStatus === 'delivering' || a.deliveryStatus === 'active';
         return '<tr class="' + (cls || '').trim() + '">' +
             '<td><code>' + esc(a.id) + '</code></td>' +
@@ -385,7 +386,9 @@
             '<td>' + deliveryTagOnline(a) + '</td>' +
             '<td>' + esc(bjTime(a.startAt)) + '</td>' +
             '<td class="ad-cell-ops"><button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-detail="' + esc(a.id) + '">详情</button>' +
-            (a.auditStatus === 'pending_review' ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-review="' + esc(a.id) + '">审核</button>' : '') +
+            /* 审核只在「广告审核」页做，列表不放「审核」（照线上 canReview = reviewOnly && 权限） */
+            (FLAdAdmin.canEditPlatformAd(a) ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-edit="' + esc(a.id) + '">编辑</button>' : '') +
+            (FLAdAdmin.canSubmitPlatformAd(a) ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-submit="' + esc(a.id) + '">提审</button>' : '') +
             (live ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-pause="' + esc(a.id) + '">暂停</button>' : '') +
             (a.deliveryStatus === 'paused' ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-ad-resume="' + esc(a.id) + '">恢复</button>' : '') +
             '</td></tr>';
@@ -432,6 +435,9 @@
                 var open = !!expandedBatches[u.batchId];
                 var anyLive = u.ads.some(function (a) { return a.deliveryStatus === 'delivering' || a.deliveryStatus === 'active'; });
                 var anyPaused = u.ads.some(function (a) { return a.deliveryStatus === 'paused'; });
+                /* 能不能改共用字段、能不能提审按整个批次判断，不受列表筛选影响 */
+                var whole = batchAds(u.batchId);
+                var canSubmitB = whole.some(function (a) { return FLAdAdmin.canSubmitPlatformAd(a); });
                 var baseName = String(u.ads[0].name || '').replace(/ · (首页 Banner|短视频信息流|信息流|直播间内推广|直播间活动广告)$/, '');
                 rows.push('<tr class="ad-batch-row">' +
                     '<td><code>' + esc(u.batchId) + '</code></td>' +
@@ -442,8 +448,10 @@
                     '<td>平台</td><td>—</td><td>' + (anyLive ? '<span class="ad-tag-audit ok">投放中</span>' : '<span class="ad-tag-audit mute">' + (anyPaused ? '已暂停' : '—') + '</span>') + '</td>' +
                     '<td>' + esc(bjTime(u.ads[0].startAt)) + '</td>' +
                     '<td class="ad-cell-ops"><button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-batch-toggle="' + esc(u.batchId) + '">' + (open ? '收起' : '展开') + '</button>' +
+                    (batchEditable(whole) ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-batch-edit="' + esc(u.batchId) + '">修改共用字段</button>' : '') +
                     (anyLive ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-batch-pause="' + esc(u.batchId) + '">整批暂停</button>' : '') +
                     (anyPaused ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-batch-resume="' + esc(u.batchId) + '">整批恢复</button>' : '') +
+                    (canSubmitB ? ' <button type="button" class="ant-btn ant-btn-link ant-btn-sm" data-batch-submit="' + esc(u.batchId) + '">整批提审</button>' : '') +
                     '</td></tr>');
                 if (open) u.ads.forEach(function (a, ai) { rows.push(manageRowHtml(a, no + '-' + (ai + 1), ' ad-batch-child')); });
             });
@@ -861,6 +869,14 @@
         table.addEventListener('click', function (e) {
             var br = e.target.closest('[data-batch-review]');
             if (br) { showBatchReviewModal(br.getAttribute('data-batch-review'), function () { renderAdTable(tbodyId, opts); }); return; }
+            var be = e.target.closest('[data-batch-edit]');
+            if (be) { openPlatformAdModalV16({ batchId: be.getAttribute('data-batch-edit') }); return; }
+            var bs = e.target.closest('[data-batch-submit]');
+            if (bs) { submitBatch(bs.getAttribute('data-batch-submit')); return; }
+            var ed = e.target.closest('[data-ad-edit]');
+            if (ed) { openPlatformAdModalV16({ ad: FLAdStore.getAd(ed.getAttribute('data-ad-edit')) }); return; }
+            var sb = e.target.closest('[data-ad-submit]');
+            if (sb) { submitOnePlatform(sb.getAttribute('data-ad-submit')); return; }
             var bt = e.target.closest('[data-batch-toggle],[data-batch-pause],[data-batch-resume]');
             if (bt) {
                 var bid = bt.getAttribute('data-batch-toggle') || bt.getAttribute('data-batch-pause') || bt.getAttribute('data-batch-resume');
@@ -2794,54 +2810,279 @@
         });
     }
 
+    /* ---------- 平台广告：规格、计划时间、编辑（§11.4） ---------- */
+    var PLAT_SLOT = { home_banner: '首页 Banner', feed_video: '短视频信息流', live_room: '直播间内推广' };
+    var CLIENTS = ['通用', 'Web', 'H5'];
+    var BANNER_SPECS = [
+        { role: 'web_banner', clientType: 1, label: 'Web 横幅', maxMb: 4, ratio: [8, 1], sizes: '1600 × 200、2400 × 300' },
+        { role: 'h5_chip', clientType: 2, label: 'H5 图章', maxMb: 2, ratio: [2, 1], sizes: '168 × 84、336 × 168' },
+        { role: 'h5_popup', clientType: 2, label: 'H5 弹框', maxMb: 6, ratio: [3, 4], sizes: '600 × 800、840 × 1120' }
+    ];
+    var LIVE_SPECS = [
+        { role: 'live_web', clientType: 1, label: 'Web 横幅', use: '入口图', ratio: [9, 1], sizes: '900 × 100、1440 × 160' },
+        { role: 'live_entry', clientType: 2, label: 'H5 入口图', use: '入口图', ratio: [4, 5], sizes: '320 × 400、640 × 800' },
+        { role: 'live_detail', clientType: 2, label: 'H5 详情图', use: '详情图', ratio: [1, 2], sizes: '500 × 1000、750 × 1500' }
+    ];
+    var FEED_SPEC = { ratio: [9, 16], sizes: '720 × 1280、1080 × 1920' };
+    var IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    var VIDEO_TYPES = ['video/mp4', 'video/webm'];
+    var MAX_IMAGE_BYTES = 12 * 1048576;
+    function specOf(slot, role) {
+        var list = slot === 'home_banner' ? BANNER_SPECS : (slot === 'live_room' ? LIVE_SPECS : []);
+        return list.filter(function (x) { return x.role === role; })[0] || null;
+    }
+    function fakeKey(mime) {
+        var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' }[mime] || 'jpg';
+        return 'ads/material/2026/12/' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10) + '.' + ext;
+    }
+    /* 照线上 validMaterials：强校验（提交时）看三套是否齐全；弱校验（上传时）只看信息流的数量与类型 */
+    function validMats(slot, list, strict, say) {
+        say = say || toast;
+        if (slot === 'home_banner') {
+            if (!strict) return true;
+            var okB = list.length === 3 && BANNER_SPECS.every(function (b) { return list.some(function (m) { return m.role === b.role && m.clientType === b.clientType && m.kind !== 'video'; }); });
+            if (!okB) say('首页 Banner 须上传 Web 横幅、H5 图章和 H5 弹框');
+            return okB;
+        }
+        if (slot === 'live_room') {
+            if (list.some(function (m) { return m.kind === 'video'; })) { say('直播间内推广仅支持图片'); return false; }
+            if (!strict) return true;
+            var okL = list.length === 3 && LIVE_SPECS.every(function (l) { return list.some(function (m) { return m.role === l.role; }); });
+            if (!okL) say('直播间内推广必须同时上传 Web 横幅、H5 入口图和 H5 详情图');
+            return okL;
+        }
+        var imgs = list.filter(function (m) { return m.kind !== 'video'; });
+        var vids = list.length - imgs.length;
+        if (strict && !list.length) { say('请上传「短视频信息流」的素材'); return false; }
+        if (imgs.length > 6 || vids > 1 || (imgs.length && vids) || list.some(function (m) { return m.kind !== 'video' && m.sizeBytes > MAX_IMAGE_BYTES; })) {
+            say('素材的类型、大小或数量不符合当前广告位规则');
+            return false;
+        }
+        return true;
+    }
+
+    /* 计划时间按北京时间填写，显示和手输都是 YYYY-MM-DD HH:mm:ss（照线上 el-date-picker，精确到秒），存储带 +08:00 */
+    function planToInput(v) { var t = v ? bjTime(v) : ''; return /^\d{4}-/.test(t) ? t : ''; }
+    function planToIso(v) {
+        var x = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(:\d{2})?$/.exec(String(v || '').trim());
+        var iso = x ? x[1] + 'T' + x[2] + (x[3] || ':00') + '+08:00' : '';
+        /* 2 月 31 日这类不存在的日期按无效处理 */
+        return iso && !isNaN(Date.parse(iso)) && bjTime(iso) === iso.slice(0, 19).replace('T', ' ') ? iso : '';
+    }
+    function planText(v) { return v ? planToIso(v).slice(0, 19).replace('T', ' ') : '—'; }
+    /* 时间框：文本框固定格式显示，日历用浏览器自带的选择器 */
+    function planFieldHtml(id, ph) {
+        return '<span class="plat16-dt"><input class="ant-input" id="' + id + '" placeholder="' + ph + '" autocomplete="off" maxlength="19">' +
+            '<input type="datetime-local" step="1" class="plat16-dt-native" data-dt-for="' + id + '" tabindex="-1" aria-hidden="true">' +
+            '<button type="button" class="plat16-dt-btn" data-dt-open="' + id + '" aria-label="' + ph + '"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button></span>';
+    }
+    function bindPlanFields(root) {
+        root.querySelectorAll('.plat16-dt').forEach(function (w) {
+            var text = w.querySelector('.ant-input');
+            var nat = w.querySelector('.plat16-dt-native');
+            function open() {
+                nat.value = planToIso(text.value).slice(0, 19);
+                try { nat.showPicker(); } catch (e) { text.focus(); }
+            }
+            w.querySelector('.plat16-dt-btn').onclick = open;
+            text.onclick = function () { if (!text.value) open(); };
+            text.onblur = function () { if (planToIso(text.value)) text.value = planText(text.value); };
+            nat.oninput = function () { text.value = nat.value ? planText(nat.value) : ''; };
+        });
+    }
+    /* 照线上 planError */
+    function planError(start, end) {
+        if (!start || !end) return '请选择计划开始和结束时间';
+        var a = Date.parse(planToIso(start));
+        var b = Date.parse(planToIso(end));
+        if (!isFinite(a) || !isFinite(b)) return '请选择有效的投放时间';
+        if (b <= a) return '计划结束时间须晚于开始时间';
+        if (b <= Date.now()) return '计划结束时间须晚于当前时间';
+        return '';
+    }
+    function platTitle(ad) {
+        if (!ad.title && String(ad.name || '').indexOf('未命名平台广告') === 0) return '';
+        return ad.title || String(ad.name || '').replace(/ · (首页 Banner|短视频信息流|信息流|直播间内推广|直播间活动广告)$/, '');
+    }
+    function platTags(v) {
+        var out = [];
+        String(v || '').split(/[,，]/).forEach(function (t) { t = t.trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+        return out;
+    }
+    /* 老演示素材缺端、素材 Key 时补上，编辑时不丢 */
+    function platMats(ad) {
+        return (ad.materials || []).filter(function (x) { return x && x.url; }).map(function (x) {
+            var sp = specOf(ad.slotCode, x.role);
+            var file = String(x.url).slice(0, 5) === 'data:' ? '' : String(x.url).split('?')[0].split('/').pop();
+            return Object.assign({}, x, {
+                kind: x.kind || x.type || 'image',
+                clientType: x.clientType != null ? x.clientType : (sp ? sp.clientType : 0),
+                objectKey: x.objectKey || (file ? 'ads/material/' + file : fakeKey(x.mimeType))
+            });
+        });
+    }
+    /* 广告 → 表单值。编辑、批次共用、提审都用它，比对「改了哪些」也用它 */
+    function platForm(ad) {
+        var jump = window.FLAdLanding ? FLAdLanding.landingValue(ad) : (ad.landingType || 'external');
+        return {
+            title: platTitle(ad), brandName: ad.brandName || '', tags: [].concat(ad.contentTags || []).join(', '), copy: ad.copy || '',
+            jump: jump, landing: (jump === 'external' ? ad.landingUrl : jump === 'product' ? ad.landingProductId : ad.landingCreatorId) || '',
+            logo: ad.brandLogoUrl || '', start: planToInput(ad.startAt), end: planToInput(ad.endAt)
+        };
+    }
+    function matSig(list) { return JSON.stringify(list.map(function (x) { return [x.url, x.role || '', Number(x.clientType) || 0]; })); }
+    var PLAT_FIELD = { title: '广告标题', brandName: '品牌名称', tags: '广告内容标签', copy: '展示文案', landing: '点击后跳转', logo: '品牌标识', mats: '广告素材', start: '计划开始时间', end: '计划结束时间' };
+    /** 必填与落地校验；draft 时只校验填了的。通过返回 { fields, creator, product }，不通过已提示并返回 null */
+    function platCheck(v, sl, draft, say) {
+        say = say || toast;
+        var L = window.FLAdLanding;
+        if (!draft && !v.title) { say('请填写广告标题'); return null; }
+        if (!draft && !v.brandName) { say('请填写品牌名称'); return null; }
+        var tags = platTags(v.tags);
+        if (tags.length > 50 || tags.some(function (t) { return t.length > 64; })) { say('最多填写 50 个标签，每个最多 64 字'); return null; }
+        /* 计划时间照线上：保存草稿、提交审核、授权直接发布、编辑保存都校验 */
+        var pe = planError(v.start, v.end);
+        if (pe) { say(pe); return null; }
+        /* 展示文案必填（2026-12-23 定）：选了短视频信息流才出现，提交审核 / 免审发布时不能为空 */
+        if (!draft && v.copy != null && sl.indexOf('feed_video') >= 0 && !v.copy) { say('请填写展示文案'); return null; }
+        var out = { fields: L ? L.fieldsFromValue(v.jump) : { landingType: v.jump, landingAction: 'none' }, creator: null, product: null };
+        if (sl.indexOf('live_room') >= 0 && v.jump !== 'external') { say('直播间内推广只能打开网页，不可投放主播主页类落地'); return null; }
+        if (v.jump === 'external') {
+            if (!draft && !v.landing) { say('请填写落地页地址'); return null; }
+            /* 照线上：必须是完整的 http(s) 地址 */
+            if (v.landing && !/^https?:\/\/[^\s]+$/i.test(v.landing)) { say('请填写有效的 HTTP 或 HTTPS 地址'); return null; }
+            if (v.landing && window.FLAdService) { var lv = FLAdService.validateLink(v.landing); if (!lv.ok) { say(lv.message); return null; } }
+        } else if (v.jump === 'product') {
+            if (!draft && !v.landing) { say('请填写商品 ID'); return null; }
+            if (v.landing) {
+                out.product = L.findProduct(v.landing);
+                if (!out.product) { say('找不到该商品，请核对商品 ID'); return null; }
+                if (!L.productBuyable(out.product)) { say('商品当前不可购买，不能投放'); return null; }
+                out.creator = L.creatorOfProduct(out.product);
+            }
+        } else {
+            if (!draft && !v.landing) { say('请填写主播用户 UID'); return null; }
+            if (v.landing) { var pc = L.validateCreatorUid(v.landing, v.jump); if (!pc.ok) { say(pc.message); return null; } out.creator = pc.creator; }
+        }
+        if (!draft && !v.logo) { say('请上传品牌标识'); return null; }
+        return out;
+    }
+    function landingPatch(v, ck) {
+        return {
+            landingType: ck.fields.landingType, landingAction: ck.fields.landingAction,
+            landingCreatorId: ck.creator ? ck.creator.id : '', creator: ck.creator ? ck.creator.name : '',
+            landingProductId: ck.product ? ck.product.id : '', landingUrl: v.jump === 'external' ? v.landing : ''
+        };
+    }
+    function batchAds(bid) {
+        return FLAdStore.getAds().filter(function (a) { return a.batchId === bid; })
+            .sort(function (x, y) { return SLOT_ORDER.indexOf(x.slotCode) - SLOT_ORDER.indexOf(y.slotCode); });
+    }
+    /* 照线上 batchEditable：批次里每一条都可编辑，才能改共用字段 */
+    function batchEditable(list) { return list.length > 0 && list.every(function (a) { return FLAdAdmin.canEditPlatformAd(a); }); }
+    /* 提审前按提交审核的规则校验必填、落地、计划时间和素材 */
+    function platReady(ad, say) {
+        return !!platCheck(platForm(ad), [ad.slotCode], false, say) && validMats(ad.slotCode, platMats(ad), true, say);
+    }
+    function submitOnePlatform(id) {
+        var ad = FLAdStore.getAd(id);
+        if (!FLAdAdmin.canSubmitPlatformAd(ad)) { toast('广告状态已变化，请刷新列表'); relist(); return; }
+        if (!platReady(ad)) return;
+        confirmSystem('确认对「' + (platTitle(ad) || id) + '」执行提交审核？', function () {
+            toast(FLAdAdmin.submitPlatformAd(id) ? '广告已提交审核' : '广告状态已变化，请刷新列表');
+            relist();
+        });
+    }
+    /* 照线上 submitBatch：提交符合条件的，跳过其余；缺必填的算失败并列出原因 */
+    function submitBatch(bid) {
+        confirmSystem('确认对批次「' + bid + '」执行整批提审？将提交本批次所有符合条件的广告，跳过待审核等不可提审的广告。已暂停广告不会自动恢复投放。', function () {
+            var okN = 0;
+            var skip = 0;
+            var fails = [];
+            batchAds(bid).forEach(function (a) {
+                if (!FLAdAdmin.canSubmitPlatformAd(a)) { skip++; return; }
+                var why = '';
+                var ready = platReady(a, function (msg) { why = msg; });
+                if (ready && FLAdAdmin.submitPlatformAd(a.id)) okN++;
+                else fails.push('广告 ' + a.id + '：' + (why || '状态已变化'));
+            });
+            toast(['整批提审成功 ' + okN + ' 条，跳过 ' + skip + ' 条，失败 ' + fails.length + ' 条'].concat(fails).join('。'), fails.length || !okN ? 'warning' : 'success');
+            relist();
+        });
+    }
+    function relist() { renderAdTable('adTableBody', { showReview: false, manage: true }); }
+
+    /* 叠在弹窗上的确认框：取消后回到原弹窗，填写的内容不丢 */
+    function confirmOver(msg, fn) {
+        var box = document.createElement('div');
+        box.className = 'ad-confirm-over';
+        box.innerHTML = '<div class="ad-confirm-card" role="alertdialog" aria-modal="true" aria-label="系统提示"><h4>系统提示</h4>' +
+            '<div class="ad-sys-confirm"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><p>' + esc(msg) + '</p></div>' +
+            '<div class="ad-confirm-foot"><button type="button" class="ant-btn ant-btn-sm" data-no>取消</button> <button type="button" class="ant-btn ant-btn-sm ant-btn-primary" data-yes>确定</button></div></div>';
+        document.body.appendChild(box);
+        function done(ok) { document.removeEventListener('keydown', onKey, true); box.remove(); if (ok) fn(); }
+        function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(false); } }
+        document.addEventListener('keydown', onKey, true);
+        box.querySelector('[data-no]').onclick = function () { done(false); };
+        box.querySelector('[data-yes]').onclick = function () { done(true); };
+        box.querySelector('[data-yes]').focus();
+    }
+
     /**
      * 新建平台广告（照线上后台：广告列表页「新建平台广告」弹窗，2026-12-23 核对 admin-test）。
      * 字段：广告位（可多选）、广告标题、品牌名称、广告内容标签、展示文案（选了信息流才有）、点击后跳转、
      * 落地页地址 / 主播用户 UID / 商品 ID、品牌标识、广告素材（按广告位分页签上传）；没有套餐、排期。
      * v1.6：点击后跳转按所选广告位取交集（§5.1）；保存时按广告位拆成多条，同一 batchId（§11.4）。
+     * 2026-12-30：照线上补「计划开始时间」「计划结束时间」；同一个表单也用于
+     *   - 单条「编辑」：openPlatformAdModalV16({ ad })，广告位不可改；
+     *   - 批次「修改共用字段」：openPlatformAdModalV16({ batchId })，没有广告位、展示文案、广告素材。
      */
-    function openPlatformAdModalV16() {
-        var SLOT_LABEL = { home_banner: '首页 Banner', feed_video: '短视频信息流', live_room: '直播间内推广' };
+    function openPlatformAdModalV16(opts) {
+        opts = opts && (opts.ad || opts.batchId) ? opts : {};
+        var common = !!opts.batchId;
+        var targets = common ? batchAds(opts.batchId) : (opts.ad ? [opts.ad] : []);
+        var editing = targets.length > 0;
+        if ((common || opts.ad) && !(common ? batchEditable(targets) : FLAdAdmin.canEditPlatformAd(opts.ad))) {
+            toast('广告状态已变化，请刷新列表');
+            relist();
+            return;
+        }
+        var SLOT_LABEL = PLAT_SLOT;
+        var init = editing ? platForm(targets[0]) : null;
         /* 广告素材照线上 AdsCampaignEditor（admin-test 2026-12-24 核对）：广告位单选按钮组切换 → 规格说明 →「用途 / 适用端」下拉 +「上传素材」
          * → 素材表（端、用途、类型、素材 Key、上移 / 下移 / 移除）→ 预览（首页 Banner 效果图 + 品牌标识与素材缩略图「用途 · 宽 × 高」） */
-        var CLIENTS = ['通用', 'Web', 'H5'];
-        var BANNER_SPECS = [
-            { role: 'web_banner', clientType: 1, label: 'Web 横幅', maxMb: 4, ratio: [8, 1], sizes: '1600 × 200、2400 × 300' },
-            { role: 'h5_chip', clientType: 2, label: 'H5 图章', maxMb: 2, ratio: [2, 1], sizes: '168 × 84、336 × 168' },
-            { role: 'h5_popup', clientType: 2, label: 'H5 弹框', maxMb: 6, ratio: [3, 4], sizes: '600 × 800、840 × 1120' }
-        ];
-        var LIVE_SPECS = [
-            { role: 'live_web', clientType: 1, label: 'Web 横幅', use: '入口图', ratio: [9, 1], sizes: '900 × 100、1440 × 160' },
-            { role: 'live_entry', clientType: 2, label: 'H5 入口图', use: '入口图', ratio: [4, 5], sizes: '320 × 400、640 × 800' },
-            { role: 'live_detail', clientType: 2, label: 'H5 详情图', use: '详情图', ratio: [1, 2], sizes: '500 × 1000、750 × 1500' }
-        ];
-        var FEED_SPEC = { ratio: [9, 16], sizes: '720 × 1280、1080 × 1920' };
-        var IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-        var VIDEO_TYPES = ['video/mp4', 'video/webm'];
-        var MAX_IMAGE_BYTES = 12 * 1048576;
         var mats = { home_banner: [], feed_video: [], live_room: [] };
         var pick = { home_banner: 'web_banner', live_room: 'live_web', feed_video: '0' };
         var popupOpen = true;
-        var logo = null;
-        var tab = 'home_banner';
+        var logo = init && init.logo ? { url: init.logo } : null;
+        var tab = editing ? targets[0].slotCode : 'home_banner';
+        if (editing && !common) mats[tab] = platMats(targets[0]);
+        var matSig0 = editing && !common ? matSig(mats[tab]) : '';
         var lab = function (t, req) { return '<div style="margin-bottom:6px">' + (req ? '<span style="color:#ff4d4f">*</span> ' : '') + t + '</div>'; };
         var body =
-            '<div class="plat16" style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;font-size:13px">' +
-            '<div>' + lab('广告位', true) +
+            '<div class="plat16">' +
+            (common
+                ? ''
+                : editing
+                    ? '<div>' + lab('广告位', true) + '<select class="ant-input" id="plat16SlotRo" style="width:100%" disabled data-admin-control="skip"><option>' + esc(slotName(targets[0].slotCode, targets[0])) + '</option></select></div>'
+                    : '<div>' + lab('广告位', true) +
             '<div id="plat16Slots" class="ad-ops-slot-multi">' +
             Object.keys(SLOT_LABEL).map(function (k) { return '<label><input type="checkbox" value="' + k + '"' + (k === 'home_banner' ? ' checked' : '') + '> ' + SLOT_LABEL[k] + '</label>'; }).join('') +
-            '</div><div style="color:rgba(0,0,0,.45);font-size:12px;margin-top:4px">可多选；保存时每个广告位各生成一条广告，同一批次</div></div>' +
-            '<div>' + lab('广告标题', true) + '<input class="ant-input" id="plat16Title" maxlength="120" style="width:100%"><div id="plat16TitleCount" style="text-align:right;color:rgba(0,0,0,.45);font-size:12px">0/120</div></div>' +
-            '<div>' + lab('品牌名称', true) + '<input class="ant-input" id="plat16Brand" style="width:100%"></div>' +
-            '<div>' + lab('广告内容标签') + '<input class="ant-input" id="plat16Tags" placeholder="多个标签用逗号分隔" style="width:100%"></div>' +
+            '</div><div style="color:rgba(0,0,0,.45);font-size:12px;margin-top:4px">可多选；保存时每个广告位各生成一条广告，同一批次</div></div>') +
+            '<div>' + lab('广告标题', true) + '<input class="ant-input" id="plat16Title" maxlength="120" style="width:100%"><div id="plat16TitleCount" style="text-align:right;color:rgba(0,0,0,.45);font-size:12px">0/120</div>' + '</div>' +
+            '<div>' + lab('品牌名称', true) + '<input class="ant-input" id="plat16Brand" maxlength="120" style="width:100%">' + '</div>' +
+            '<div' + (common ? ' class="plat16-full"' : '') + '>' + lab('广告内容标签') + '<input class="ant-input" id="plat16Tags" placeholder="多个标签用逗号分隔" style="width:100%">' + '</div>' +
+            '<div>' + lab('<label for="plat16Start">计划开始时间（北京时间）</label>', true) + planFieldHtml('plat16Start', '选择开始日期和时间') + '</div>' +
+            '<div>' + lab('<label for="plat16End">计划结束时间（北京时间）</label>', true) + planFieldHtml('plat16End', '选择结束日期和时间') + '</div>' +
+            '<p class="plat16-help plat16-full">所选广告位共用此排期。审核通过后按计划投放，若开始时间已过，将尽快投放，结束时间不变。</p>' +
             '<div id="plat16CopyRow" style="grid-column:1/-1" hidden>' + lab('展示文案', true) + '<textarea class="ant-input" id="plat16Copy" maxlength="1000" rows="2" style="width:100%"></textarea><div id="plat16CopyCount" style="text-align:right;color:rgba(0,0,0,.45);font-size:12px">0/1000</div></div>' +
             '<div>' + lab('点击后跳转', true) + '<select class="ant-input" id="plat16Jump" style="width:100%" data-admin-control="skip"></select><div id="plat16JumpHint" style="color:rgba(0,0,0,.45);font-size:12px;margin-top:4px"></div></div>' +
             '<div>' + lab('<span id="plat16LandingLabel">落地页地址</span>', true) + '<input class="ant-input" id="plat16Landing" placeholder="https://" style="width:100%">' +
-            '<div id="plat16LandingHint" style="color:rgba(0,0,0,.45);font-size:12px;margin-top:4px;word-break:break-all"></div><div id="plat16Product" class="ad-ops-product-preview" hidden></div></div>' +
+            '<div id="plat16LandingHint" style="color:rgba(0,0,0,.45);font-size:12px;margin-top:4px;word-break:break-all"></div><div id="plat16Product" class="ad-ops-product-preview" hidden></div>' + '</div>' +
             '<div style="grid-column:1/-1">' + lab('品牌标识', true) + '<p class="plat16-help">固定宽高比 1:1，推荐 200 × 200、400 × 400 px。</p>' +
-            '<button type="button" class="ant-btn ant-btn-sm" id="plat16LogoBtn"><i class="fa-solid fa-upload" aria-hidden="true"></i> <span id="plat16LogoText">上传品牌标识</span></button>' +
-            '<input type="file" id="plat16LogoFile" accept="image/jpeg,image/png,image/webp" hidden></div>' +
-            '<div style="grid-column:1/-1">' + lab('广告素材', true) +
+            '<img id="plat16LogoPrev" class="plat16-logo-prev" alt="品牌标识预览" hidden><button type="button" class="ant-btn ant-btn-sm" id="plat16LogoBtn"><i class="fa-solid fa-upload" aria-hidden="true"></i> <span id="plat16LogoText">上传品牌标识</span></button>' +
+            '<input type="file" id="plat16LogoFile" accept="image/jpeg,image/png,image/webp" hidden>' + '</div>' +
+            '<div style="grid-column:1/-1"' + (common ? ' hidden' : '') + '>' + lab('广告素材', true) +
             '<div id="plat16Tabs" class="plat16-radio" role="radiogroup" aria-label="素材所属广告位"></div>' +
             '<p class="plat16-help" id="plat16MatHint"></p><p class="plat16-help" id="plat16Ratio"></p>' +
             '<div class="plat16-asset-actions"><select class="ant-input" id="plat16AssetSel" data-admin-control="skip"></select>' +
@@ -2851,21 +3092,19 @@
             '<input type="file" id="plat16MatFile" hidden></div>' +
             '</div>';
         AdminModal.open({
-            title: '新建平台广告', width: 780, body: body,
+            title: common ? '修改批次共用字段' : (editing ? '编辑平台广告' : '新建平台广告'), width: 780, body: body,
             footer: '<button type="button" class="ant-btn" data-modal-close>取消</button>' +
-                '<button type="button" class="ant-btn" id="plat16Draft">保存草稿</button>' +
+                '<button type="button" class="ant-btn' + (editing ? ' ant-btn-primary' : '') + '" id="plat16Draft">保存草稿</button>' +
+                (editing ? '' :
                 '<button type="button" class="ant-btn ant-btn-primary" id="plat16Submit">提交审核</button>' +
-                '<button type="button" class="ant-btn ant-btn-primary" id="plat16Publish">授权直接发布</button>'
+                '<button type="button" class="ant-btn ant-btn-primary" id="plat16Publish">授权直接发布</button>')
         });
         setTimeout(function () {
             var $ = function (id) { return document.getElementById(id); };
             var L = window.FLAdLanding;
             function slots() {
+                if (editing) return targets.map(function (a) { return a.slotCode; });
                 return Array.prototype.slice.call(document.querySelectorAll('#plat16Slots input:checked')).map(function (i) { return i.value; });
-            }
-            function specOf(slot, role) {
-                var list = slot === 'home_banner' ? BANNER_SPECS : (slot === 'live_room' ? LIVE_SPECS : []);
-                return list.filter(function (x) { return x.role === role; })[0] || null;
             }
             function curSpec() { return tab === 'feed_video' ? null : specOf(tab, pick[tab]); }
             function ratioOf(slot) { return slot === 'feed_video' ? FEED_SPEC : specOf(slot, pick[slot]); }
@@ -2877,15 +3116,11 @@
                 if (slot === 'home_banner') { var b1 = specOf(slot, m.role); return b1 ? b1.label : '旧版横幅'; }
                 var l1 = specOf(slot, m.role); return l1 ? l1.use : '旧版素材';
             }
-            function fakeKey(mime) {
-                var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' }[mime] || 'jpg';
-                return 'ads/material/2026/12/' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10) + '.' + ext;
-            }
             function paint() {
                 var sl = slots();
                 if (sl.indexOf(tab) < 0) tab = sl[0] || '';
-                $('plat16CopyRow').hidden = sl.indexOf('feed_video') < 0;
-                $('plat16Tabs').innerHTML = sl.map(function (s0) {
+                $('plat16CopyRow').hidden = common || sl.indexOf('feed_video') < 0;
+                $('plat16Tabs').innerHTML = editing ? '' : sl.map(function (s0) {
                     return '<button type="button" role="radio" aria-checked="' + (s0 === tab) + '" class="plat16-radio-btn' + (s0 === tab ? ' is-on' : '') + '" data-tab="' + s0 + '">' + SLOT_LABEL[s0] + '</button>';
                 }).join('');
                 $('plat16MatHint').textContent = tab === 'home_banner' ? '请分别上传 Web 横幅、H5 图章和 H5 弹框。' : (tab === 'live_room' ? '请分别上传 Web 横幅、H5 入口图和 H5 详情图。' : '');
@@ -2933,11 +3168,13 @@
                         (logo ? '<figure><img src="' + esc(logo.url) + '" alt="品牌标识"><figcaption>品牌标识</figcaption></figure>' : '') +
                         list.map(function (m) {
                             return '<figure>' + (m.kind === 'video' ? '<video src="' + esc(m.url) + '" controls preload="metadata"></video>' : '<img src="' + esc(m.url) + '" alt="">') +
-                                '<figcaption>' + esc(assetLabel(tab, m)) + ' · ' + m.width + ' × ' + m.height + '</figcaption></figure>';
+                                '<figcaption>' + esc(assetLabel(tab, m)) + (m.width ? ' · ' + m.width + ' × ' + m.height : '') + '</figcaption></figure>';
                         }).join('') + '</div>';
                 }
                 $('plat16Media').innerHTML = media;
                 $('plat16LogoText').textContent = logo ? '替换品牌标识' : '上传品牌标识';
+                $('plat16LogoPrev').hidden = !(common && logo);
+                if (common && logo) $('plat16LogoPrev').src = logo.url;
             }
             function syncJump() {
                 var jump = $('plat16Jump');
@@ -3012,30 +3249,6 @@
                     };
                     reader.readAsDataURL(file);
                 });
-            }
-            /* 照线上 validMaterials：强校验（提交时）看三套是否齐全；弱校验（上传时）只看信息流的数量与类型 */
-            function validMats(slot, list, strict) {
-                if (slot === 'home_banner') {
-                    if (!strict) return true;
-                    var okB = list.length === 3 && BANNER_SPECS.every(function (b) { return list.some(function (m) { return m.role === b.role && m.clientType === b.clientType && m.kind !== 'video'; }); });
-                    if (!okB) toast('首页 Banner 须上传 Web 横幅、H5 图章和 H5 弹框');
-                    return okB;
-                }
-                if (slot === 'live_room') {
-                    if (list.some(function (m) { return m.kind === 'video'; })) { toast('直播间内推广仅支持图片'); return false; }
-                    if (!strict) return true;
-                    var okL = list.length === 3 && LIVE_SPECS.every(function (l) { return list.some(function (m) { return m.role === l.role; }); });
-                    if (!okL) toast('直播间内推广必须同时上传 Web 横幅、H5 入口图和 H5 详情图');
-                    return okL;
-                }
-                var imgs = list.filter(function (m) { return m.kind !== 'video'; });
-                var vids = list.length - imgs.length;
-                if (strict && !list.length) { toast('请上传「短视频信息流」的素材'); return false; }
-                if (imgs.length > 6 || vids > 1 || (imgs.length && vids) || list.some(function (m) { return m.kind !== 'video' && m.sizeBytes > MAX_IMAGE_BYTES; })) {
-                    toast('素材的类型、大小或数量不符合当前广告位规则');
-                    return false;
-                }
-                return true;
             }
             function sample(slot, role) {
                 var sp = slot === 'feed_video' ? null : specOf(slot, role);
@@ -3126,85 +3339,126 @@
             $('plat16Copy').oninput = function () { $('plat16CopyCount').textContent = this.value.length + '/1000'; };
             $('plat16Jump').onchange = function () { $('plat16Landing').value = ''; syncJump(); };
             $('plat16Landing').oninput = syncLanding;
-            $('plat16Slots').onchange = function () { paint(); syncJump(); };
+            if (!editing) $('plat16Slots').onchange = function () { paint(); syncJump(); };
+
+            function read() {
+                return {
+                    title: $('plat16Title').value.trim(), brandName: $('plat16Brand').value.trim(), tags: $('plat16Tags').value.trim(),
+                    copy: common ? null : $('plat16Copy').value.trim(), jump: $('plat16Jump').value || 'external', landing: $('plat16Landing').value.trim(),
+                    logo: logo ? logo.url : '', start: $('plat16Start').value.trim(), end: $('plat16End').value.trim()
+                };
+            }
+            /* 编辑、批次共用字段：保存到这一条 / 批次里的每一条；不改审核状态。改了哪些字段只用于审核记录 */
+            function saveEdit() {
+                var fresh = targets.map(function (a) { return FLAdStore.getAd(a.id); });
+                if (!fresh.every(function (a) { return a && FLAdAdmin.canEditPlatformAd(a); })) {
+                    toast('广告状态已变化，请刷新列表'); AdminModal.close(); relist(); return;
+                }
+                var v = read();
+                var sl = slots();
+                /* 都是没提审过的草稿：和「保存草稿」一样，没填完也能存，提审时再校验 */
+                var draft = fresh.every(function (a) { return !a.auditStatus || a.auditStatus === 'none' || a.auditStatus === 'draft'; });
+                var ck = platCheck(v, sl, draft);
+                if (!ck) return;
+                var newMats = common ? null : mats[sl[0]];
+                var matsChanged = !common && matSig(newMats) !== matSig0;
+                if (matsChanged && !validMats(sl[0], newMats, !draft)) return;
+                fresh.forEach(function (a) {
+                    var f = platForm(a);
+                    var labels = [];
+                    var patch = {};
+                    if (v.title !== f.title) { labels.push(PLAT_FIELD.title); patch.title = v.title; patch.name = (v.title || '未命名平台广告') + (a.batchId ? ' · ' + SLOT_LABEL[a.slotCode] : ''); }
+                    if (v.brandName !== f.brandName) { labels.push(PLAT_FIELD.brandName); patch.brandName = v.brandName; }
+                    if (platTags(v.tags).join() !== platTags(f.tags).join()) { labels.push(PLAT_FIELD.tags); patch.contentTags = platTags(v.tags); }
+                    if (!common && a.slotCode === 'feed_video' && v.copy !== f.copy) { labels.push(PLAT_FIELD.copy); patch.copy = v.copy; }
+                    if (v.jump !== f.jump || v.landing !== f.landing) { labels.push(PLAT_FIELD.landing); Object.assign(patch, landingPatch(v, ck)); }
+                    if (v.logo !== f.logo) { labels.push(PLAT_FIELD.logo); patch.brandLogoUrl = v.logo; }
+                    if (matsChanged) { labels.push(PLAT_FIELD.mats); patch.materials = newMats.map(function (x) { return Object.assign({}, x); }); patch.materialUrl = (newMats[0] && newMats[0].url) || ''; }
+                    if (planToIso(v.start) !== planToIso(f.start)) { labels.push(PLAT_FIELD.start); patch.startAt = planToIso(v.start); }
+                    if (planToIso(v.end) !== planToIso(f.end)) { labels.push(PLAT_FIELD.end); patch.endAt = planToIso(v.end); }
+                    if (labels.length) FLAdAdmin.updatePlatformAd(a.id, patch, labels, common);
+                });
+                AdminModal.close();
+                toast(common ? '批次共用字段已同步' : '广告内容已保存', 'success');
+                relist();
+            }
 
             function submit(mode) {
+                if (editing) { saveEdit(); return; }
                 if (mode === 'publish' && window.FLAdService) {
                     var perm = FLAdService.requireAdminPerm('publish_skip_audit');
                     if (!perm.ok) { toast(perm.message || '需要超管'); return; }
                 }
                 var sl = slots();
                 if (!sl.length) { toast('请选择广告位'); return; }
-                var title = $('plat16Title').value.trim();
-                var brand = $('plat16Brand').value.trim();
-                var jump = $('plat16Jump').value || 'external';
-                var landing = $('plat16Landing').value.trim();
                 var draft = mode === 'draft';
-                if (!draft && !title) { toast('请填写广告标题'); return; }
-                if (!draft && !brand) { toast('请填写品牌名称'); return; }
-                /* 展示文案必填（2026-12-23 定）：选了短视频信息流才出现，提交审核 / 免审发布时不能为空 */
-                if (!draft && sl.indexOf('feed_video') >= 0 && !$('plat16Copy').value.trim()) { toast('请填写展示文案'); $('plat16Copy').focus(); return; }
-                var fields = L ? L.fieldsFromValue(jump) : { landingType: jump, landingAction: 'none' };
-                var creator = null;
-                var product = null;
-                if (sl.indexOf('live_room') >= 0 && jump !== 'external') { toast('直播间内推广只能打开网页，不可投放主播主页类落地'); return; }
-                if (jump === 'external') {
-                    if (!draft && !landing) { toast('请填写落地页地址'); return; }
-                    if (landing && window.FLAdService) { var lv = FLAdService.validateLink(landing); if (!lv.ok) { toast(lv.message); return; } }
-                } else if (jump === 'product') {
-                    if (!draft && !landing) { toast('请填写商品 ID'); return; }
-                    if (landing) {
-                        product = L.findProduct(landing);
-                        if (!product) { toast('找不到该商品，请核对商品 ID'); return; }
-                        if (!L.productBuyable(product)) { toast('商品当前不可购买，不能投放'); return; }
-                        creator = L.creatorOfProduct(product);
-                    }
-                } else {
-                    if (!draft && !landing) { toast('请填写主播用户 UID'); return; }
-                    if (landing) { var pc = L.validateCreatorUid(landing, jump); if (!pc.ok) { toast(pc.message); return; } creator = pc.creator; }
-                }
-                if (!draft && !logo) { toast('请上传品牌标识'); return; }
+                var v = read();
+                var ck = platCheck(v, sl, draft);
+                if (!ck) return;
                 if (!draft) {
                     for (var i = 0; i < sl.length; i++) {
                         if (!validMats(sl[i], mats[sl[i]], true)) { tab = sl[i]; paint(); return; }
                     }
                 }
+                /* 照线上：免审发布前确认投放时间 */
+                if (mode === 'publish') {
+                    confirmOver('确认免审发布 ' + sl.length + ' 条广告？投放时间为北京时间 ' + planText(v.start) + ' 至 ' + planText(v.end) + '。', function () { create(mode, sl, v, ck); });
+                    return;
+                }
+                create(mode, sl, v, ck);
+            }
+            function create(mode, sl, v, ck) {
+                var draft = mode === 'draft';
                 var batchId = sl.length > 1 ? 'BATCH' + Date.now() : '';
                 var made = [];
                 sl.forEach(function (slot) {
                     var list = mats[slot].map(function (m) { return Object.assign({}, m); });
                     var pkg = (FLAdStore.getPackages() || []).filter(function (p) { return p.enabled && p.slotCode === slot; })[0] || null;
-                    var start = new Date();
-                    var end = new Date(start.getTime() + ((pkg && pkg.durationDays) || 7) * 86400000);
-                    var ad = FLAdAdmin.savePlatformAd({
-                        name: (title || '未命名平台广告') + (sl.length > 1 ? ' · ' + SLOT_LABEL[slot] : ''),
-                        title: title, brandName: brand,
-                        contentTags: $('plat16Tags').value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean),
-                        copy: slot === 'feed_video' ? $('plat16Copy').value.trim() : '',
-                        brandLogoUrl: logo ? logo.url : '', slotCode: slot, type: '品牌曝光',
-                        landingType: fields.landingType, landingAction: fields.landingAction,
-                        landingCreatorId: creator ? creator.id : '', creator: creator ? creator.name : '',
-                        landingProductId: product ? product.id : '',
-                        landingUrl: jump === 'external' ? landing : '',
+                    var startAt = planToIso(v.start);
+                    var ad = FLAdAdmin.savePlatformAd(Object.assign({
+                        name: (v.title || '未命名平台广告') + (sl.length > 1 ? ' · ' + SLOT_LABEL[slot] : ''),
+                        title: v.title, brandName: v.brandName,
+                        contentTags: platTags(v.tags),
+                        copy: slot === 'feed_video' ? v.copy : '',
+                        brandLogoUrl: v.logo, slotCode: slot, type: '品牌曝光',
                         materials: list,
                         materialUrl: (list[0] && list[0].url) || '',
                         packageId: pkg ? pkg.id : '', packageName: pkg ? pkg.name : '',
-                        startAt: start.toISOString(), endAt: end.toISOString(),
+                        startAt: startAt, endAt: planToIso(v.end),
                         auditStatus: draft ? 'none' : (mode === 'publish' ? 'approved' : 'pending_review'),
-                        deliveryStatus: mode === 'publish' ? 'delivering' : 'pending_start',
+                        /* 免审发布：到了开始时间才投放，没到先「待开始」 */
+                        deliveryStatus: mode === 'publish' && Date.parse(startAt) <= Date.now() ? 'delivering' : 'pending_start',
                         payStatus: 'none', priority: 99, batchId: batchId
-                    });
+                    }, landingPatch(v, ck)));
                     if (ad) made.push(ad);
                 });
                 toast((draft ? '草稿已保存' : (mode === 'publish' ? '已授权发布' : '已提交审核')) + (made.length > 1 ? '：共 ' + made.length + ' 条，同一批次' : ''));
                 AdminModal.close();
-                renderAdTable('adTableBody', { showReview: false, manage: true });
+                relist();
             }
+            bindPlanFields(document.querySelector('.plat16'));
             $('plat16Draft').onclick = function () { submit('draft'); };
-            $('plat16Submit').onclick = function () { submit('submit'); };
-            $('plat16Publish').onclick = function () { submit('publish'); };
+            if (!editing) {
+                $('plat16Submit').onclick = function () { submit('submit'); };
+                $('plat16Publish').onclick = function () { submit('publish'); };
+            }
+            if (init) {
+                $('plat16Title').value = init.title; $('plat16Title').oninput();
+                $('plat16Brand').value = init.brandName;
+                $('plat16Tags').value = init.tags;
+                $('plat16Copy').value = init.copy; $('plat16Copy').oninput();
+                $('plat16Start').value = init.start;
+                $('plat16End').value = init.end;
+            }
             paint();
             syncJump();
+            if (init) {
+                /* 落地选项要等下拉生成后再回填；已不支持的老落地停在第一项，需重新选择 */
+                $('plat16Jump').value = init.jump;
+                if ($('plat16Jump').value === init.jump) $('plat16Landing').value = init.landing;
+                else $('plat16Jump').selectedIndex = 0;
+                syncLanding();
+            }
         }, 0);
     }
 
