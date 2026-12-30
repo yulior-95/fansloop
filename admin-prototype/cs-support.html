@@ -25,13 +25,18 @@
     <main class="admin-content">
       <h1 class="admin-page-title">人工客服工作台</h1>
       <p class="cs-hint">
-        承接 C 端「智能客服 → 转人工」队列（原型数据存 <code>localStorage</code> · <code>fl_admin_cs_sessions_v1</code>）。
-        坐席可接入排队会话、回复用户、查看 UID / 订单上下文并结束会话。
+        承接 C 端「智能客服 → 转人工」<strong>排队</strong>（<code>fl_admin_cs_sessions_v1</code>）。
+        用户点「转人工」只是提交申请，<strong>不等于已接入</strong>。须点「接入当前会话」后，用户端才会提示坐席已接入。
+        排队超过下方配置的分钟数仍无人接入，系统自动关单，用户可重新申请。
       </p>
 
       <div class="cs-kpi" id="csKpi"></div>
 
-      <div class="admin-toolbar" style="margin-bottom:12px">
+      <div class="admin-toolbar cs-cfg-bar" style="margin-bottom:12px">
+        <label class="cs-cfg-label" for="csTimeoutMin">排队无人接入超时</label>
+        <input class="ant-input" type="number" id="csTimeoutMin" min="1" max="1440" step="1" style="width:88px" title="1–1440 分钟">
+        <span class="cs-cfg-unit">分钟后自动关单</span>
+        <button type="button" class="ant-btn ant-btn-primary" id="csBtnSaveCfg">保存配置</button>
         <button type="button" class="ant-btn ant-btn-primary" id="csBtnTake"><i class="fa-solid fa-headset"></i> 接入当前会话</button>
         <button type="button" class="ant-btn ant-btn-danger" id="csBtnClose"><i class="fa-solid fa-phone-slash"></i> 结束会话</button>
         <button type="button" class="ant-btn" id="csBtnReset" style="margin-left:auto"><i class="fa-solid fa-flask"></i> 恢复演示数据</button>
@@ -53,9 +58,9 @@
         <section class="cs-panel cs-chat">
           <div class="cs-panel-hd cs-chat-hd" id="csChatTitle">请选择会话</div>
           <div class="cs-quick">
-            <button type="button" data-text="你好，我是 GOODFANS 人工客服，很高兴为你服务。">问候语</button>
+            <button type="button" data-text="你好，我是 GOODFANS 人工客服，会话已接入，请补充你要核实的问题。">接入问候</button>
             <button type="button" data-text="请提供订单号或截图，我为你进一步核实。">索要订单</button>
-            <button type="button" data-text="问题已记录，预计 24 小时内邮件回复处理结果。">跟进承诺</button>
+            <button type="button" data-text="问题已记录，预计 24 小时内回复处理结果。">跟进承诺</button>
           </div>
           <div class="cs-chat-msgs" id="csChatMsgs"></div>
           <div class="cs-empty" id="csChatEmpty" hidden>左侧选择一条会话后开始接待</div>

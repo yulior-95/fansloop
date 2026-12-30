@@ -98,6 +98,9 @@
         bindClose(modal, inline, function () {
             global.location.href = 'transaction-detail.html';
         });
+        if (global.FLCsClient && typeof global.FLCsClient.bind === 'function') {
+            global.FLCsClient.bind({ root: modal, mode: 'web' });
+        }
     }
 
     function init(config) {

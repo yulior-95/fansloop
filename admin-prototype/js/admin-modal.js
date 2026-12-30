@@ -139,26 +139,46 @@
 (function () {
   var root, titleEl, bodyEl, footEl, modalEl;
 
+  function bindRootEvents() {
+    if (!root || root._flModalBound) return;
+    root._flModalBound = true;
+    root.addEventListener(
+      "click",
+      function (e) {
+        if (!root.classList.contains("is-open")) return;
+        if (e.target.closest(".fl-modal-close") || e.target.classList.contains("fl-modal-mask")) {
+          e.preventDefault();
+          close();
+          return;
+        }
+        if (e.target.classList.contains("fl-modal-wrap")) {
+          close();
+        }
+      },
+      true
+    );
+    document.addEventListener("keydown", onKey);
+  }
+
   function build() {
     root = document.getElementById("admin-fl-modal-root");
-    if (root) return;
-    root = document.createElement("div");
-    root.id = "admin-fl-modal-root";
-    root.className = "fl-modal-root";
-    root.setAttribute("aria-hidden", "true");
-    root.innerHTML =
-      '<div class="fl-modal-mask"></div><div class="fl-modal-wrap"><div class="fl-modal" role="dialog" aria-modal="true">' +
-      '<button type="button" class="fl-modal-close" aria-label="关闭">&times;</button>' +
-      '<div class="fl-modal-header"></div><div class="fl-modal-body"></div><div class="fl-modal-footer"></div>' +
-      "</div></div>";
-    document.body.appendChild(root);
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "admin-fl-modal-root";
+      root.className = "fl-modal-root";
+      root.setAttribute("aria-hidden", "true");
+      root.innerHTML =
+        '<div class="fl-modal-mask"></div><div class="fl-modal-wrap"><div class="fl-modal" role="dialog" aria-modal="true">' +
+        '<button type="button" class="fl-modal-close" aria-label="关闭">&times;</button>' +
+        '<div class="fl-modal-header"></div><div class="fl-modal-body"></div><div class="fl-modal-footer"></div>' +
+        "</div></div>";
+      document.body.appendChild(root);
+    }
     modalEl = root.querySelector(".fl-modal");
     titleEl = root.querySelector(".fl-modal-header");
     bodyEl = root.querySelector(".fl-modal-body");
     footEl = root.querySelector(".fl-modal-footer");
-    root.querySelector(".fl-modal-mask").addEventListener("click", close);
-    root.querySelector(".fl-modal-close").addEventListener("click", close);
-    document.addEventListener("keydown", onKey);
+    bindRootEvents();
   }
 
   function onKey(e) {
@@ -352,9 +372,17 @@
   }
 
   function confirm(msg, onOk, onCancel) {
+    var title = "确认";
+    var text = msg;
+    if (msg && typeof msg === "object") {
+      title = msg.title || title;
+      text = msg.content != null ? msg.content : msg.body;
+      onOk = msg.onOk || onOk;
+      onCancel = msg.onCancel || onCancel;
+    }
     open({
-      title: "确认",
-      body: "<p style='margin:0;color:rgba(0,0,0,.65)'>" + esc(msg) + "</p>",
+      title: title,
+      body: "<p style='margin:0;color:rgba(0,0,0,.65)'>" + esc(text) + "</p>",
       footer: [
         {
           text: "取消",

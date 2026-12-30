@@ -4,6 +4,8 @@
  */
 (function (global) {
   var KEY = "fl_admin_cs_sessions_v1";
+  var CONFIG_KEY = "fl_admin_cs_config_v1";
+  var DEFAULT_TIMEOUT_MIN = 15;
 
   var SEED = [
     {
@@ -17,6 +19,7 @@
       priority: "normal",
       waitMin: 3,
       agent: null,
+      queuedAt: Date.now() - 180000,
       updatedAt: Date.now() - 180000,
       createdAt: Date.now() - 420000,
       tags: ["VIP", "订阅"],
@@ -24,7 +27,7 @@
         { from: "user", text: "你好，我的订阅续费扣了 79.9 USDT，想确认是否正常？", at: Date.now() - 400000 },
         { from: "bot", text: "已为你查询订单 TXN20260425190832，显示为 Luna 月度订阅自动续费。", at: Date.now() - 360000 },
         { from: "user", text: "我想转人工确认一下扣款明细。", at: Date.now() - 300000 },
-        { from: "system", text: "用户请求转接人工客服，已进入排队。", at: Date.now() - 280000 }
+        { from: "system", text: "【排队中】用户申请人工协助，尚未有坐席接入。接入后才可回复。", at: Date.now() - 280000 }
       ]
     },
     {
@@ -38,12 +41,13 @@
       priority: "high",
       waitMin: 8,
       agent: null,
+      queuedAt: Date.now() - 480000,
       updatedAt: Date.now() - 480000,
       createdAt: Date.now() - 900000,
       tags: ["提现", "加急"],
       messages: [
         { from: "user", text: "链上提现 2 小时了还是处理中，能帮忙看下吗？", at: Date.now() - 880000 },
-        { from: "system", text: "已转人工队列（优先级：高）。", at: Date.now() - 860000 }
+        { from: "system", text: "【排队中 · 加急】用户申请人工协助，尚未接入。", at: Date.now() - 860000 }
       ]
     },
     {
@@ -116,8 +120,68 @@
     return SEED.slice();
   }
 
+  function clampTimeoutMin(n) {
+    n = Math.round(Number(n));
+    if (!isFinite(n) || n < 1) n = DEFAULT_TIMEOUT_MIN;
+    if (n > 1440) n = 1440;
+    return n;
+  }
+
+  function getConfig() {
+    try {
+      var raw = localStorage.getItem(CONFIG_KEY);
+      var o = raw ? JSON.parse(raw) : {};
+      return { queueTimeoutMin: clampTimeoutMin(o.queueTimeoutMin) };
+    } catch (e) {
+      return { queueTimeoutMin: DEFAULT_TIMEOUT_MIN };
+    }
+  }
+
+  function setConfig(patch) {
+    var next = Object.assign({}, getConfig(), patch || {});
+    next.queueTimeoutMin = clampTimeoutMin(next.queueTimeoutMin);
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
+    } catch (e) { /* ignore */ }
+    expireStaleQueue();
+    return next;
+  }
+
+  function queueStart(s) {
+    return (s && (s.queuedAt || s.createdAt)) || 0;
+  }
+
+  function expireStaleQueue() {
+    var all = read();
+    if (!all || !all.length) return 0;
+    var min = getConfig().queueTimeoutMin;
+    var limit = min * 60 * 1000;
+    var now = Date.now();
+    var n = 0;
+    all.forEach(function (s) {
+      if (!s || s.status !== "queue") return;
+      if (now - queueStart(s) < limit) return;
+      s.status = "closed";
+      s.closedBy = "timeout";
+      s.waitMin = 0;
+      s.updatedAt = now;
+      s.messages = s.messages || [];
+      s.messages.push({
+        from: "system",
+        text: "【已超时关闭】排队超过 " + min + " 分钟无人接入，系统自动关单。用户可重新申请转人工。",
+        at: now
+      });
+      n += 1;
+    });
+    if (n) write(all);
+    return n;
+  }
+
   function list() {
-    return ensureSeed().slice().sort(function (a, b) {
+    ensureSeed();
+    expireStaleQueue();
+    var rows = read() || [];
+    return rows.slice().sort(function (a, b) {
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
   }
@@ -156,12 +220,107 @@
     return SEED.slice();
   }
 
+  function findOpenByUid(uid) {
+    uid = String(uid || "");
+    if (!uid) return null;
+    var rows = list();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i].uid) === uid && (rows[i].status === "queue" || rows[i].status === "active")) {
+        return rows[i];
+      }
+    }
+    return null;
+  }
+
+  function requestHuman(opts) {
+    opts = opts || {};
+    var uid = String(opts.uid || "guest");
+    var existing = findOpenByUid(uid);
+    if (existing) {
+      return { ok: false, reason: existing.status === "active" ? "active" : "queue", session: existing };
+    }
+    var id = "cs_" + Date.now().toString(36);
+    var session = {
+      id: id,
+      status: "queue",
+      userName: opts.userName || "用户",
+      uid: uid,
+      channel: opts.channel || "智能客服",
+      orderNo: opts.orderNo || "—",
+      topic: opts.topic || "转人工协助",
+      priority: opts.priority || "normal",
+      waitMin: opts.waitMin || 3,
+      agent: null,
+      source: "c_handoff",
+      queuedAt: Date.now(),
+      updatedAt: Date.now(),
+      createdAt: Date.now(),
+      tags: opts.tags || ["转人工"],
+      messages: [
+        { from: "user", text: opts.userText || "申请转人工协助", at: Date.now() },
+        {
+          from: "system",
+          text: "【排队中】用户从 C 端申请人工协助，尚未有坐席接入。请点「接入当前会话」后再回复。",
+          at: Date.now()
+        }
+      ]
+    };
+    save(session);
+    return { ok: true, session: session };
+  }
+
+  function queueLeftMin(s) {
+    if (!s || s.status !== "queue") return 0;
+    var limit = getConfig().queueTimeoutMin * 60 * 1000;
+    var left = limit - (Date.now() - queueStart(s));
+    if (left <= 0) return 0;
+    return Math.max(1, Math.ceil(left / 60000));
+  }
+
+  var TYPING_TTL = 6000;
+
+  function setAgentTyping(id, on) {
+    var all = read();
+    if (!all) return false;
+    var i;
+    var s;
+    for (i = 0; i < all.length; i++) {
+      if (all[i] && all[i].id === id) {
+        s = all[i];
+        break;
+      }
+    }
+    if (!s) return false;
+    s.agentTyping = !!on && s.status === "active";
+    s.agentTypingAt = s.agentTyping ? Date.now() : 0;
+    return write(all);
+  }
+
+  function isAgentTyping(s) {
+    return !!(
+      s &&
+      s.status === "active" &&
+      s.agentTyping &&
+      Date.now() - (s.agentTypingAt || 0) < TYPING_TTL
+    );
+  }
+
   global.FLAdminCsStore = {
     KEY: KEY,
+    CONFIG_KEY: CONFIG_KEY,
+    DEFAULT_TIMEOUT_MIN: DEFAULT_TIMEOUT_MIN,
     list: list,
     get: get,
     save: save,
     counts: counts,
-    resetDemo: resetDemo
+    resetDemo: resetDemo,
+    findOpenByUid: findOpenByUid,
+    requestHuman: requestHuman,
+    getConfig: getConfig,
+    setConfig: setConfig,
+    expireStaleQueue: expireStaleQueue,
+    queueLeftMin: queueLeftMin,
+    setAgentTyping: setAgentTyping,
+    isAgentTyping: isAgentTyping
   };
 })(typeof window !== "undefined" ? window : this);

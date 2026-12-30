@@ -73,9 +73,15 @@
       .map(function (s) {
         var cls = s.id === activeId ? "cs-queue-item active" : "cs-queue-item";
         var wait =
-          s.status === "queue" && s.waitMin
-            ? " · 等待约 " + s.waitMin + " 分钟"
-            : "";
+          s.status === "queue"
+            ? " · 排队中，尚未接入 · " +
+              (Store.queueLeftMin ? Store.queueLeftMin(s) : s.waitMin || 0) +
+              " 分钟内未接入将自动关单"
+            : s.status === "active"
+              ? " · 已接入" + (s.agent ? " · " + s.agent : "")
+              : s.closedBy === "timeout"
+                ? " · 超时自动关单"
+                : "";
         return (
           '<button type="button" class="' +
           cls +
@@ -108,21 +114,30 @@
     }
     if (elEmpty) elEmpty.hidden = true;
     if (elChatHd) {
-      elChatHd.innerHTML =
-        esc(s.userName) +
-        " · " +
-        esc(s.topic) +
-        ' <span class="ant-tag ant-tag-default" style="font-weight:400;margin-left:6px">' +
-        statusLabel(s.status) +
-        "</span>";
+      var stage =
+        s.status === "queue"
+          ? '<span class="ant-tag ant-tag-orange" style="font-weight:400;margin-left:6px">排队中 · 尚未接入</span>'
+          : s.status === "active"
+            ? '<span class="ant-tag ant-tag-green" style="font-weight:400;margin-left:6px">已接入 · 可回复</span>'
+            : s.closedBy === "timeout"
+              ? '<span class="ant-tag ant-tag-red" style="font-weight:400;margin-left:6px">已结束 · 超时关单</span>'
+              : '<span class="ant-tag ant-tag-default" style="font-weight:400;margin-left:6px">已结束</span>';
+      elChatHd.innerHTML = esc(s.userName) + " · " + esc(s.topic) + " " + stage;
     }
     if (elMsgs) {
       elMsgs.innerHTML = (s.messages || [])
         .map(function (m) {
           var role = m.from === "user" ? "user" : m.from === "agent" ? "agent" : "system";
+          var extra = "";
+          var txt = String(m.text || "");
+          if (role === "system") {
+            if (txt.indexOf("排队") >= 0) extra = " is-queue";
+            else if (txt.indexOf("已接入") >= 0) extra = " is-join";
+          }
           return (
             '<div class="cs-msg ' +
             role +
+            extra +
             '">' +
             esc(m.text) +
             '<div class="meta">' +
@@ -144,6 +159,15 @@
         "</dd>" +
         "<dt>关联单号</dt><dd>" +
         esc(s.orderNo) +
+        "</dd>" +
+        "<dt>会话阶段</dt><dd>" +
+        (s.status === "queue"
+          ? "排队中（尚未接入，用户端仍是智能客服；超时将自动关单）"
+          : s.status === "active"
+            ? "已接入人工"
+            : s.closedBy === "timeout"
+              ? "已结束（排队超时无人接入，系统关单）"
+              : "已结束") +
         "</dd>" +
         "<dt>接待客服</dt><dd>" +
         esc(s.agent || "—") +
@@ -182,6 +206,12 @@
     if (btnTake) btnTake.disabled = !s || s.status !== "queue";
     if (btnClose) btnClose.disabled = !s || s.status === "closed";
     if (btnSend) btnSend.disabled = !s || s.status === "closed" || s.status === "queue";
+    if (elInput) {
+      elInput.placeholder =
+        s && s.status === "queue"
+          ? "排队中不可回复，请先点「接入当前会话」"
+          : "输入回复，Enter 发送 · Shift+Enter 换行";
+    }
   }
 
   function takeSession() {
@@ -193,9 +223,11 @@
     s.messages = s.messages || [];
     s.messages.push({
       from: "system",
-      text: "客服已接入会话。",
+      text: "【已接入】坐席已接入。用户端将提示「人工客服已接入」。",
       at: Date.now()
     });
+    s.agentTyping = false;
+    s.agentTypingAt = 0;
     Store.save(s);
     tab = "active";
     document.querySelectorAll(".cs-tabs button").forEach(function (b) {
@@ -214,6 +246,8 @@
         content: "确认结束与「" + s.userName + "」的客服会话？",
         onOk: function () {
           s.status = "closed";
+          s.agentTyping = false;
+          s.agentTypingAt = 0;
           s.messages.push({
             from: "system",
             text: "会话已结束。",
@@ -231,9 +265,12 @@
     if (!s || s.status !== "active" || !elInput) return;
     var text = elInput.value.trim();
     if (!text) return;
+    s.agentTyping = false;
+    s.agentTypingAt = 0;
     s.messages.push({ from: "agent", text: text, at: Date.now() });
     Store.save(s);
     elInput.value = "";
+    if (Store.setAgentTyping) Store.setAgentTyping(s.id, false);
     renderChat();
   }
 
@@ -257,6 +294,24 @@
     });
   }
 
+  function fillCfg() {
+    var el = document.getElementById("csTimeoutMin");
+    if (!el || !Store.getConfig) return;
+    el.value = String(Store.getConfig().queueTimeoutMin);
+  }
+
+  var btnSaveCfg = document.getElementById("csBtnSaveCfg");
+  if (btnSaveCfg) {
+    btnSaveCfg.addEventListener("click", function () {
+      var el = document.getElementById("csTimeoutMin");
+      var n = el ? Number(el.value) : 15;
+      var cfg = Store.setConfig({ queueTimeoutMin: n });
+      if (el) el.value = String(cfg.queueTimeoutMin);
+      renderAll();
+      if (M) M.toast("已保存：排队 " + cfg.queueTimeoutMin + " 分钟无人接入将自动关单");
+    });
+  }
+
   document.getElementById("csBtnTake")?.addEventListener("click", takeSession);
   document.getElementById("csBtnClose")?.addEventListener("click", closeSession);
   document.getElementById("csBtnSend")?.addEventListener("click", sendReply);
@@ -276,10 +331,24 @@
       if (!elInput) return;
       elInput.value = btn.getAttribute("data-text") || "";
       elInput.focus();
+      pulseTyping();
     });
   });
 
+  function pulseTyping() {
+    var s = activeId ? Store.get(activeId) : null;
+    if (!Store.setAgentTyping || !s) return;
+    var on = !!(s.status === "active" && elInput && String(elInput.value || "").trim());
+    Store.setAgentTyping(s.id, on);
+  }
+
   if (elInput) {
+    elInput.addEventListener("input", pulseTyping);
+    elInput.addEventListener("blur", function () {
+      if (!String(elInput.value || "").trim() && activeId && Store.setAgentTyping) {
+        Store.setAgentTyping(activeId, false);
+      }
+    });
     elInput.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -288,5 +357,10 @@
     });
   }
 
+  fillCfg();
   renderAll();
+  setInterval(function () {
+    Store.expireStaleQueue();
+    renderAll();
+  }, 15000);
 })();

@@ -204,6 +204,13 @@
     return loadScriptOnce(base + 'transaction-modals-inline.js');
   }
 
+  function ensureCsClientDeps() {
+    var rootBase = scriptBase().replace(/js-web\/?$/, '');
+    return loadScriptOnce(rootBase + 'admin-prototype/js/admin-cs-store.js').then(function () {
+      return loadScriptOnce(rootBase + 'js/cs-client.js');
+    });
+  }
+
   function modalClassForTxPage(page) {
     if (page.indexOf('transaction-share-poster') >= 0) return 'tx-modal-share';
     if (page.indexOf('transaction-contact') >= 0) return 'tx-modal-contact';
@@ -222,6 +229,10 @@
       .then(function (r) { return r.text(); })
       .then(function (html) {
         return ensureTxModalsDeps().then(function () { return html; });
+      })
+      .then(function (html) {
+        if (page.indexOf('transaction-contact') < 0) return html;
+        return ensureCsClientDeps().then(function () { return html; });
       })
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
