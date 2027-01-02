@@ -587,6 +587,8 @@
         var payReady = ad.payStatus === 'paid' || (ad.source === 'platform' && ad.payStatus === 'none');
         /* 已暂停的广告修改后重新审核：照线上保持「已暂停」，审核通过后由广告主恢复投放 */
         if (ad.deliveryStatus === 'paused' && ad.auditStatus === 'pending_review' && payReady) return;
+        /* 平台广告暂停后审核被驳回等：投放仍是「已暂停」，照线上「已暂停」可以是任何审核状态（§11.4，2026-12-30） */
+        if (ad.deliveryStatus === 'paused' && ad.source === 'platform' && payReady) return;
         if (ad.auditStatus !== 'approved' || !payReady) {
             ad.deliveryStatus = 'pending_start';
             return;
@@ -1880,7 +1882,8 @@
         }
         if (approve) {
             var startMs = toMs(ad.startAt);
-            if (startMs != null && startMs <= Date.now()) {
+            /* 平台广告照线上：开始时间已过也能通过，通过后尽快投放、结束时间不变（2026-12-30） */
+            if (ad.source !== 'platform' && startMs != null && startMs <= Date.now()) {
                 expireStalePendingReviewAds();
                 return fail('已超过投放开始时间，不可再通过；系统将自动取消并退款');
             }
@@ -2244,8 +2247,10 @@
         if (ad.payStatus !== 'paid' && ad.payStatus !== 'none' && ad.payStatus !== 'partial_refunded') {
             return fail('订单未支付成功');
         }
+        /* 平台广告按运营填的计划结束时间演示，恢复时不顺延（2026-12-30；线上以后端为准） */
+        var fixedPlan = ad.source === 'platform';
         var pauseMs = 0;
-        var pausedAtMs = toMs(ad.pausedAt);
+        var pausedAtMs = fixedPlan ? null : toMs(ad.pausedAt);
         if (pausedAtMs != null) pauseMs = Math.max(0, Date.now() - pausedAtMs);
         if (pauseMs > 0) {
             var endMs = toMs(ad.endAt);
