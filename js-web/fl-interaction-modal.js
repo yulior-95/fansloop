@@ -207,7 +207,9 @@
   function ensureCsClientDeps() {
     var rootBase = scriptBase().replace(/js-web\/?$/, '');
     return loadScriptOnce(rootBase + 'admin-prototype/js/admin-cs-store.js').then(function () {
-      return loadScriptOnce(rootBase + 'js/cs-client.js');
+      return loadScriptOnce(rootBase + 'js/cs-orders.js').then(function () {
+        return loadScriptOnce(rootBase + 'js/cs-client.js');
+      });
     });
   }
 

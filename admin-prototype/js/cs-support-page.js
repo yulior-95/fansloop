@@ -47,7 +47,10 @@
   }
 
   function filtered() {
-    return Store.list().filter(function (s) { return s.status === tab; });
+    return Store.list().filter(function (s) {
+      if (tab === "queue") return s.status === "queue" || s.status === "consult";
+      return s.status === tab;
+    });
   }
 
   function renderKpi() {
@@ -73,7 +76,9 @@
       .map(function (s) {
         var cls = s.id === activeId ? "cs-queue-item active" : "cs-queue-item";
         var wait =
-          s.status === "queue"
+          s.status === "consult"
+            ? " · 已推送订单 · 未转人工"
+            : s.status === "queue"
             ? " · 排队中，尚未接入 · " +
               (Store.queueLeftMin ? Store.queueLeftMin(s) : s.waitMin || 0) +
               " 分钟内未接入将自动关单"
@@ -115,7 +120,9 @@
     if (elEmpty) elEmpty.hidden = true;
     if (elChatHd) {
       var stage =
-        s.status === "queue"
+        s.status === "consult"
+          ? '<span class="ant-tag ant-tag-blue" style="font-weight:400;margin-left:6px">咨询订单 · 未转人工</span>'
+          : s.status === "queue"
           ? '<span class="ant-tag ant-tag-orange" style="font-weight:400;margin-left:6px">排队中 · 尚未接入</span>'
           : s.status === "active"
             ? '<span class="ant-tag ant-tag-green" style="font-weight:400;margin-left:6px">已接入 · 可回复</span>'
@@ -131,7 +138,8 @@
           var extra = "";
           var txt = String(m.text || "");
           if (role === "system") {
-            if (txt.indexOf("排队") >= 0) extra = " is-queue";
+            if (txt.indexOf("咨询订单") >= 0) extra = " is-join";
+            else if (txt.indexOf("排队") >= 0) extra = " is-queue";
             else if (txt.indexOf("已接入") >= 0) extra = " is-join";
           }
           return (
@@ -149,6 +157,73 @@
       elMsgs.scrollTop = elMsgs.scrollHeight;
     }
     if (elCtx) {
+      var orders = s.consultedOrders && s.consultedOrders.length
+        ? s.consultedOrders
+        : s.orderSnapshot
+          ? [s.orderSnapshot]
+          : [];
+      var orderHtml = orders.length
+        ? '<div class="cs-order-hd">咨询订单</div>' +
+          orders
+            .map(function (o) {
+              var href =
+                o.kind === "recharge"
+                  ? "orders-recharge.html?order=" + encodeURIComponent(o.id || "")
+                  : o.kind === "withdraw"
+                    ? "orders-withdraw.html?order=" + encodeURIComponent(o.id || "")
+                    : "users-ledger.html?order=" + encodeURIComponent(o.id || "");
+              return (
+                '<div class="cs-order-card">' +
+                '<div class="cs-order-card-ttl">' +
+                esc(o.kindLabel || o.kind || "订单") +
+                " · " +
+                esc(o.id || "—") +
+                (o.intent === "appeal"
+                  ? '<span class="ant-tag ant-tag-purple" style="margin-left:6px">申诉</span>'
+                  : o.intent === "withdraw_fail"
+                    ? '<span class="ant-tag ant-tag-red" style="margin-left:6px">提现失败</span>'
+                    : "") +
+                "</div>" +
+                '<div class="cs-order-kv"><span>标题</span><b>' +
+                esc(o.title || "—") +
+                "</b></div>" +
+                '<div class="cs-order-kv"><span>金额</span><b>' +
+                esc(o.amount || "—") +
+                " " +
+                esc(o.currency || "") +
+                "</b></div>" +
+                '<div class="cs-order-kv"><span>状态</span><b>' +
+                esc(o.status || "—") +
+                "</b></div>" +
+                '<div class="cs-order-kv"><span>时间</span><b>' +
+                esc(o.timeLabel || "—") +
+                "</b></div>" +
+                (o.network
+                  ? '<div class="cs-order-kv"><span>网络</span><b>' + esc(o.network) + "</b></div>"
+                  : "") +
+                (o.address
+                  ? '<div class="cs-order-kv"><span>地址</span><b>' + esc(o.address) + "</b></div>"
+                  : "") +
+                (o.fee
+                  ? '<div class="cs-order-kv"><span>手续费</span><b>' + esc(o.fee) + "</b></div>"
+                  : "") +
+                (o.counterparty
+                  ? '<div class="cs-order-kv"><span>对方</span><b>' + esc(o.counterparty) + "</b></div>"
+                  : "") +
+                (o.failReason
+                  ? '<div class="cs-order-kv"><span>失败原因</span><b>' + esc(o.failReason) + "</b></div>"
+                  : "") +
+                (o.note
+                  ? '<div class="cs-order-kv"><span>备注</span><b>' + esc(o.note) + "</b></div>"
+                  : "") +
+                '<a class="ant-btn ant-btn-link ant-btn-sm" href="' +
+                href +
+                '" style="padding:0;height:auto">查看后台订单页</a>' +
+                "</div>"
+              );
+            })
+            .join("")
+        : '<p class="cs-order-empty">用户尚未在窗口内推送充值 / 提现 / 打赏订单。</p>';
       elCtx.innerHTML =
         "<dl>" +
         "<dt>UID</dt><dd>" +
@@ -161,13 +236,15 @@
         esc(s.orderNo) +
         "</dd>" +
         "<dt>会话阶段</dt><dd>" +
-        (s.status === "queue"
-          ? "排队中（尚未接入，用户端仍是智能客服；超时将自动关单）"
-          : s.status === "active"
-            ? "已接入人工"
-            : s.closedBy === "timeout"
-              ? "已结束（排队超时无人接入，系统关单）"
-              : "已结束") +
+        (s.status === "consult"
+          ? "智能客服已收单（未申请人工，不占用排队超时）"
+          : s.status === "queue"
+            ? "排队中（尚未接入，用户端仍是智能客服；超时将自动关单）"
+            : s.status === "active"
+              ? "已接入人工"
+              : s.closedBy === "timeout"
+                ? "已结束（排队超时无人接入，系统关单）"
+                : "已结束") +
         "</dd>" +
         "<dt>接待客服</dt><dd>" +
         esc(s.agent || "—") +
@@ -181,7 +258,8 @@
         fmtTime(s.createdAt) +
         "</dd>" +
         "</dl>" +
-        '<button type="button" class="ant-btn ant-btn-sm" id="csGoUser"><i class="fa-solid fa-user"></i> 打开用户详情</button>';
+        orderHtml +
+        '<button type="button" class="ant-btn ant-btn-sm" id="csGoUser" style="margin-top:10px"><i class="fa-solid fa-user"></i> 打开用户详情</button>';
       var go = document.getElementById("csGoUser");
       if (go) {
         go.addEventListener("click", function () {
@@ -203,20 +281,20 @@
     var btnTake = document.getElementById("csBtnTake");
     var btnClose = document.getElementById("csBtnClose");
     var btnSend = document.getElementById("csBtnSend");
-    if (btnTake) btnTake.disabled = !s || s.status !== "queue";
+    if (btnTake) btnTake.disabled = !s || (s.status !== "queue" && s.status !== "consult");
     if (btnClose) btnClose.disabled = !s || s.status === "closed";
-    if (btnSend) btnSend.disabled = !s || s.status === "closed" || s.status === "queue";
+    if (btnSend) btnSend.disabled = !s || s.status === "closed" || s.status === "queue" || s.status === "consult";
     if (elInput) {
       elInput.placeholder =
-        s && s.status === "queue"
-          ? "排队中不可回复，请先点「接入当前会话」"
+        s && (s.status === "queue" || s.status === "consult")
+          ? "尚未接入不可回复，请先点「接入当前会话」"
           : "输入回复，Enter 发送 · Shift+Enter 换行";
     }
   }
 
   function takeSession() {
     var s = activeId ? Store.get(activeId) : null;
-    if (!s || s.status !== "queue") return;
+    if (!s || (s.status !== "queue" && s.status !== "consult")) return;
     s.status = "active";
     s.agent = "客服 · 当前坐席";
     s.waitMin = 0;

@@ -59,6 +59,58 @@
         return isH5 ? 'withdraw.html' : 'withdraw-usdt.html';
     }
 
+    function ordersApi() {
+        return global.FLCsOrders || null;
+    }
+
+    function orderStatusClass(status) {
+        if (status === '失败') return 'is-fail';
+        if (status === '处理中' || status === '入账中') return 'is-proc';
+        return 'is-ok';
+    }
+
+    function renderOrderPickList(orders, intent) {
+        if (!orders || !orders.length) {
+            return '<div class="cs-ord-empty">近三个月没有可推送的订单。</div>';
+        }
+        return (
+            '<div class="cs-ord-list">' +
+            orders
+                .map(function (o) {
+                    return (
+                        '<button type="button" class="cs-ord-pick" data-cs-order="' +
+                        esc(o.id) +
+                        '" data-cs-intent="' +
+                        esc(intent) +
+                        '">' +
+                        '<span class="cs-ord-top">' +
+                        '<span class="cs-ord-id">' +
+                        esc(o.id) +
+                        '</span>' +
+                        '<span class="cs-ord-st ' +
+                        orderStatusClass(o.status) +
+                        '">' +
+                        esc(o.status) +
+                        '</span></span>' +
+                        '<span class="cs-ord-mid">' +
+                        esc(o.title || '') +
+                        ' · ' +
+                        esc(o.amount) +
+                        ' ' +
+                        esc(o.currency || 'USDT') +
+                        '</span>' +
+                        '<span class="cs-ord-sub">' +
+                        esc(o.timeLabel || '') +
+                        (o.network ? ' · ' + esc(o.network) : '') +
+                        (o.counterparty ? ' · ' + esc(o.counterparty) : '') +
+                        '</span></button>'
+                    );
+                })
+                .join('') +
+            '</div>'
+        );
+    }
+
     function findChips(root, keys) {
         var nodes = root.querySelectorAll('.qb, .fq, .q, [data-cs-chip]');
         var out = [];
@@ -157,6 +209,8 @@
         var chat = opts.chat || root.querySelector('.chat-window') || root.querySelector('.msgs');
         var chipWithdraws = findChips(root, ['查看可提现']);
         var chipHumans = findChips(root, ['转人工', '人工客服']);
+        var chipWdFails = findChips(root, ['提现失败']);
+        var chipAppeals = findChips(root, ['提交申诉', '立即发起申诉']);
         var chipWithdraw = chipWithdraws[0] || null;
         var chipHuman = chipHumans[0] || null;
         var wdHref = opts.withdrawHref || withdrawHref(isH5);
@@ -205,6 +259,126 @@
                 '">去提现 <i class="fa-solid fa-arrow-up-right-from-square"></i></a>' +
                 '</div>';
             push(html, false);
+        }
+
+        function attachPickedOrder(order, intent) {
+            var Store = global.FLAdminCsStore;
+            var meta = getUserMeta();
+            if (!Store || !Store.attachConsult) return;
+            Store.attachConsult({
+                uid: meta.uid,
+                userName: meta.name,
+                channel: isH5 ? 'H5 智能客服' : 'Web 智能客服',
+                channelTag: isH5 ? 'H5' : 'Web',
+                intent: intent,
+                order: order
+            });
+        }
+
+        function confirmPickedOrder(order, intent) {
+            var isAppeal = intent === 'appeal';
+            var extraFail = order.failReason
+                ? '<div class="cs-ord-card-row"><span>失败原因</span><b>' +
+                  esc(order.failReason) +
+                  '</b></div>'
+                : '';
+            push(
+                '已帮你把<strong>' +
+                    esc(order.kindLabel || '') +
+                    '</strong>订单推送给客服，无需再跳转钱包或账变记录。' +
+                    '<div class="cs-ord-card">' +
+                    '<div class="cs-ord-card-hd">' +
+                    esc(order.title || '') +
+                    ' · ' +
+                    esc(order.id) +
+                    '</div>' +
+                    '<div class="cs-ord-card-row"><span>金额</span><b>' +
+                    esc(order.amount) +
+                    ' ' +
+                    esc(order.currency || 'USDT') +
+                    '</b></div>' +
+                    '<div class="cs-ord-card-row"><span>状态</span><b>' +
+                    esc(order.status) +
+                    '</b></div>' +
+                    '<div class="cs-ord-card-row"><span>时间</span><b>' +
+                    esc(order.timeLabel || '') +
+                    '</b></div>' +
+                    (order.network
+                        ? '<div class="cs-ord-card-row"><span>网络</span><b>' +
+                          esc(order.network) +
+                          '</b></div>'
+                        : '') +
+                    (order.address
+                        ? '<div class="cs-ord-card-row"><span>地址</span><b class="cs-mono">' +
+                          esc(order.address) +
+                          '</b></div>'
+                        : '') +
+                    (order.counterparty
+                        ? '<div class="cs-ord-card-row"><span>对方</span><b>' +
+                          esc(order.counterparty) +
+                          '</b></div>'
+                        : '') +
+                    extraFail +
+                    '</div>' +
+                    (isAppeal
+                        ? '客服会按这笔<strong>充值 / 提现 / 打赏</strong>订单评估申诉。请在窗口里补充争议说明或截图；需要坐席处理请点「转人工客服」。'
+                        : '客服可在后台直接查看该提现单的金额、网络、收款地址和失败原因。需要坐席跟进请点「转人工客服」。'),
+                false
+            );
+            attachPickedOrder(order, intent);
+        }
+
+        function showWdFail() {
+            push('提现失败处理', true);
+            var api = ordersApi();
+            var list = api && api.listWithdraw ? api.listWithdraw() : [];
+            if (!list.length) {
+                push(
+                    '近 <strong>3 个月</strong>没有提现订单。若失败发生更早，请把订单号发在本窗口，或点「转人工客服」。',
+                    false
+                );
+                return;
+            }
+            push(
+                '不用离开客服窗口。<strong>点选近 3 个月的一笔提现订单</strong>，我会直接推给客服评估，不会跳到钱包页。失败单已排在前面。' +
+                    renderOrderPickList(list, 'withdraw_fail'),
+                false
+            );
+        }
+
+        function showAppealTypes() {
+            push('提交申诉', true);
+            push(
+                '交易申诉只支持三类订单：<strong>充值、提现、打赏</strong>。请先选类型，再点对应订单推送给客服，不会跳到账变记录。' +
+                    '<div class="cs-type-row">' +
+                    '<button type="button" class="cs-type-pick" data-cs-type="recharge">充值</button>' +
+                    '<button type="button" class="cs-type-pick" data-cs-type="withdraw">提现</button>' +
+                    '<button type="button" class="cs-type-pick" data-cs-type="tip">打赏</button>' +
+                    '</div>',
+                false
+            );
+        }
+
+        function showAppealOrders(kind) {
+            var api = ordersApi();
+            var label = api && api.kindLabel ? api.kindLabel(kind) : kind;
+            var list = api && api.listByKind ? api.listByKind(kind) : [];
+            if (!list.length) {
+                push(
+                    '近 <strong>3 个月</strong>没有「' +
+                        esc(label) +
+                        '」订单可申诉。可换一个类型，或把订单号发在本窗口。',
+                    false
+                );
+                return;
+            }
+            push(
+                '这是近 3 个月的<strong>' +
+                    esc(label) +
+                    '</strong>订单，点选一笔即可推送给客服。' +
+                    renderOrderPickList(list, 'appeal'),
+                false
+            );
         }
 
         function showHuman() {
@@ -337,6 +511,48 @@
                 showHuman();
             });
         });
+        chipWdFails.forEach(function (el) {
+            el.setAttribute('role', 'button');
+            el.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                showWdFail();
+            });
+        });
+        chipAppeals.forEach(function (el) {
+            el.removeAttribute('onclick');
+            el.setAttribute('role', 'button');
+            el.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                showAppealTypes();
+            });
+        });
+        if (chat) {
+            chat.addEventListener('click', function (e) {
+                var typeBtn = e.target.closest && e.target.closest('.cs-type-pick');
+                var ordBtn = e.target.closest && e.target.closest('.cs-ord-pick');
+                if (typeBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var kind = typeBtn.getAttribute('data-cs-type') || '';
+                    push((typeBtn.textContent || kind).replace(/\s+/g, ' ').trim(), true);
+                    showAppealOrders(kind);
+                    return;
+                }
+                if (ordBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var oid = ordBtn.getAttribute('data-cs-order');
+                    var intent = ordBtn.getAttribute('data-cs-intent') || 'consult';
+                    var api = ordersApi();
+                    var order = api && api.get ? api.get(oid) : null;
+                    if (!order) return;
+                    push('推送订单 ' + order.id, true);
+                    confirmPickedOrder(order, intent);
+                }
+            });
+        }
 
         try {
             var raw = localStorage.getItem(HANDOFF_HINT_KEY);

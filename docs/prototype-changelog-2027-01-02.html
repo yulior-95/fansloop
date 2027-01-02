@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOODFANS 需求说明 · 2027-01-02</title>
+<style>
+:root {
+    --bg: #0f0f17; --card: #1a1a28; --border: rgba(255,255,255,0.1);
+    --text: rgba(255,255,255,0.92); --muted: rgba(255,255,255,0.55); --accent: #fbbf24;
+    --code-bg: rgba(255,255,255,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 32px 20px 80px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 26px; font-weight: 800; }
+header p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+.badge { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.35); color: #fde68a; font-size: 12px; font-weight: 600; }
+.badge-h5 { margin-left: 8px; background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+.badge-web { margin-left: 8px; background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.35); color: #93c5fd; }
+.badge-admin { margin-left: 8px; background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.35); color: #c4b5fd; }
+article h2 { font-size: 19px; font-weight: 700; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+article ul, article ol { margin: 10px 0 10px 22px; }
+article li { margin: 6px 0; font-size: 14px; }
+article p { font-size: 14px; margin: 8px 0; color: var(--muted); }
+article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+article th, article td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+article th { background: var(--card); }
+article tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+article code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: #fde68a; }
+article a { color: #93c5fd; }
+article strong { color: #fff; }
+article blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(251,191,36,0.08); color: var(--muted); font-size: 13.5px; border-radius: 0 8px 8px 0; }
+.toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 24px; }
+.toc h2 { font-size: 14px; margin: 0 0 10px; border: none; padding: 0; }
+.toc ol { margin: 0 0 0 18px; font-size: 13px; }
+.toc li { margin: 4px 0; }
+.toc a { color: var(--text); text-decoration: none; }
+.toc a:hover { color: #fde68a; }
+.tag-new { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+.tag-fix { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.4); color: #fde68a; }
+footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+    <h1>需求功能汇总 · 2027-01-02</h1>
+    <p>承接 <a href="prototype-changelog-2026-12-30.html">2026-12-30</a> 客服走查未落地项：提现失败不再进钱包、提交申诉不再进账变，改为窗口内选单并同步后台。</p>
+    <p>范围：WEB / H5 智能客服 + 后台人工客服。未提交 git。</p>
+    <span class="badge">当日增量 · 2027-01-02</span>
+    <span class="badge badge-admin">后台</span>
+    <span class="badge badge-web">WEB</span>
+    <span class="badge badge-h5">H5</span>
+</header>
+
+<nav class="toc">
+    <h2>目录</h2>
+    <ol>
+        <li><a href="#intro">说明</a></li>
+        <li><a href="#wd-fail">提现失败交互</a></li>
+        <li><a href="#appeal">提交申诉交互</a></li>
+        <li><a href="#admin">后台咨询订单</a></li>
+        <li><a href="#copy">自动回复文案</a></li>
+        <li><a href="#logic">特殊逻辑</a></li>
+        <li><a href="#files">主要文件</a></li>
+    </ol>
+</nav>
+
+<article>
+<h2 id="intro">1. 说明</h2>
+<blockquote>
+    快捷入口仍按意图拆分：<strong style="color:#fff">查看可提现 / 提现失败处理 / 提交申诉 / 转人工</strong>。
+    今天只改后两项里「点了就跳页、用户不知道下一步」的问题：选单、推送、后台看单都在客服链路内完成。
+</blockquote>
+<ul>
+    <li>演示订单：<code>js/cs-orders.js</code>（时间相对「今天」，保证落在 90 天窗口）</li>
+    <li>会话与咨询单：<code>fl_admin_cs_sessions_v1</code></li>
+    <li>入口：WEB <code>pages-web/transaction-contact.html</code>（含设置内联弹窗）；H5 售后与帮助 → 联系客服</li>
+</ul>
+
+<h2 id="wd-fail">2. 提现失败交互 <span class="tag-new">新</span></h2>
+<table>
+    <thead>
+        <tr><th>页面</th><th>端</th><th>最终调整</th><th>特殊逻辑</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>联系客服<br><code>pages-web/transaction-contact.html</code></td>
+            <td>WEB</td>
+            <td>
+                点「提现失败处理」不再进钱包。<br>
+                对话里列出近 3 个月提现单，点一笔即推送给客服。
+            </td>
+            <td>
+                失败单排在前面，其次处理中，再已到账。<br>
+                超过 90 天的演示单不出现。<br>
+                推送后气泡展示金额、状态、时间、网络、地址、失败原因。
+            </td>
+        </tr>
+        <tr>
+            <td>售后与帮助 → 联系客服<br><code>pages/after-sales.html</code></td>
+            <td>H5</td>
+            <td>底栏补「提现失败处理」，交互与 WEB 相同。</td>
+            <td>与 WEB 共用 <code>js/cs-client.js</code> + <code>js/cs-orders.js</code>。</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="appeal">3. 提交申诉交互 <span class="tag-new">新</span></h2>
+<table>
+    <thead>
+        <tr><th>页面</th><th>端</th><th>最终调整</th><th>特殊逻辑</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>联系客服快捷入口「提交申诉」</td>
+            <td>WEB</td>
+            <td>
+                不再打开申诉表单、也不跳账变记录。<br>
+                先选申诉订单类型：<strong>充值 / 提现 / 打赏</strong>，再点近 3 个月对应订单推送。
+            </td>
+            <td>三类以外的订单本期不进这条入口。无单时提示换类型或在窗口发订单号。</td>
+        </tr>
+        <tr>
+            <td>H5 客服 Sheet</td>
+            <td>H5</td>
+            <td>
+                底栏增加「提交申诉」。<br>
+                对话里原「立即发起申诉」改为同一套窗内选类型 + 选单，不再 <code>location.href='transaction-appeal.html'</code>。
+            </td>
+            <td>底部 FAQ 条可横向滑动（芯片变多）。</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="admin">4. 后台咨询订单 <span class="tag-new">新</span></h2>
+<table>
+    <thead>
+        <tr><th>页面</th><th>最终调整</th><th>特殊逻辑</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>人工客服工作台<br><code>admin-prototype/cs-support.html</code></td>
+            <td>
+                用户在 C 端点选订单后，排队列表出现该会话（「已推送订单 · 未转人工」）。<br>
+                右侧「用户上下文」展示咨询订单卡：类型、单号、金额、状态、时间、网络/地址、手续费、对方、失败原因。<br>
+                可跳转后台提现订单 / 充值订单 / 账变记录页核对。
+            </td>
+            <td>
+                同一用户多次推单会叠在同一会话的 <code>consultedOrders</code>。<br>
+                仅推单、未点转人工：状态 <code>consult</code>，<strong>不计排队超时</strong>。<br>
+                再点「转人工」：升为 <code>queue</code>，开始超时计时，订单保留。<br>
+                坐席仍须「接入当前会话」后才能回复。
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="copy">5. 自动回复文案 <span class="tag-fix">改</span></h2>
+<table>
+    <thead>
+        <tr><th>场景</th><th>系统回复（落地口径）</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>点「提现失败处理」、尚未选单</td>
+            <td>不用离开客服窗口。点选近 3 个月的一笔提现订单，直接推给客服评估，不会跳到钱包页。失败单已排在前面。</td>
+        </tr>
+        <tr>
+            <td>已推送提现单</td>
+            <td>已把提现订单推送给客服，无需再跳转钱包或账变。卡片展示订单字段。客服可在后台直接查看金额、网络、收款地址和失败原因。需要坐席跟进请点「转人工客服」。<br><strong>已去掉</strong>「请补充到账时间、TxHash 或截图。」</td>
+        </tr>
+        <tr>
+            <td>点「提交申诉」、尚未选类型</td>
+            <td>交易申诉只支持充值、提现、打赏。请先选类型，再点对应订单推送给客服，不会跳到账变记录。</td>
+        </tr>
+        <tr>
+            <td>已推送申诉单</td>
+            <td>已把该类型订单推送给客服。客服会按这笔充值 / 提现 / 打赏订单评估申诉。需要坐席处理请点「转人工客服」。</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="logic">6. 特殊逻辑</h2>
+<ul>
+    <li><strong>不跳页</strong>：提现失败不进钱包；提交申诉不进账变 / 申诉表单。</li>
+    <li><strong>90 天窗口</strong>：列表按订单时间过滤；演示数据用相对今天的日期，避免过期后列表空掉。</li>
+    <li><strong>关窗不丢单</strong>：推送写入后台会话；未转人工也不取消咨询单。</li>
+    <li><strong>转人工不重复建单</strong>：已有咨询单则升级为排队，不新开一条。</li>
+    <li><strong>WEB 内联弹窗</strong>：设置里打开客服仍要先加载 <code>admin-cs-store.js</code> → <code>cs-orders.js</code> → <code>cs-client.js</code> 再 bind，否则选单无效。</li>
+</ul>
+
+<h2 id="files">7. 主要文件</h2>
+<ul>
+    <li><code>js/cs-orders.js</code> · <code>js/cs-client.js</code></li>
+    <li><code>pages-web/transaction-contact.html</code> · <code>pages/after-sales.html</code></li>
+    <li><code>css-web/transaction-modals.css</code> · <code>css/transaction-support-sheet.css</code></li>
+    <li><code>js-web/fl-interaction-modal.js</code>（内联弹窗依赖）</li>
+    <li><code>admin-prototype/js/admin-cs-store.js</code> · <code>js/cs-support-page.js</code> · <code>cs-support.html</code> · <code>css/cs-support.css</code></li>
+</ul>
+</article>
+
+<footer>
+    原型仓库 · 2027-01-02 需求功能汇总 · 未要求提交时不入 git。
+</footer>
+</div>
+</body>
+</html>
